@@ -1,0 +1,5 @@
+Athanasius of Alexandria (c. 293/298–373) was bishop and twentieth Patriarch of Alexandria, known for his opposition to Arianism.
+
+He writes against Arian interpreters such as Eusebius and his allies, who used Matthew 11:27 to argue that the Son once lacked authority over creation and therefore is not eternally from the Father. He refutes that reading and shows that the saying concerns the incarnate plan of salvation.
+
+He argues that all things were made through the Son and the Father never gives up rule, so handed over means the Father handed fallen humanity to the Son as physician, life and light, so that the Word made flesh might bring restoration. What the Father has belongs eternally to the Son, who is only Son, Word, image and seal of the Father, and Father, Son and Holy Spirit share one being and equal glory. Eusebius here is a leader of the Arian heresy, Psalms are quoted by the old Greek numbering which runs one count lower than modern Bibles, and Father of the age to come is a Greek Old Testament title for the Son.
