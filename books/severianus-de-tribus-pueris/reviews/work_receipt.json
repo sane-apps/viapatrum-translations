@@ -1,0 +1,143 @@
+{
+ "slug": "severianus-de-tribus-pueris",
+ "pipeline": "work_pipeline",
+ "drafter": "muse",
+ "checkers": [
+  "agy/claude-opus-5-5-medium",
+  "agy/gemini-4-neon-medium"
+ ],
+ "boundary_moves": [
+  {
+   "from": "u01-rem-early",
+   "to": "u01-rem-mid",
+   "moved_chars": 25,
+   "moved_start": "Ἐκ πηλοῦ, φησὶ, διήρτησαι"
+  },
+  {
+   "from": "u01-rem-mid",
+   "to": "u01-rem-close",
+   "moved_chars": 97,
+   "moved_start": "Ἕκαστον τῶν ἁγίων\nμέλος εἶχε τὸ ἑαυτοῦ φυλακτήριον· αἱ χεῖρε"
+  },
+  {
+   "from": "u02-rem-early",
+   "to": "u02-rem-mid",
+   "moved_chars": 5,
+   "moved_start": "αὐτοὶ"
+  },
+  {
+   "from": "u02-rem-mid",
+   "to": "u02-rem-close",
+   "moved_chars": 65,
+   "moved_start": "Λέγεται δὲ, ὅτι τὸν ∆ανιὴλ ὁ Θεὸς διὰ τοῦτο οὐ συνεχώρησεν ε"
+  }
+ ],
+ "brief_sha256": "ff93349aecc93ae871699035b89b20489c190fed0a170f773b8e44e3bf74795f",
+ "followability": [
+  3,
+  3
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-11-29T17:59:26Z",
+ "readers": [
+  "claude-sonnet-5-5",
+  "agy/gemini-4-neon-medium"
+ ],
+ "referee": "nvidia/nemotron-3-ultra-550b-a55b",
+ "sections": [
+  {
+   "section": "u01-open",
+   "source_sha256": "52eda5a97feb741d4ed17631be9986d86528b17e79d7e08252a9e4376ea9182a",
+   "english_sha256": "ae13f303cf4ad66316e830e99e9a64a4d212b56c51190197b3d2da8b38aed148",
+   "justification": "reviews/justifications/u01-open.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-early",
+   "source_sha256": "a85fd29f6fef9e131329e3b06464fb72d4c86d84a7d75682880c595875fb65f6",
+   "english_sha256": "94fb3dd1150b77c547b8514bac30b39fb34a0d2fd3ba5fcca21a6c9ca0e66cef",
+   "justification": "reviews/justifications/u01-rem-early.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-mid",
+   "source_sha256": "332f6cbe932e160a512bb05b225ea54c800a5f17cb22a54710f97d4c5c596fbf",
+   "english_sha256": "55378a5e19669f0fafb557163eb6b738b7e80053b97c10fb3fb80176efbf0215",
+   "justification": "reviews/justifications/u01-rem-mid.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-close",
+   "source_sha256": "ffd77dbc7c31e37ca281683b107d6989587f7d229ab3dca1d90d6f15b5dbb394",
+   "english_sha256": "976be90d1238e515ba2ebb35b9d22e6d280365f7db354a3075356fcd04430bff",
+   "justification": "reviews/justifications/u01-rem-close.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-open",
+   "source_sha256": "6279a9cacda42b9354644ea6e79aa4b4bd788b3e7936bdf52638e2f9cab96753",
+   "english_sha256": "bc145845c4b0ebd1de623919ea30771758f84d62290d76b91f2ea58a4e7152fb",
+   "justification": "reviews/justifications/u02-open.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "u02-rem-early",
+   "source_sha256": "5b7ae7d21b263e07a2b8ff8836dc247e758f25172de04a17ba903d136394b11e",
+   "english_sha256": "9cb4149b055936d40d8cd8ab11b92bda4f95ebb82c7869b8d483140f90d784e8",
+   "justification": "reviews/justifications/u02-rem-early.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "u02-rem-mid",
+   "source_sha256": "f6eda2213994ab187cbd337999301b3de5dec6977a50d96a77044893e9eeb928",
+   "english_sha256": "fb11002d40f56bd24f58281ff49252fdf1f64dcd2c50da822e540f6eddb51ebb",
+   "justification": "reviews/justifications/u02-rem-mid.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "u02-rem-close",
+   "source_sha256": "fe850b954179a5e1c093170078ba6f0dd918506eebede6ae25c0c3bf73f31397",
+   "english_sha256": "f388d73bd142b1c6b7d59c06b5b8457c5292d64ef740a3de257a1e102f61bc40",
+   "justification": "reviews/justifications/u02-rem-close.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  }
+ ],
+ "ref_gate": {
+  "references": 36,
+  "replaced": 0,
+  "removed": 0,
+  "kept_flagged": 11
+ }
+}
