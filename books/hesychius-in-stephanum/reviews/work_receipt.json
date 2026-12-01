@@ -1,0 +1,144 @@
+{
+ "slug": "hesychius-in-stephanum",
+ "pipeline": "work_pipeline",
+ "drafter": "muse",
+ "checkers": [
+  "agy/claude-opus-5-5-medium",
+  "agy/gemini-4-neon-medium"
+ ],
+ "boundary_moves": [
+  {
+   "from": "u01-rem-early",
+   "to": "u01-rem-mid",
+   "moved_chars": 43,
+   "moved_start": "Ἢ καὶ τὴν ἄμπελον τὴν τοῦ Χριστοῦ νοήσωμεν·"
+  },
+  {
+   "from": "u01-rem-mid",
+   "to": "u01-rem-close",
+   "moved_chars": 72,
+   "moved_start": "ἵνα\nκαθέλωμεν τὴν ζωὴν ἀπὸ τοῦ σταυροῦ, κρύψωμεν εἰς γῆν τὸν"
+  },
+  {
+   "from": "u02-rem-early",
+   "to": "u02-rem-mid",
+   "moved_chars": 3,
+   "moved_start": "Καὶ"
+  },
+  {
+   "from": "u02-rem-mid",
+   "to": "u02-rem-close",
+   "moved_chars": 10,
+   "moved_start": "Εἰ γὰρ καὶ"
+  }
+ ],
+ "brief_sha256": "704313bdd72a3161cfd6f053fd1a2263324429a46fdd3e08d525505bdb970073",
+ "followability": [
+  3,
+  3
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-12-01T09:49:00Z",
+ "readers": [
+  "claude-sonnet-5-5",
+  "agy/gemini-4-neon-medium"
+ ],
+ "referee": "nvidia/nemotron-3-ultra-550b-a55b",
+ "sections": [
+  {
+   "section": "u01-open",
+   "source_sha256": "eda2a66ab4393a0350111b588d8a40c63939fb2f9b790987aff777ce77ccb720",
+   "english_sha256": "7cd667d1e3a0f19c88e89ec07e2feef79aea75e3ed36de722b60c2473eea4e21",
+   "justification": "reviews/justifications/u01-open.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-early",
+   "source_sha256": "f2b8aa01e4f2bb7b00735864c85f690d2883205c67c8a41d4c15f9c2cce60e45",
+   "english_sha256": "4b9faf9668525a9dc05bc619f03761d6867ec951df4e18690358980d06630b6f",
+   "justification": "reviews/justifications/u01-rem-early.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-mid",
+   "source_sha256": "47a04fcc44c2be569552685f3e6026ce30d8bd3991c87347bede36088d20d70a",
+   "english_sha256": "5debdce65d5d59d1547d94606e4978f9781927e963baf4effb1898d4e76ef8ea",
+   "justification": "reviews/justifications/u01-rem-mid.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-close",
+   "source_sha256": "bb8501e13e849ca91e8cf062ab00415ca26737d6b5f12645025c83bb647c3c71",
+   "english_sha256": "30f8001a2d701e4c23461eeccff3a1b5579cf5504747e9b389b4ec118ee3ec25",
+   "justification": "reviews/justifications/u01-rem-close.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-open",
+   "source_sha256": "42e71f38529ede260fc34094f763d3e674125c16251d3c974c8d3c47ea6e2d68",
+   "english_sha256": "5ff97779a346fa40b17d5b81a3897ec62c4606c1a019fa869040ba58e1714e29",
+   "justification": "reviews/justifications/u02-open.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-rem-early",
+   "source_sha256": "0df9492296f470353d1c60905a34a98f0812dc0bb22b972cafdaa3a1154afcfa",
+   "english_sha256": "6c8f091340afb1febfd23756328ff8acd95091d20ea7ed4407511ebd9da5701a",
+   "justification": "reviews/justifications/u02-rem-early.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-rem-mid",
+   "source_sha256": "63c86c29ed1d4924a4c475a95b480f53857d3569dd3802115821f3d9126022f1",
+   "english_sha256": "4def8d92bfcb3d05d6512381bf285da2c1bba2538a5bce1033f2bb5dbfe7f6a7",
+   "justification": "reviews/justifications/u02-rem-mid.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "muse",
+   "referee": "cursor/composer-2.5"
+  },
+  {
+   "section": "u02-rem-close",
+   "source_sha256": "fdec344c7d71eecf73753714c06518622e197a8ab238ef5a45deccfe7f37aac9",
+   "english_sha256": "43ca59fe8c5fdfe68e850a922f223168c5fedb0bcfa16a503697d434d6dbdea0",
+   "justification": "reviews/justifications/u02-rem-close.json",
+   "checkers": [
+    "agy/claude-opus-5-5-medium",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "muse"
+  }
+ ],
+ "ref_gate": {
+  "references": 42,
+  "replaced": 0,
+  "removed": 0,
+  "kept_flagged": 0
+ }
+}
