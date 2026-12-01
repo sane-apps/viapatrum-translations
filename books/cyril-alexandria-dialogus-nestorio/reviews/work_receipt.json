@@ -1,0 +1,87 @@
+{
+ "slug": "cyril-alexandria-dialogus-nestorio",
+ "pipeline": "work_pipeline",
+ "drafter": "muse",
+ "checkers": [
+  "claude-sonnet-5-5",
+  "agy/gemini-4-neon-medium"
+ ],
+ "boundary_moves": [
+  {
+   "from": "dial-rem-early",
+   "to": "dial-rem-mid",
+   "moved_chars": 124,
+   "moved_start": "{ΚΥΡ.} Πᾶν τὸ γενόμενον ἐκ τῆς σαρκὸς, σάρξ\nἐστι· οὐκ ἀναιρε"
+  },
+  {
+   "from": "dial-rem-mid",
+   "to": "dial-rem-close",
+   "moved_chars": 28,
+   "moved_start": "{ΚΥΡ.} Παῦλος λέγει· Χριστὸς"
+  }
+ ],
+ "brief_sha256": "5c6c5404b25dc5847d7a0a8f95df0220a42189433aa5ac3e49b4a52c9676c569",
+ "followability": [
+  3,
+  3
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-12-01T21:20:03Z",
+ "readers": [
+  "claude-sonnet-5-5",
+  "agy/gemini-4-neon-medium"
+ ],
+ "referee": "nvidia/nemotron-3-ultra-550b-a55b",
+ "sections": [
+  {
+   "section": "dial-open",
+   "source_sha256": "25804532ae325d3b411527728a10837bcf9f81f92f4d9168bf83cdc3b86d6acf",
+   "english_sha256": "508af56ebb882377d51f7fa8bc92186522ad69a54004248197a8979e27cc917e",
+   "justification": "reviews/justifications/dial-open.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "dial-rem-early",
+   "source_sha256": "3fdcb88a1a4239fad9358989b6cbb67177bcc516566d1c5b53c2b5addf71f7a3",
+   "english_sha256": "8ab8a624251a5a75a8687a8a9126732bd834901ed13c2c978e8aa4507955d309",
+   "justification": "reviews/justifications/dial-rem-early.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "dial-rem-mid",
+   "source_sha256": "de32595256d7860c132e538315d982a302797e435fb52d434d64b2d96b27db3f",
+   "english_sha256": "5fd6006b2cdcb4bb8fd9e675038535670cabfeaacb125f8714eac7f3e6fa2b7f",
+   "justification": "reviews/justifications/dial-rem-mid.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "dial-rem-close",
+   "source_sha256": "242cdb53dad346e313b6584738e1be0c9824843f4d3658fb554402e30d6dc5fc",
+   "english_sha256": "06dacb3ea518501c5d78db73c041a39bb726b96d002272ed5b27e5bda66c22e9",
+   "justification": "reviews/justifications/dial-rem-close.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "agy/gemini-4-neon-medium"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  }
+ ],
+ "ref_gate": {
+  "references": 12,
+  "replaced": 1,
+  "removed": 0,
+  "kept_flagged": 0
+ }
+}
