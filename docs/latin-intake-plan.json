@@ -7,9 +7,9 @@
   "rule": "The script refuses any edition printed after 1929 or with no printing year in sourceDesc. Every allowed edition is kept byte for byte in sources/. CSEL is copy-text when it exists."
  },
  "counts": {
-  "taken": 135,
-  "skipped": 8,
-  "planned": 16
+  "taken": 137,
+  "skipped": 7,
+  "planned": 15
  },
  "works": [
   {
@@ -357,12 +357,13 @@
    "year": 220,
    "author": "Tertullian",
    "work": "Apology (Apologeticum)",
-   "source": "",
-   "edition": "",
+   "source": "Migne PL 1 (1844), Corpus Corporum typing via Latin Wikisource scan pages 145-284",
+   "edition": "J.-P. Migne, Patrologia Latina, vol. 1 (Paris, 1844), cols. 257-536",
    "slug": "tertullian-apology",
-   "status": "skipped",
-   "reason": "no public-domain Latin edition found for stoa0275.stoa009: [('stoa0275.stoa009.perseus-lat2.xml', 'perseus-lat', 'edition printed 1931, after 1929')]",
-   "urn": "urn:cts:latinLit:stoa0275.stoa009"
+   "status": "taken",
+   "reason": "",
+   "urn": "urn:cts:latinLit:stoa0275.stoa009",
+   "note": "Taken 2026-12-03 with scripts/pl_wikisource_tei.py (index mode) then intake_first1k.py --tei-file; see books/tertullian-apology/SOURCE-NOTE-2026-12-03.md. Earlier reason kept: no public-domain Latin edition found for stoa0275.stoa009: [('stoa0275.stoa009.perseus-lat2.xml', 'perseus-lat', 'edition printed 1931, after 1929')]"
   },
   {
    "year": 250,
@@ -440,13 +441,14 @@
    "year": 250,
    "author": "Novatian",
    "work": "On the Trinity (De Trinitate)",
-   "source": "archive.org OCR (not TEI)",
+   "source": "Migne PL 3 (1844), Corpus Corporum typing via Latin Wikisource; checked against OGL patrologia_latina-dev OCR",
    "edition": "W. Yorke Fausset, Novatiani Romanae urbis presbyteri De Trinitate liber (Cambridge Patristic Texts, Cambridge UP, 1909)",
-   "slug": "",
+   "slug": "novatian-on-the-trinity",
    "urn": "",
-   "status": "planned",
-   "reason": "Plan only, not taken: no TEI exists. Public-domain copy-text: archive.org novatianiromanae00novauoft (1909, flagged NOT_IN_COPYRIGHT), with a _djvu.txt OCR layer. The OCR mixes the Latin with English side summaries, footnotes and line numbers, so it needs a cleaning pass and a hand-built chapter split (32 chapters, opening 'Regula exigit ueritatis'). Second witness: J. Jackson, Novatiani opera (London 1728), archive.org bim_eighteenth-century_novatiani-presbyteri-rom_novatianus_1728, with OCR. The intake script reads TEI only, so this needs a script change or a hand intake.",
-   "needs": "Needs a non-TEI intake path: read the archive.org _djvu.txt OCR, strip the editor's notes and running heads, split by the printed chapter numbers, and save the OCR text and PDF as raw witnesses. intake_first1k.py reads TEI only."
+   "status": "taken",
+   "reason": "",
+   "needs": "Needs a non-TEI intake path: read the archive.org _djvu.txt OCR, strip the editor's notes and running heads, split by the printed chapter numbers, and save the OCR text and PDF as raw witnesses. intake_first1k.py reads TEI only.",
+   "note": "Taken 2026-12-03 with scripts/pl_wikisource_tei.py then intake_first1k.py --tei-file, from Migne and not from Fausset 1909 as first planned (a clean typing of Migne existed; Fausset is OCR only). See books/novatian-on-the-trinity/SOURCE-NOTE-2026-12-03.md. Earlier plan kept: Plan only, not taken: no TEI exists. Public-domain copy-text: archive.org novatianiromanae00novauoft (1909, flagged NOT_IN_COPYRIGHT), with a _djvu.txt OCR layer. The OCR mixes the Latin with English side summaries, footnotes and line numbers, so it needs a cleaning pass and a hand-built chapter split (32 chapters, opening 'Regula exigit ueritatis'). Second witness: J. Jackson, Novatiani opera (London 1728), archive.org bim_eighteenth-century_novatiani-presbyteri-rom_novatianus_1728, with OCR. The intake script reads TEI only, so this needs a script change or a hand intake."
   },
   {
    "year": 250,
