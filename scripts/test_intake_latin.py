@@ -40,6 +40,20 @@ class LatinIntakeTests(unittest.TestCase):
         self.assertFalse(m.choose_flat(False, root))
         self.assertEqual([len(secs) for _, _, secs in m.units(root)], [1, 2])
 
+    def test_a_poem_without_chapters_is_cut_by_line_numbers_at_the_editors_paragraphs(self):
+        # The edition marks a paragraph between two lines (before 1) or inside the line that opens it (8).
+        lines = "".join(('<milestone unit="para"/>' if i == 1 else "") + f'<l n="{i}">'
+                        + ('<milestone unit="para"/>' if i == 8 else "") + f'uersus {i}<note>app. {i}</note></l>'
+                        for i in range(1, 13))
+        poem = TEI.replace('<div n="2" subtype="chapter" type="textpart"><p>Ceterum quale uel quantum est</p></div>', "") \
+                  .replace('<p>Bene admones, Donate ca-<lb/>rissime: nam<note type="footnote">1 ammones WB</note> '
+                           'et promisisse</p>', lines)
+        secs = m.verse_units(m.xml_fromstring(poem.format(year=1887)), 3)[0][2]
+        # Lines 1-7 are one paragraph (blocks of 3, 2, 2), lines 8-12 the next (3, 2); no block crosses line 7/8.
+        self.assertEqual([s for s, _ in secs], ["1-3", "4-5", "6-7", "8-10", "11-12"])
+        self.assertEqual(secs[0][1], ["uersus 1", "uersus 2", "uersus 3"])
+        self.assertEqual(sum(len(l) for _, l in secs), 12)
+
     def test_soft_hyphen_line_breaks_join(self):
         self.assertEqual(m.dehyphen("sine aliqua prae\u00ad nuntiatione futurorum"), "sine aliqua praenuntiatione futurorum")
         self.assertEqual(m.dehyphen("re\u00adgnat"), "regnat")

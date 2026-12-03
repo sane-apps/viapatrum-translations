@@ -277,6 +277,44 @@ def flat_units(root, skip=()):
     return [("1", "", secs)] if secs else []
 
 
+def verse_units(root, per: int):
+    """A poem printed without chapters (Commodian's Carmen apologeticum: one div, 1,058 numbered lines):
+    one file, sections of at most `per` verse lines. A section never crosses one of the editor's own
+    paragraph marks (<milestone unit="para">), each paragraph is cut into near-equal blocks, and a section
+    is named by its first and last line number ("1-44"), the way the poem is cited."""
+    edition = root.find(f".//{TEI}div[@type='edition']")
+    if edition is None:
+        edition = root.find(f".//{TEI}body")
+    def para_mark(el) -> bool:
+        return el.tag == f"{TEI}milestone" and el.get("unit") == "para"
+
+    # CSEL puts the mark either between two lines or inside the line that opens the paragraph.
+    in_line = {id(k) for line in edition.iter(f"{TEI}l") for k in line.iter() if para_mark(k)}
+    paras, count = [[]], 0
+    for el in edition.iter():
+        opens = el.tag == f"{TEI}l" and any(para_mark(k) for k in el.iter())
+        if (opens or (para_mark(el) and id(el) not in in_line)) and paras[-1]:
+            paras.append([])
+        if el.tag == f"{TEI}l":
+            count += 1
+            line = clean(text_of(el))
+            if line:
+                paras[-1].append((el.get("n") or str(count), line))
+    secs = []
+    for para in (p for p in paras if p):
+        blocks = -(-len(para) // per)
+        size, extra, at = len(para) // blocks, len(para) % blocks, 0
+        for b in range(blocks):
+            block = para[at:at + size + (b < extra)]
+            at += len(block)
+            first, last = block[0][0], block[-1][0]
+            secs.append((first if first == last else f"{first}-{last}", [line for _, line in block]))
+    labels = [n for n, _ in secs]
+    if len(set(labels)) != len(labels):
+        raise SystemExit("verse line numbers repeat in the copy-text; section names would collide")
+    return [("1", "", secs)] if secs else []
+
+
 def units(root, skip=()):
     """[(unit n, unit title, [(section n, [lines])])]: top-level textparts as
     files, their children as sections; deeper parts join into the section."""
@@ -316,6 +354,8 @@ def main() -> int:
     ap.add_argument("--flat", action="store_true", help="one file, one section per top-level chapter")
     ap.add_argument("--nested", action="store_true", help="Latin: top-level chapters as files, their sections as "
                     "sections, even when the tops are chapters (a work in books, e.g. Isidore's Quaestiones by Bible book)")
+    ap.add_argument("--verse-lines", type=int, default=0, help="a poem with no chapter divisions: one file, "
+                    "sections of at most N verse lines, cut at the editor's paragraphs and named by line numbers")
     ap.add_argument("--year", type=int, default=0, help="writer year from docs/early-inventory.json")
     ap.add_argument("--original-title", default="", help="Latin/Greek title for book.yml original_title")
     ap.add_argument("--edition", default="", help="edition file name to use as copy-text "
@@ -375,8 +415,8 @@ def main() -> int:
                          "choose a public-domain file with --edition")
     edition = edition_label(root)
     skip = tuple(x.strip() for x in a.skip_units.split(",") if x.strip())
-    flat = choose_flat(latin, root, a.flat, a.nested)
-    parts = flat_units(root, skip) if flat else units(root, skip)
+    flat = bool(a.verse_lines) or choose_flat(latin, root, a.flat, a.nested)
+    parts = verse_units(root, a.verse_lines) if a.verse_lines else flat_units(root, skip) if flat else units(root, skip)
     if latin:
         parts = [(n, t, [(sn, [dehyphen(x) for x in lines]) for sn, lines in secs]) for n, t, secs in parts]
     if not parts:
