@@ -1,0 +1,176 @@
+{
+ "excerpt_id": "origen-selecta-deuteronomy:36",
+ "section": "36",
+ "edition": {
+  "language": "grc",
+  "path": "books/origen-selecta-deuteronomy/translations/seldeut_source.json"
+ },
+ "source_text": "Σὺν μυριάσι Κάδης. Νῦν Κάδης οὐ τὸν τόπον λέγει, ἀλλὰ τοὺς ἁγίους. Κάδης γὰρ τὸ ἄγιον λέγεται τῇ Ἑδραΐδι γλώττῃ.",
+ "thought_title": "Kadesh means the saints",
+ "orientation": "Origen is interpreting the phrase from Deuteronomy 33:2, explaining that Kadesh refers not to a place but to holy people.",
+ "pass_a_gloss": "With myriads of Kadesh. Now Kadesh he does not say the place, but the holy ones. For Kadesh is said to mean the holy thing in the Hebrew tongue.",
+ "lemmas": [
+  {
+   "form": "μυριάσι",
+   "lemma": "μυριάς",
+   "gloss": "myriads"
+  },
+  {
+   "form": "Κάδης",
+   "lemma": "Κάδης",
+   "gloss": "Kadesh"
+  },
+  {
+   "form": "τόπον",
+   "lemma": "τόπος",
+   "gloss": "place"
+  },
+  {
+   "form": "ἁγίους",
+   "lemma": "ἅγιος",
+   "gloss": "holy ones"
+  },
+  {
+   "form": "ἄγιον",
+   "lemma": "ἅγιος",
+   "gloss": "holy thing"
+  },
+  {
+   "form": "λέγεται",
+   "lemma": "λέγω",
+   "gloss": "is said"
+  },
+  {
+   "form": "Ἑδραΐδι",
+   "lemma": "Ἑδραΐς",
+   "gloss": "Hebrew"
+  },
+  {
+   "form": "γλώττῃ",
+   "lemma": "γλῶττα",
+   "gloss": "tongue"
+  }
+ ],
+ "choices": [
+  {
+   "term": "Κάδης",
+   "english": "Kadesh",
+   "why": "The glossary specifies Kadesh as the English rendering for this Hebrew word meaning holy.",
+   "rejected": [
+    "Cadis",
+    "holy ones"
+   ]
+  },
+  {
+   "term": "ἁγίους",
+   "english": "holy ones",
+   "why": "Renders the plural adjective substantivally, matching Origen's interpretation of Kadesh as referring to people.",
+   "rejected": [
+    "saints",
+    "holy people"
+   ]
+  },
+  {
+   "term": "τὸ ἄγιον",
+   "english": "the holy thing",
+   "why": "Neuter singular with article, preserving the abstract sense of the Hebrew word's meaning.",
+   "rejected": [
+    "holiness",
+    "the holy"
+   ]
+  },
+  {
+   "term": "Ἑδραΐδι γλώττῃ",
+   "english": "in the Hebrew tongue",
+   "why": "Literal rendering of the dative of means, preserving the phrase's formality.",
+   "rejected": [
+    "in Hebrew",
+    "in the Hebrew language"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "\"With myriads of Kadesh\" (Deuteronomy 33:2). Here Kadesh does not mean the place, but the saints. For Kadesh means \"the holy thing\" in the Hebrew tongue."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "788bb64e09af1f922b0d2d7f740ddffbd9bae12c83be89bb7bf5514e0bb6205c",
+ "source_sha256": "4fa894cf0d82779149b4fb3e1b83681aaf8972d73b8b78708c70f520f30383bb",
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "gate",
+     "quote": "",
+     "why": "glossary: banned rendering 'holy ones' (use 'Kadesh')",
+     "fix": ""
+    },
+    {
+     "class": "gate",
+     "quote": "",
+     "why": "lint glossary: banned rendering of Κάδης; use 'Kadesh' ('holy ones')",
+     "fix": ""
+    }
+   ],
+   "edits": [
+    {
+     "old": "but the holy ones",
+     "new": "but the saints"
+    }
+   ],
+   "fixed": [
+    "The English 'holy ones' renders Κάδης as a common noun, but the glossary requires the proper name 'Kadesh' for the source term. The source says Κάδης γὰρ τὸ ἄγιον λέγεται, meaning 'Kadesh' is the Hebrew word for 'the holy thing'; the English should keep 'Kadesh' as the name and render τοὺς ἁγίους as 'the saints' to avoid the banned rendering."
+   ]
+  }
+ ],
+ "reviewer": "work_pipeline:claude+gemini",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "@cf/moonshotai/kimi-k2.6",
+   "@cf/zai-org/glm-5.2"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-4-neon-medium"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}

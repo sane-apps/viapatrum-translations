@@ -1,0 +1,205 @@
+{
+ "excerpt_id": "origen-selecta-deuteronomy:29",
+ "section": "29",
+ "edition": {
+  "language": "grc",
+  "path": "books/origen-selecta-deuteronomy/translations/seldeut_source.json"
+ },
+ "source_text": "Ἐὰν δὲ γένηται παῖς παρθένος μεμνηστευμένη ἀνδρί. Τὴν ἤδη μεμνηστευμένην γυναῖκα καλεῖ οὕτω καὶ ἐπὶ τοῦ Ἰωσὴφ καὶ τῆς θεοτόκου ἐλέχθη.",
+ "thought_title": "The betrothed virgin",
+ "orientation": "Origen is commenting on a legal case in Deuteronomy about a betrothed virgin, and he notes that the same term was used of Joseph and Mary.",
+ "pass_a_gloss": "But if there happens to be a girl, a virgin, betrothed to a man. The woman already betrothed he calls thus, and also in the case of Joseph and the Mother of God it was said.",
+ "lemmas": [
+  {
+   "form": "γένηται",
+   "lemma": "γίνομαι",
+   "gloss": "happens to be"
+  },
+  {
+   "form": "παῖς",
+   "lemma": "παῖς",
+   "gloss": "girl"
+  },
+  {
+   "form": "παρθένος",
+   "lemma": "παρθένος",
+   "gloss": "virgin"
+  },
+  {
+   "form": "μεμνηστευμένη",
+   "lemma": "μνηστεύω",
+   "gloss": "betrothed"
+  },
+  {
+   "form": "ἀνδρί",
+   "lemma": "ἀνήρ",
+   "gloss": "to a man"
+  },
+  {
+   "form": "γυναῖκα",
+   "lemma": "γυνή",
+   "gloss": "woman"
+  },
+  {
+   "form": "καλεῖ",
+   "lemma": "καλέω",
+   "gloss": "he calls"
+  },
+  {
+   "form": "ἐλέχθη",
+   "lemma": "λέγω",
+   "gloss": "it was said"
+  },
+  {
+   "form": "Ἰωσὴφ",
+   "lemma": "Ἰωσήφ",
+   "gloss": "Joseph"
+  },
+  {
+   "form": "θεοτόκου",
+   "lemma": "θεοτόκος",
+   "gloss": "Mother of God"
+  }
+ ],
+ "choices": [
+  {
+   "term": "παῖς παρθένος",
+   "english": "a girl, a virgin",
+   "why": "Keeps both nouns distinct as in the source, preserving the legal specification of the case",
+   "rejected": [
+    "a virgin girl",
+    "a young virgin"
+   ]
+  },
+  {
+   "term": "μεμνηστευμένη ἀνδρί",
+   "english": "betrothed to a man",
+   "why": "Literal rendering of the dative of the person to whom she is betrothed",
+   "rejected": [
+    "engaged to a man",
+    "promised to a man"
+   ]
+  },
+  {
+   "term": "καλεῖ οὕτω",
+   "english": "he calls thus",
+   "why": "Preserves the present tense and the demonstrative adverb, indicating Moses' usage in the law",
+   "rejected": [
+    "he names her so",
+    "this is how he calls"
+   ]
+  },
+  {
+   "term": "ἐπὶ τοῦ Ἰωσὴφ καὶ τῆς θεοτόκου",
+   "english": "in the case of Joseph and the Mother of God",
+   "why": "Renders ἐπί with genitive as 'in the case of', and uses the glossary English for θεοτόκος",
+   "rejected": [
+    "concerning Joseph and the God-bearer",
+    "about Joseph and the Theotokos"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Deuteronomy 22:23",
+   "method": "wording",
+   "note": "Ἐὰν δὲ γένηται παῖς παρθένος μεμνηστευμένη ἀνδρί"
+  }
+ ],
+ "pass_b_english": [
+  "If a girl, a virgin, happens to be betrothed to a man (Deuteronomy 22:23). Moses calls the girl already betrothed a wife; so too it was said in the case of Joseph and the Mother of God."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "788bb64e09af1f922b0d2d7f740ddffbd9bae12c83be89bb7bf5514e0bb6205c",
+ "source_sha256": "2c88efc94072025d9d7c07a572339e2355ef0f6a0067e81fbc9a2155c0c857a0",
+ "reviewer": "work_pipeline:claude+gemini",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-3.8-flash-high"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 0,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "mistranslation",
+     "severity": "major",
+     "quote": "Moses calls a woman who is already betrothed in this way, and the same was said",
+     "source_quote": "Τὴν ἤδη μεμνηστευμένην γυναῖκα καλεῖ οὕτω καὶ",
+     "why": "γυναῖκα is the predicate: the betrothed girl is called \"wife\". The English loses this point; οὕτω belongs with καὶ, introducing the parallel.",
+     "fix": "Moses calls the girl already betrothed a wife. So too it was said in the case of Joseph and the Mother of God.",
+     "model": "claude-sonnet-5-5",
+     "agreed_by": [
+      "claude-sonnet-5-5",
+      "agy/gemini-3.8-flash-high"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "old": "Moses calls a woman who is already betrothed in this way, and the same was said in the case of Joseph and the Mother of God.",
+     "new": "Moses calls the girl already betrothed a wife; so too it was said in the case of Joseph and the Mother of God."
+    }
+   ],
+   "fixed": [
+    "Fixed mistranslation: γυναῖκα is predicate ('a wife'), and οὕτω καὶ introduces the parallel ('so too')."
+   ]
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-4-neon-medium"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}

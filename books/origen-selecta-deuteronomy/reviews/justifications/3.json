@@ -1,0 +1,186 @@
+{
+ "excerpt_id": "origen-selecta-deuteronomy:3",
+ "section": "3",
+ "edition": {
+  "language": "grc",
+  "path": "books/origen-selecta-deuteronomy/translations/seldeut_source.json"
+ },
+ "source_text": "Οὐ δυνήσομαι μόνος φέρειν ὑμᾶς. Καὶ τῶν προδευτάς.",
+ "thought_title": "Moses cannot bear the people alone",
+ "orientation": "Origen is commenting on Moses' words in Deuteronomy, explaining why Moses appointed judges and successors.",
+ "pass_a_gloss": "I will not be able alone to bear you. And of those who went before.",
+ "lemmas": [
+  {
+   "form": "δυνήσομαι",
+   "lemma": "δύναμαι",
+   "gloss": "I will be able"
+  },
+  {
+   "form": "μόνος",
+   "lemma": "μόνος",
+   "gloss": "alone"
+  },
+  {
+   "form": "φέρειν",
+   "lemma": "φέρω",
+   "gloss": "to bear"
+  },
+  {
+   "form": "ὑμᾶς",
+   "lemma": "σύ",
+   "gloss": "you (plural)"
+  },
+  {
+   "form": "προδευτάς",
+   "lemma": "προδευτής",
+   "gloss": "pre-judges"
+  }
+ ],
+ "choices": [
+  {
+   "term": "Οὐ δυνήσομαι μόνος φέρειν ὑμᾶς",
+   "english": "I will not be able alone to bear you",
+   "why": "Literal rendering preserving the future tense, negation, and the adverb 'alone' modifying the subject",
+   "rejected": [
+    "I cannot carry you by myself",
+    "I am not able to bear you alone"
+   ]
+  },
+  {
+   "term": "προδευτάς",
+   "english": "pre-judges",
+   "why": "Rare compound noun; literal rendering preserves the prefix 'pre-' and the judicial sense, matching the context of appointed judges",
+   "rejected": [
+    "judges appointed beforehand",
+    "earlier judges"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Deuteronomy 1:9",
+   "method": "wording",
+   "note": "Οὐ δυνήσομαι μόνος φέρειν ὑμᾶς"
+  }
+ ],
+ "pass_b_english": [
+  "\"I will not be able alone to bear you\" (Deuteronomy 1:9). And of those who went before [the Greek is fragmentary and its sense uncertain]."
+ ],
+ "notes": [
+  "The phrase 'Καὶ τῶν προδευτάς' appears truncated or damaged; it lacks a finite verb and the genitive article does not agree with the accusative noun. The gloss renders only what is present."
+ ],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "788bb64e09af1f922b0d2d7f740ddffbd9bae12c83be89bb7bf5514e0bb6205c",
+ "source_sha256": "082a3da35bf1db761341b3fff8499b8f3fdcd183f9df0673ba58d62ae5e04960",
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "mistranslation",
+     "severity": "major",
+     "quote": "pre-judges",
+     "source_quote": "προδευτάς",
+     "why": "προδευτάς means 'those who went before/led the way', not judges.",
+     "fix": "those who went before",
+     "model": "@cf/moonshotai/kimi-k2.6",
+     "upheld_by": "@cf/zai-org/glm-5.2",
+     "ruling": "προδευτάς means 'those who went before/led the way', not 'pre-judges'; no judging sense in the word."
+    }
+   ],
+   "edits": [
+    {
+     "old": "And he mentions the pre-judges.",
+     "new": "And he mentions those who went before."
+    }
+   ],
+   "fixed": [
+    "προδευτάς means 'those who went before/led the way', not judges; corrected to 'those who went before'."
+   ]
+  },
+  {
+   "problems": [
+    {
+     "class": "addition",
+     "severity": "major",
+     "quote": "And he mentions those who went before.",
+     "source_quote": "Καὶ τῶν προδευτάς.",
+     "why": "The source is a verbless, apparently corrupt fragment. \"He mentions\" invents a subject, action and claim, and presents an uncertain reading as a clear statement.",
+     "fix": "And of the ... forerunners [the Greek is fragmentary and its sense uncertain].",
+     "model": "claude-sonnet-5-5",
+     "upheld_by": "agy/gemini-3.8-flash-high",
+     "ruling": "Καὶ τῶν προδευτάς lacks any verb; supplying 'he mentions' invents an action and subject absent from the Greek text."
+    }
+   ],
+   "edits": [
+    {
+     "old": "And he mentions those who went before.",
+     "new": "And of those who went before [the Greek is fragmentary and its sense uncertain]."
+    }
+   ],
+   "fixed": [
+    "Fixed addition: removed invented 'he mentions' — source Καὶ τῶν προδευτάς has no verb or subject; rendered as verbless fragment with uncertainty note."
+   ]
+  }
+ ],
+ "reviewer": "work_pipeline:claude+gemini",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-3.8-flash-high"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 0,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-4-neon-medium"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}

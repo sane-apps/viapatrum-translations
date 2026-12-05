@@ -1,0 +1,180 @@
+{
+ "excerpt_id": "origen-selecta-deuteronomy:8",
+ "section": "8",
+ "edition": {
+  "language": "grc",
+  "path": "books/origen-selecta-deuteronomy/translations/seldeut_source.json"
+ },
+ "source_text": "Ἐξ οἴκου δουλείας. Καὶ γὰρ ἀληθῶς τὰ σωματικὰ πράγματα καὶ ὑλικὰ, οἶκός ἐστι δουλείας, ὥσπερ ἐκ τῶν ἐναντίων οἶκός ἐστιν ἐλευθερίας.",
+ "thought_title": "Bodily things are a house of slavery",
+ "orientation": "Origen is interpreting the phrase 'out of the house of slavery' from Deuteronomy, explaining what the house of slavery symbolizes.",
+ "pass_a_gloss": "Out of a house of slavery. For indeed truly the bodily things and material things, is a house of slavery, just as from the opposite things is a house of freedom.",
+ "lemmas": [
+  {
+   "form": "Ἐξ",
+   "lemma": "ἐκ",
+   "gloss": "out of"
+  },
+  {
+   "form": "οἴκου",
+   "lemma": "οἶκος",
+   "gloss": "house"
+  },
+  {
+   "form": "δουλείας",
+   "lemma": "δουλεία",
+   "gloss": "slavery"
+  },
+  {
+   "form": "ἀληθῶς",
+   "lemma": "ἀληθῶς",
+   "gloss": "truly"
+  },
+  {
+   "form": "σωματικὰ",
+   "lemma": "σωματικός",
+   "gloss": "bodily"
+  },
+  {
+   "form": "πράγματα",
+   "lemma": "πρᾶγμα",
+   "gloss": "things"
+  },
+  {
+   "form": "ὑλικὰ",
+   "lemma": "ὑλικός",
+   "gloss": "material"
+  },
+  {
+   "form": "ἐστι",
+   "lemma": "εἰμί",
+   "gloss": "is"
+  },
+  {
+   "form": "ἐναντίων",
+   "lemma": "ἐναντίος",
+   "gloss": "opposite"
+  },
+  {
+   "form": "ἐλευθερίας",
+   "lemma": "ἐλευθερία",
+   "gloss": "freedom"
+  }
+ ],
+ "choices": [
+  {
+   "term": "οἶκος δουλείας",
+   "english": "house of slavery",
+   "why": "Fixed glossary term; must be rendered exactly as specified.",
+   "rejected": [
+    "house of servitude",
+    "place of bondage",
+    "slave house"
+   ]
+  },
+  {
+   "term": "οἶκος ἐλευθερίας",
+   "english": "house of freedom",
+   "why": "Fixed glossary term; must be rendered exactly as specified.",
+   "rejected": [
+    "freedom house",
+    "house of liberty",
+    "place of liberty"
+   ]
+  },
+  {
+   "term": "σωματικὰ πράγματα καὶ ὑλικὰ",
+   "english": "bodily things and material things",
+   "why": "Keeps the two adjectives parallel and distinct, preserving the literal force of both terms.",
+   "rejected": [
+    "corporeal and material realities",
+    "physical and material matters"
+   ]
+  },
+  {
+   "term": "ἐκ τῶν ἐναντίων",
+   "english": "from the opposite things",
+   "why": "Literal rendering preserves the prepositional phrase and the plural substantival adjective.",
+   "rejected": [
+    "from the contrary",
+    "on the other hand"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Deuteronomy 6:12",
+   "method": "wording",
+   "note": "Ἐξ οἴκου δουλείας"
+  }
+ ],
+ "pass_b_english": [
+  "“Out of the house of slavery” (Deuteronomy 6:12). For bodily things and material things truly are a house of slavery, just as, from the opposite things, there is a house of freedom."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "788bb64e09af1f922b0d2d7f740ddffbd9bae12c83be89bb7bf5514e0bb6205c",
+ "source_sha256": "af8d56d70a72c83e492f1e5679ba3922b1c7723372583a3a3e7e150f922c86af",
+ "pass_b_redone": 1,
+ "reviewer": "work_pipeline:claude+gemini",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-3.8-flash-high"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "from the opposite things",
+    "source_quote": "ἐκ τῶν ἐναντίων",
+    "why": "Ἐκ τῶν ἐναντίων is an idiomatic phrase meaning 'conversely' or 'on the other hand'; rendering it literally as 'from the opposite things' misinterprets the idiom and obscures the contrast.",
+    "fix": "just as, conversely, there is a house of freedom.",
+    "model": "agy/gemini-3.8-flash-high",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "“Conversely” would read better for ἐκ τῶν ἐναντίων, but “from the opposite things” keeps the contrast between δουλείας and ἐλευθερίας; awkward, not major."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-4-neon-medium"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}
