@@ -1,0 +1,245 @@
+{
+ "excerpt_id": "origen-adnotationes-deuteronomy:22",
+ "section": "22",
+ "edition": {
+  "language": "grc",
+  "path": "books/origen-adnotationes-deuteronomy/translations/adndeut_source.json"
+ },
+ "source_text": "(55) Στίχ. ς΄. Οὐ λήψῃ τὴν μητέρα μετὰ τῶν τέκνων.\nἘπειδὴ μὴ δύναται ἑαυτὰ τρέφειν, τῆς μητρὸς ληφθείσης.",
+ "thought_title": "The mother bird and her young",
+ "orientation": "Origen is explaining a command from Deuteronomy about not taking a mother bird together with her young.",
+ "pass_a_gloss": "Verse 6. You shall not take the mother with the children. Since they are not able to feed themselves, the mother having been taken.",
+ "lemmas": [
+  {
+   "form": "λήψῃ",
+   "lemma": "λαμβάνω",
+   "gloss": "you shall take"
+  },
+  {
+   "form": "μητέρα",
+   "lemma": "μήτηρ",
+   "gloss": "mother"
+  },
+  {
+   "form": "τέκνων",
+   "lemma": "τέκνον",
+   "gloss": "children"
+  },
+  {
+   "form": "Ἐπειδὴ",
+   "lemma": "ἐπειδή",
+   "gloss": "since"
+  },
+  {
+   "form": "δύναται",
+   "lemma": "δύναμαι",
+   "gloss": "they are able"
+  },
+  {
+   "form": "ἑαυτὰ",
+   "lemma": "ἑαυτοῦ",
+   "gloss": "themselves"
+  },
+  {
+   "form": "τρέφειν",
+   "lemma": "τρέφω",
+   "gloss": "to feed"
+  },
+  {
+   "form": "ληφθείσης",
+   "lemma": "λαμβάνω",
+   "gloss": "having been taken"
+  }
+ ],
+ "choices": [
+  {
+   "term": "Οὐ λήψῃ",
+   "english": "You shall not take",
+   "why": "The future indicative with negative is a command in Septuagint Greek; rendering as 'you shall not' preserves the legal force.",
+   "rejected": [
+    "Do not take",
+    "You will not take"
+   ]
+  },
+  {
+   "term": "τὴν μητέρα μετὰ τῶν τέκνων",
+   "english": "the mother with the children",
+   "why": "Literal rendering keeps the object phrase intact and the prepositional phrase as the source has it.",
+   "rejected": [
+    "the mother together with her young",
+    "the mother along with the chicks"
+   ]
+  },
+  {
+   "term": "Ἐπειδὴ μὴ δύναται ἑαυτὰ τρέφειν",
+   "english": "Since they are not able to feed themselves",
+   "why": "The plural neuter subject refers to the children; 'are not able' preserves the present tense and the negative.",
+   "rejected": [
+    "Because they cannot feed themselves",
+    "Since it is not possible for them to feed themselves"
+   ]
+  },
+  {
+   "term": "τῆς μητρὸς ληφθείσης",
+   "english": "the mother having been taken",
+   "why": "The genitive absolute is rendered literally to show the causal or temporal circumstance.",
+   "rejected": [
+    "when the mother is taken",
+    "after the mother has been taken"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Deuteronomy 22:6",
+   "method": "wording",
+   "note": "Οὐ λήψῃ τὴν μητέρα μετὰ τῶν τέκνων"
+  }
+ ],
+ "pass_b_english": [
+  "You shall not take the mother with the children (Deuteronomy 22:6). Since the children are not able to feed themselves, the mother having been taken."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "2d7da8d2d31605fca6a50f7d539fa7bbdcbe89dc505222b23482402ba934dafd",
+ "source_sha256": "a407990d5fd119247d46d1446842016c2562008065d7be6aaea5135c63b1d353",
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "mistranslation",
+     "severity": "major",
+     "quote": "the mother having been taken",
+     "source_quote": "τῆς μητρὸς ληφθείσης",
+     "why": "Greek genitive absolute is causal: 'since/because the mother is taken', not temporal 'having been taken'.",
+     "fix": "Since the children cannot feed themselves if the mother is taken.",
+     "model": "@cf/moonshotai/kimi-k2.6",
+     "agreed_by": [
+      "@cf/moonshotai/kimi-k2.6",
+      "@cf/zai-org/glm-5.2"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "old": "Since the children are not able to feed themselves, the mother having been taken.",
+     "new": "Since the children are not able to feed themselves if the mother is taken."
+    }
+   ],
+   "fixed": [
+    "Changed 'the mother having been taken' to 'if the mother is taken' to render the causal force of the genitive absolute τῆς μητρὸς ληφθείσης."
+   ]
+  },
+  {
+   "problems": [
+    {
+     "class": "agency",
+     "severity": "major",
+     "quote": "Since the children are not able to feed themselves if the mother is taken.",
+     "source_quote": "Ἐπειδὴ μὴ δύναται ἑαυτὰ τρέφειν, τῆς μητρὸς ληφθείσης.",
+     "why": "Source says 'they [the children] cannot feed themselves' (middle/reflexive), but English changes to passive 'feed themselves' which obscures that the children are the agents of feeding. More critically, 'if the mother is taken' makes the taking conditional, but the Greek genitive absolute τῆς μητρὸς ληφθείσης is causal/temporal: 'since/because the mother having been taken.'",
+     "fix": "Since the young cannot feed themselves once the mother is taken.",
+     "model": "@cf/moonshotai/kimi-k2.6",
+     "agreed_by": [
+      "@cf/moonshotai/kimi-k2.6",
+      "@cf/zai-org/glm-5.2"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "old": "Since the children are not able to feed themselves if the mother is taken.",
+     "new": "Since the children are not able to feed themselves, the mother having been taken."
+    }
+   ],
+   "fixed": [
+    "The English 'if the mother is taken' makes the taking conditional, but the Greek genitive absolute τῆς μητρὸς ληφθείσης is causal/temporal: 'the mother having been taken.' Restored the earlier causal/temporal rendering."
+   ]
+  }
+ ],
+ "reviewer": "work_pipeline:composer+grok",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "@cf/moonshotai/kimi-k2.6",
+   "@cf/zai-org/glm-5.2"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 0,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 1,
+    "rejected": 0,
+    "error": null
+   },
+   {
+    "round": 2,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "the mother having been taken",
+    "source_quote": "τῆς μητρὸς ληφθείσης",
+    "why": "Greek genitive absolute means 'if/when the mother is taken', not 'having been taken' as completed act.",
+    "fix": "if the mother is taken",
+    "model": "@cf/moonshotai/kimi-k2.6",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "Genitive absolute ληφθείσης can be rendered 'having been taken'; temporal sense is conveyed adequately without mistranslating."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 1,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 2,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "cursor/composer-2.5",
+   "grok-4.7-build-fast"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}
