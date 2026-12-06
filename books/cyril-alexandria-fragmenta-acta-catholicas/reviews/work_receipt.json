@@ -1,0 +1,243 @@
+{
+ "slug": "cyril-alexandria-fragmenta-acta-catholicas",
+ "pipeline": "work_pipeline",
+ "drafter": "muse",
+ "checkers": [
+  "agy/gemini-4-neon-medium",
+  "grok-4.7-build-fast"
+ ],
+ "boundary_moves": [
+  {
+   "from": "u01-rem-early",
+   "to": "u01-rem-mid",
+   "moved_chars": 192,
+   "moved_start": "Ἐκεῖνο διδάσκων ὅτι τὸ τῆς ἀνθρωπότητος\nἔχων πρόσωπον ὁ καθ'"
+  },
+  {
+   "from": "u01-rem-mid",
+   "to": "u01-rem-close",
+   "moved_chars": 28,
+   "moved_start": "Εἶπε δὲ αὐτῷ ὁ Κύριος· Λῦσον"
+  },
+  {
+   "from": "u02-rem-mid",
+   "to": "u02-rem-close",
+   "moved_chars": 4,
+   "moved_start": "Ὅθεν"
+  },
+  {
+   "from": "u03-rem-early",
+   "to": "u03-rem-mid",
+   "moved_chars": 40,
+   "moved_start": "Ἄθρει δὲ πῶς ἀνίησι τοῖς τεθλιμμένοις τὸ"
+  },
+  {
+   "from": "u03-rem-mid",
+   "to": "u03-rem-close",
+   "moved_chars": 432,
+   "moved_start": "Αἱ γὰρ τῶν ἐν εἰδωλολατρίαις καὶ ἀθεμίτοις\nἀσελγείαις βιωσάν"
+  },
+  {
+   "from": "u04-rem-early",
+   "to": "u04-rem-mid",
+   "moved_chars": 3,
+   "moved_start": "Καὶ"
+  }
+ ],
+ "brief_sha256": "af54f20fb5450c6aadf18a2674a27a1ea18cf219c5a70e5215e893b928ff0838",
+ "followability": [
+  3,
+  3
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-12-06T20:17:50Z",
+ "readers": [
+  "agy/gemini-4-neon-medium",
+  "grok-4.7-build-fast"
+ ],
+ "referee": "nvidia/nemotron-3-ultra-550b-a55b",
+ "sections": [
+  {
+   "section": "u01-open",
+   "source_sha256": "5ffa391edfcb1d7573d29b2b082ce053439033e60a047f9405a64b4b3ae22a9f",
+   "english_sha256": "fba13b07a25d878f47b7a87ea3f8459e3e1d5ab887f59920b82f11403e347e27",
+   "justification": "reviews/justifications/u01-open.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-early",
+   "source_sha256": "061c1a57399e183cb439e50721d3fcf7f41d4844c897322892b5cc01b98a99b0",
+   "english_sha256": "09685ffd25e90ed9aef7c21bd1254a8f728c8b1e226839876500349b7cad2575",
+   "justification": "reviews/justifications/u01-rem-early.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-mid",
+   "source_sha256": "c80df937bb56af51c13682d9cb2d303f34e5b4167a38593cdb50686f30a602ee",
+   "english_sha256": "83e4882aec1b471b87ead60738f4d486d519237eb66ef0897be7d0f52164ed0d",
+   "justification": "reviews/justifications/u01-rem-mid.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-close",
+   "source_sha256": "a2bb056cac71b0a97758f50393d9a36d55c301bef8b81e008364afd083ce6841",
+   "english_sha256": "a01d096c3dc82f52f7cadcd50242dfa001818822bee5b1fe6b8ae51228d26b6f",
+   "justification": "reviews/justifications/u01-rem-close.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-open",
+   "source_sha256": "16b32313a054916fe69843b24254410c191b6f839c5afc8a939607f60b09f2fd",
+   "english_sha256": "fbb13bf2a9a0454344d142d362b22d8dd7315c08ad98d303845e48e7e42c7805",
+   "justification": "reviews/justifications/u02-open.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-rem-early",
+   "source_sha256": "22b24d44af1458f19c5eb2b1a8d3bf1f926f3e066a62da7290ca976d2c05a5b3",
+   "english_sha256": "ef97585a61299e0f57b223dcc9243d4c52fd9ef67a7a6071cb84f6220b81c893",
+   "justification": "reviews/justifications/u02-rem-early.json",
+   "checkers": [
+    "cursor/composer-2.5",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-rem-mid",
+   "source_sha256": "59d40f57d202bf77f617ebabde0bcffbd71165be531f5ee19ce957ce2753ae55",
+   "english_sha256": "d1fd5a3fb8b88617ee365f61853368dc732387499c64cc239d89297717830e7b",
+   "justification": "reviews/justifications/u02-rem-mid.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-rem-close",
+   "source_sha256": "447a469deb594eb5fa81312804a55c3ae3da8796d7aae9bc500dd6408364d07d",
+   "english_sha256": "c35beaee1b178fe3079ffc85aca1313a20f28093ae8f35a435a9fb6263b05c83",
+   "justification": "reviews/justifications/u02-rem-close.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u03-open",
+   "source_sha256": "0a39b3fdfae5a64af72b9a758f97fd103b48da876afd4688f257b36a7c6b6f6b",
+   "english_sha256": "907036e11e82927a2c8ffd525f31930ced7201726f02736c3f630335e3d17efa",
+   "justification": "reviews/justifications/u03-open.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u03-rem-early",
+   "source_sha256": "fc157d8f29a47a543785f3674734a79145ed585872801e9b0089e367ceed2b87",
+   "english_sha256": "922f29448cee39fe264146bb18a443219ea961e836ec6130e6c7396f21c74ab3",
+   "justification": "reviews/justifications/u03-rem-early.json",
+   "checkers": [
+    "cursor/composer-2.5",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u03-rem-mid",
+   "source_sha256": "07933915cee20e1f9bd095c0b1db2d4ba4cda33112db87e62f6393064bba39a0",
+   "english_sha256": "4126dd75485a266c7f2a3619ec99a49a4aff178de955b40327249cac60c87c07",
+   "justification": "reviews/justifications/u03-rem-mid.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u03-rem-close",
+   "source_sha256": "36d83b2e84cf90ee694db0d505b2fcee1ec78042b3a0b2225b364f04cf362d5b",
+   "english_sha256": "9bdfc7eb308c897b1208312324c7380c2ceeba794e8ecc4b3231ff1ecb885476",
+   "justification": "reviews/justifications/u03-rem-close.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u04-open",
+   "source_sha256": "fd85ca37a5183afd58f0ece2e383fa1546dd7bb12b4b346be7c253d6717409fe",
+   "english_sha256": "d3f0effb1950c59ea65ea51ab92b42ed8168b4486eb3371fb6243d3420718e25",
+   "justification": "reviews/justifications/u04-open.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u04-rem-early",
+   "source_sha256": "7735038f76a99543ef32cebd3abd58949da952d2a9dc2571a4d291b4d042feaf",
+   "english_sha256": "4b0d4e4f12b625135d33b2642881caff31f818378df2c4bc2b2d87a9d195aa49",
+   "justification": "reviews/justifications/u04-rem-early.json",
+   "checkers": [
+    "cursor/composer-2.5",
+    "grok-4.7-build-fast"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u04-rem-mid",
+   "source_sha256": "a1df771477db01ee43351fc72898558da3ee30c0fbbf775abf4b4401acdb7d84",
+   "english_sha256": "a348761be3a874c27e548397ccd69cc638ef042a956ff973400e34454a5f7651",
+   "justification": "reviews/justifications/u04-rem-mid.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u04-rem-close",
+   "source_sha256": "5e13d899d119f976fe6d7a0dc298ff320ea82c21836a025ed017aa106ce06b47",
+   "english_sha256": "81f045570614ece183e1afc444e1dfa0bd9975639b1a118274951717013b8bd6",
+   "justification": "reviews/justifications/u04-rem-close.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  }
+ ],
+ "ref_gate": {
+  "references": 120,
+  "replaced": 1,
+  "removed": 0,
+  "kept_flagged": 0
+ }
+}
