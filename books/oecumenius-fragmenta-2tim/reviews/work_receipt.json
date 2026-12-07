@@ -1,0 +1,87 @@
+{
+ "slug": "oecumenius-fragmenta-2tim",
+ "pipeline": "work_pipeline",
+ "drafter": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+ "checkers": [
+  "@cf/qwen/qwen3.8-27b",
+  "@cf/google/gemma-4-26b-a4b-it"
+ ],
+ "boundary_moves": [
+  {
+   "from": "u01-rem-early",
+   "to": "u01-rem-mid",
+   "moved_chars": 153,
+   "moved_start": "διαμαρτύρομαι ἐνώπιον τοῦ θεοῦ καὶ τοῦ κυρίου Ἰησοῦ Χριστοῦ,"
+  },
+  {
+   "from": "u01-rem-mid",
+   "to": "u01-rem-close",
+   "moved_chars": 78,
+   "moved_start": "καὶ\nτῷ σωφρονοῦντι γὰρ διαλεκτέον περὶ πορνείας, ἵνα μὴ τοῖς"
+  }
+ ],
+ "brief_sha256": "1023360f7917963edb94d85e1a78fcd6f642f9c33089eb0a0937eeccf64994a6",
+ "followability": [
+  3,
+  4
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-12-07T20:44:07Z",
+ "readers": [
+  "@cf/qwen/qwen3.8-27b",
+  "@cf/google/gemma-4-26b-a4b-it"
+ ],
+ "referee": "nvidia/nemotron-3-ultra-550b-a55b",
+ "sections": [
+  {
+   "section": "u01-open",
+   "source_sha256": "4071a2cef29469086bc51148e55f5002bf0d887f3eb8fb812b53b765991ac223",
+   "english_sha256": "00d6d33e4fca12c2cba632b4e7a729f8a63fc6ee2ab7f6e086cd7e56f6ec9603",
+   "justification": "reviews/justifications/u01-open.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-early",
+   "source_sha256": "bb7b0a3829d0fc5467a454db1d51dd66d3e171a007813a7a0d5a924676bafd54",
+   "english_sha256": "d7917d96f6855eb709c5c124eaa2873b92d8dceb8111b55a418ae223b6906d37",
+   "justification": "reviews/justifications/u01-rem-early.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-mid",
+   "source_sha256": "1a6251f646d355add104dd2721c318a8e4e9eb6b25f8db8433fad92b2a73f1f5",
+   "english_sha256": "c1a9656b55c6f57d1bedbb00ebfdcfe83927b503e27313247c98a1fa67fe25cc",
+   "justification": "reviews/justifications/u01-rem-mid.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-close",
+   "source_sha256": "79ea59abebf8757a80532670b3031fed2f1733fc8341c3ebb39f258139b36bce",
+   "english_sha256": "7de7e7b141e47483e51cc7500ea3e5777f6fa83e8a2d9792a915afa81f7b20b2",
+   "justification": "reviews/justifications/u01-rem-close.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  }
+ ],
+ "ref_gate": {
+  "references": 16,
+  "replaced": 0,
+  "removed": 0,
+  "kept_flagged": 1
+ }
+}

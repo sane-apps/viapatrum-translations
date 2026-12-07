@@ -1,0 +1,5 @@
+Oecumenius (fl. 6th century) is named as the author of these notes on 2 Timothy. No separate addressee is named for them.
+
+They were made as short notes on selected verses of 2 Timothy. They present Paul as the apostle who wrote 1 and 2 Timothy, with the first letter giving church rules under order and the second giving promise of eternal life in Christ Jesus to those who obey, and the reader also meets Jesus Christ as Lord and coming judge and Adam as the first man whose disobedience brought death.
+
+Called catena fragments glossing selected verses, they are short separate comments on chosen passages rather than a continuous explanation. Order here means divine direction for church life, promise means assurance of eternal life, faith means trust toward God, trusted teaching means the sound teaching given to Timothy, gangrene means false teaching spreading like rot, ministry means pastoral care of the congregation, and being poured out means Paul's image for his own death. References to Paul's letter use the form 2 Timothy chapter and verse, with an allusion to Jeremiah about building and planting and echoes of Matthew, 1 Corinthians and 1 Timothy.
