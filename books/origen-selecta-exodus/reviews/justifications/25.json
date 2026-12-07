@@ -1,0 +1,173 @@
+{
+ "excerpt_id": "origen-selecta-exodus:25",
+ "section": "25",
+ "edition": {
+  "language": "grc",
+  "path": "books/origen-selecta-exodus/translations/selex_source.json"
+ },
+ "source_text": "« Προσάξει αὐτὸν ὁ κύριος αὐτοῦ πρὸς τὸ κριτήριον τοῦ Θεοῦ. » Ἀκύλας καὶ Σύμμαχος εἶπον, « πρὸς τοὺς θεούς. » Θεοὺς δὲ τοὺς κριτὰς ὀνομάζουσι, καὶ θεοῦ κριτήριον, τὴν τούτων ψῆφον.",
+ "thought_title": "The Lord's tribunal and the judges called gods",
+ "orientation": "Origen is commenting on Exodus 21:6, where a slave is brought before judges, and he explains why the translators Aquila and Symmachus say 'gods'.",
+ "pass_a_gloss": "«[He] will bring him, his lord, to the tribunal of God.» Aquila and Symmachus said, «to the gods.» [They] call the judges gods, and [they call] the tribunal of God the vote of these [judges].",
+ "lemmas": [
+  {
+   "form": "Προσάξει",
+   "lemma": "προσάγω",
+   "gloss": "will bring"
+  },
+  {
+   "form": "κριτήριον",
+   "lemma": "κριτήριον",
+   "gloss": "tribunal"
+  },
+  {
+   "form": "εἶπον",
+   "lemma": "λέγω",
+   "gloss": "said"
+  },
+  {
+   "form": "θεούς",
+   "lemma": "θεός",
+   "gloss": "gods"
+  },
+  {
+   "form": "κριτὰς",
+   "lemma": "κριτής",
+   "gloss": "judges"
+  },
+  {
+   "form": "ὀνομάζουσι",
+   "lemma": "ὀνομάζω",
+   "gloss": "they call"
+  },
+  {
+   "form": "ψῆφον",
+   "lemma": "ψῆφος",
+   "gloss": "vote"
+  }
+ ],
+ "choices": [
+  {
+   "term": "κριτήριον",
+   "english": "tribunal",
+   "why": "The noun denotes the place or seat of judgment, not the act of judging, and 'tribunal' preserves the judicial setting.",
+   "rejected": [
+    "judgment",
+    "court of judgment"
+   ]
+  },
+  {
+   "term": "ψῆφον",
+   "english": "vote",
+   "why": "The Greek word means the pebble cast in voting, hence the decision or verdict; 'vote' keeps the concrete judicial image.",
+   "rejected": [
+    "decision",
+    "sentence"
+   ]
+  },
+  {
+   "term": "πρὸς τὸ κριτήριον τοῦ Θεοῦ",
+   "english": "to the tribunal of God",
+   "why": "The preposition πρός with accusative indicates motion toward a place, and the genitive Θεοῦ is possessive, so the phrase is rendered literally.",
+   "rejected": [
+    "before the judgment of God",
+    "to God's judgment"
+   ]
+  },
+  {
+   "term": "πρὸς τοὺς θεούς",
+   "english": "to the gods",
+   "why": "Aquila and Symmachus use the plural, and the literal rendering preserves the variant that Origen is discussing.",
+   "rejected": [
+    "before the gods",
+    "to God"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Exodus 21:6",
+   "method": "quotation",
+   "note": "προσάξει αὐτὸν ὁ κύριος αὐτοῦ πρὸς τὸ κριτήριον τοῦ Θεοῦ"
+  }
+ ],
+ "pass_b_english": [
+  "“His master will bring him to the tribunal of God” (Exodus 21:6). Aquila and Symmachus said “to the gods.” They call the judges gods, and the tribunal of God is their vote."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "3f9ff3b126e3f264a767761dee21bd775229f1bf81bc2d2c4a08d8dc575c0781",
+ "source_sha256": "a1aa694ba8022447b171ee01bae26aa70654f186f6f62f210a8130a13d0e8f71",
+ "reviewer": "work_pipeline:claude+composer",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "@cf/moonshotai/kimi-k2.6",
+   "@cf/zai-org/glm-5.2"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 2,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "speaker",
+    "severity": "major",
+    "quote": "Aquila and Symmachus said",
+    "source_quote": "Ἀκύλας καὶ Σύμμαχος εἶπον",
+    "why": "English uses past tense 'said' but source is present 'εἶπον' (aorist, but functioning as present in citation formula). More importantly, the English makes Aquila and Symmachus the active speakers, but in context this is Origen reporting their readings. The brief marks Aquila and Symmachus as cast members, not voices with speaking sections.",
+    "fix": "Aquila and Symmachus have 'to the gods.'",
+    "model": "@cf/moonshotai/kimi-k2.6",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "εἶπον is aorist; 'said' is standard. Speaker marking is a convention, not a meaning change."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "the tribunal of God is their vote",
+    "source_quote": "θεοῦ κριτήριον, τὴν τούτων ψῆφον",
+    "why": "English 'is their vote' equates tribunal with vote, but Greek has no verb—it's apposition/explanation: 'the tribunal of God, the vote of these (judges).' The English 'is' makes a false equation and obscures Origen's point that 'tribunal of God' means the judges' verdict.",
+    "fix": "the tribunal of God, the vote of these judges.",
+    "model": "@cf/moonshotai/kimi-k2.6",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "Greek apposition without verb naturally renders as 'is'; no meaning lost or changed."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 2,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "cursor/composer-2.5"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}

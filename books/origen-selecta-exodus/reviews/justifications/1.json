@@ -1,0 +1,210 @@
+{
+ "excerpt_id": "origen-selecta-exodus:1",
+ "section": "1",
+ "edition": {
+  "language": "grc",
+  "path": "books/origen-selecta-exodus/translations/selex_source.json"
+ },
+ "source_text": "« Καὶ δώσω χάριν τῷ λαῷ τούτῳ ἐνώπιον τῶν Αἰγυπτίων. Ὅταν δὲ ἀποτρέχοιτε, οὐκ ἀπελεύσεσθε κενοί.» Αὕτη ἡ ἐπαγγελία τῷ Ἀβραὰμ προεδέδοτο Μετὰ ταῦτα, λέγοντος τοῦ Θεοῦ, ἐξελεύσονται ὧδε μετὰ ἀποσκευῆς. »",
+ "thought_title": "The promise to Abraham of spoiling the Egyptians",
+ "orientation": "Origen opens the commentary by quoting God's promise to Moses that the people will receive favor from the Egyptians and leave with goods, then connects it to the earlier promise made to Abraham.",
+ "pass_a_gloss": "\"And I will give favor to this people before the Egyptians. And whenever you run away, you will not go away empty.\" This promise had been given beforehand to Abraham. After these things, God saying, \"They will come out here with baggage.\"",
+ "lemmas": [
+  {
+   "form": "χάριν",
+   "lemma": "χάρις",
+   "gloss": "favor"
+  },
+  {
+   "form": "ἐνώπιον",
+   "lemma": "ἐνώπιον",
+   "gloss": "before, in the sight of"
+  },
+  {
+   "form": "ἀποτρέχοιτε",
+   "lemma": "ἀποτρέχω",
+   "gloss": "run away, depart"
+  },
+  {
+   "form": "ἀπελεύσεσθε",
+   "lemma": "ἀπέρχομαι",
+   "gloss": "go away, depart"
+  },
+  {
+   "form": "κενοί",
+   "lemma": "κενός",
+   "gloss": "empty"
+  },
+  {
+   "form": "ἐπαγγελία",
+   "lemma": "ἐπαγγελία",
+   "gloss": "promise"
+  },
+  {
+   "form": "προεδέδοτο",
+   "lemma": "προδίδωμι",
+   "gloss": "had been given beforehand"
+  },
+  {
+   "form": "λέγοντος",
+   "lemma": "λέγω",
+   "gloss": "saying"
+  },
+  {
+   "form": "ἐξελεύσονται",
+   "lemma": "ἐξέρχομαι",
+   "gloss": "will come out"
+  },
+  {
+   "form": "ἀποσκευῆς",
+   "lemma": "ἀποσκευή",
+   "gloss": "baggage, equipment"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ἀποτρέχοιτε",
+   "english": "run away",
+   "why": "The verb means to run away or flee, not merely to depart; it conveys the urgency of the exodus departure.",
+   "rejected": [
+    "depart",
+    "go"
+   ]
+  },
+  {
+   "term": "κενοί",
+   "english": "empty",
+   "why": "The adjective means empty-handed; 'empty' preserves the literal sense of having nothing.",
+   "rejected": [
+    "empty-handed",
+    "with nothing"
+   ]
+  },
+  {
+   "term": "προεδέδοτο",
+   "english": "had been given beforehand",
+   "why": "The pluperfect passive of προδίδωμι indicates the promise was made earlier, before this moment; the rendering keeps the temporal priority explicit.",
+   "rejected": [
+    "was given",
+    "had been promised"
+   ]
+  },
+  {
+   "term": "ἀποσκευῆς",
+   "english": "baggage",
+   "why": "The noun refers to movable goods, equipment, or baggage carried on departure; 'baggage' fits the context of leaving with possessions.",
+   "rejected": [
+    "goods",
+    "possessions",
+    "equipment"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Exodus 3:21",
+   "method": "quotation",
+   "note": "Καὶ δώσω χάριν τῷ λαῷ τούτῳ ἐνώπιον τῶν Αἰγυπτίων"
+  },
+  {
+   "display": "Exodus 3:21",
+   "method": "quotation",
+   "note": "Ὅταν δὲ ἀποτρέχοιτε, οὐκ ἀπελεύσεσθε κενοί"
+  },
+  {
+   "display": "Genesis 15:14",
+   "method": "allusion",
+   "note": "ἐξελεύσονται ὧδε μετὰ ἀποσκευῆς"
+  }
+ ],
+ "pass_b_english": [
+  "\"And I will give this people favor in the sight of the Egyptians. When you run away, you will not go empty\" (Exodus 3:21). This promise had been given beforehand to Abraham, when God said, \"After these things they will come out here with baggage\" (Genesis 15:14)."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "3f9ff3b126e3f264a767761dee21bd775229f1bf81bc2d2c4a08d8dc575c0781",
+ "source_sha256": "a9811959e149b42202b068d8c5a8eba21e3df56827441e73d7b4f948d16cdd94",
+ "reviewer": "work_pipeline:claude+composer",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "@cf/moonshotai/kimi-k2.6",
+   "@cf/zai-org/glm-5.2"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 3,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "run away",
+    "source_quote": "ἀποτρέχοιτε",
+    "why": "ἀποτρέχω means 'depart/go off', not 'run away' which implies fleeing in panic or cowardice.",
+    "fix": "depart",
+    "model": "@cf/moonshotai/kimi-k2.6",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "ἀποτρέχω literally means 'run away/depart'; 'run away' is within normal range, not a meaning change."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "baggage",
+    "source_quote": "ἀποσκευῆς",
+    "why": "ἀποσκευή means 'possessions/goods/belongings', not 'baggage' which implies luggage for travel.",
+    "fix": "possessions",
+    "model": "@cf/moonshotai/kimi-k2.6",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "ἀποσκευή means 'possessions/baggage/goods'; 'baggage' is within normal range for this word."
+   },
+   {
+    "class": "wrong_scripture",
+    "severity": "major",
+    "quote": "Genesis 15:14",
+    "source_quote": "Μετὰ ταῦτα, λέγοντος τοῦ Θεοῦ, ἐξελεύσονται ὧδε μετὰ ἀποσκευῆς",
+    "why": "The citation given is Genesis 15:14, but the quoted words match Genesis 15:14 LXX ('ἐξελεύσονται ὧδε μετὰ ἀποσκευῆς'). However, the source shows this as a continuation of Origen's comment, not as a separate citation with book name. The English adds '(Genesis 15:14)' which may be editorial.",
+    "fix": "when God said, 'After these things they will come out here with possessions'",
+    "model": "@cf/moonshotai/kimi-k2.6",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "English '(Genesis 15:14)' is an editorial scripture reference; quote matches Gen 15:14 LXX, so reference is correct."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 3,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "cursor/composer-2.5"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}
