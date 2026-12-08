@@ -83,7 +83,7 @@ if [ "$PROFILE" = plans-free ]; then
   # was turned back on for this (jobs.json muse-runner). Set PLANS_FREE_DRAFTER=nvidia/... to go back.
   # 2026-12-08 (owner: cancel Muse Code): Gemini (agy) drafts; Muse is out of every live role.
   export WP_DRAFTER="${PLANS_FREE_DRAFTER:-agy/gemini-4-carbon-high}"
-  export WP_JUDGES="${PLANS_FREE_READERS:-claude-sonnet-5-5,agy/gemini-4-neon-medium}"
+  export WP_JUDGES="${PLANS_FREE_READERS:-claude-sonnet-5-5,nvidia/nemotron-3-ultra-550b-a55b}"  # 2026-12-08: Gemini weekly meter 76% and held; free NIM reads (dry run A: both scored)
   # Calibration 2026-11-06 (13 books Kimi + GLM had scored): Sonnet gave 3-4 to all 10 they passed and
   # 2 to all 3 they failed; Grok build-fast 3 to 9 of 10 passed, 2 to all 3 failed. So the live bar
   # (no reader below 3) keeps its meaning on this pair. The mean bar (used only with WP_READ_EDITS=1)
