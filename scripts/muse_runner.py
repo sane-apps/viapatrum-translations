@@ -113,6 +113,28 @@ def claim_all(q: Path, limit: int | None = None) -> list[Path]:
     return got
 
 
+def prune_old_outputs(q: Path, max_age_days: float = 7.0) -> int:
+    """Prune old completed job JSONs and leaked .prompt.txt files so muse-queue/out never balloons."""
+    d = dirs(q)
+    cutoff = time.time() - max_age_days * 86400
+    removed = 0
+    for f in d["out"].glob("*.json"):
+        try:
+            if f.stat().st_mtime < cutoff:
+                f.unlink(missing_ok=True)
+                removed += 1
+        except OSError:
+            pass
+    for f in d["work"].glob("*.prompt.txt"):
+        try:
+            if f.stat().st_mtime < time.time() - 3600:
+                f.unlink(missing_ok=True)
+                removed += 1
+        except OSError:
+            pass
+    return removed
+
+
 def requeue_stale(q: Path) -> None:
     d = dirs(q)
     for f in d["work"].glob("*.json"):
@@ -156,8 +178,12 @@ def main(argv=None) -> int:
     # must keep touching the heartbeat. Claiming the whole queue and then waiting on the
     # semaphore froze the heartbeat under load, and clients took the busy runner for dead
     # (2026-10-19, plans lanes: dozens of "muse runner not alive" draft failures).
+    last_prune = 0.0
     while True:
         (q / "heartbeat").write_text(now() + "\n")
+        if time.time() - last_prune >= 3600:
+            prune_old_outputs(q)
+            last_prune = time.time()
         free = 0
         while sem.acquire(blocking=False):
             free += 1

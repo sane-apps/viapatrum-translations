@@ -88,8 +88,10 @@ if [ "$PROFILE" = plans-free ]; then
   # (no reader below 3) keeps its meaning on this pair. The mean bar (used only with WP_READ_EDITS=1)
   # is 3.0 on their scale: the pair's means on passed books run 2.5-3.5, on failed books 2.0.
   export WP_FOLLOW_MIN="${PLANS_FREE_FOLLOW_MIN:-3}" WP_FOLLOW_AVG="${PLANS_FREE_FOLLOW_AVG:-3.0}"
-  export WP_REFEREE="${PLANS_FREE_REFEREE:-agy/gemini-3.8-flash-high}"
+  export WP_REFEREE="${PLANS_FREE_REFEREE:-agy/gemini-4-neon-medium}"
   export WP_FALLBACK="" WP_WEBSEARCH=0
+  # Allow 25 pts ahead of even weekly pace while PLAN_HOLD_PCT=80 hard-caps every plan at 80%.
+  export PLAN_PACE_MARGIN="${PLAN_PACE_MARGIN:-25}"
   # Published works: staged passes from the old Workers AI pair are re-checked by this pair, never
   # redrafted (a 2026-11-06 probe found a real agency error in one October Kimi + GLM pass).
   export WP_RECHECK_PASSES=1
@@ -138,30 +140,69 @@ PAIRS=("@cf/qwen/qwen3.8-27b,@cf/google/gemma-4-26b-a4b-it")
 # and emptied the X plan's Grok Build pool, which the owner's own Grok, Grokbot and Cursor work
 # shares. Its small pool is kept for short calls (a referee candidate), capped in budgets.json.
 [ "$PROFILE" = plans ] && PAIRS=("claude-sonnet-5-5,muse")
-[ "$PROFILE" = plans-free ] && PAIRS=("${PLANS_FREE_CHECKERS:-claude-sonnet-5-5,grok-4.7-build-fast}")
-# Readers per lane, same rotation as PAIRS; empty = every lane keeps the exported WP_JUDGES.
+# 2026-11-24 non-Claude benched pairs added so lanes never deadlock when Claude hits daily/weekly caps.
+# Checker bench (outputs/checker-bench-20261111/REPORT.md):
+#   agy/gemini-4-neon-medium + cursor/composer-2.5: 4/4 known-bad, 1/10 clean (beats Sonnet+Grok 3/4, 2/10)
+#   agy/gemini-4-neon-medium + grok-4.7-build-fast: 4/4 known-bad
+# Reader calibration (2026-11-24, outputs/plan-limits/reader-runs.jsonl, bar min>=3):
+#   agy/gemini-4-neon-medium + cursor/composer-2.5: 9/9 agreement with Kimi+GLM (0 false passes, 0 false fails)
+#   agy/gemini-4-neon-medium + grok-4.7-build-fast: 8/9 agreement (0 false passes, 1 false fail)
+# Each lane gets a 4th independent model family as referee (drafter=muse).
 READERS=()
-# 2026-11-11 second plans-free pair, from plans with spare room (Grok was over its daily budget, Claude
-# near its own; owner: "any unused resources put to use"). outputs/checker-bench-20261111/REPORT.md:
-#   19 Oct bench (4 known errors, 10 clean sections, same prompt): agy Opus 5.5 medium caught 4/4 and
-#   flagged 2/10 clean, Cursor Composer 2.5 caught 4/4 and flagged 4/10; Sonnet 3/4 and 3/10, Grok 4/4
-#   and 7/10. Pair, both flag / either flags: Opus + Composer 4/4 with 1/10 clean, 4/4 with 5/10; Sonnet +
-#   Grok 3/4 with 2/10, 4/4 with 8/10. Production prompt, 14 real errors Sonnet answered on 19 Oct:
-#   Opus 10/14 (every one Sonnet caught), Composer 5/11 answered, Sonnet 6/14.
-#   Readers (12 unchanged books, live bar no reader below 3): Sonnet + Composer agree with Kimi + GLM on
-#   11/11, 0 false passes, 0 false fails (Sonnet + Grok 9/10, 1 false fail); pair means 3.0-3.5 on
-#   passed books, 2.0 on failed, so WP_FOLLOW_AVG 3.0 holds.
-#   Limits: agy's Claude models have a short quota (spent after about 47 calls, "Resets in 3h59m") and
-#   pause apart from the Gemini referee (plan_calls.pause_key); Cursor runs at 20 calls an hour.
-# PLANS_FREE_CHECKERS / PLANS_FREE_READERS set one pair for every lane.
-if [ "$PROFILE" = plans-free ] && [ -z "${PLANS_FREE_CHECKERS:-}" ]; then
-  PAIRS+=("agy/claude-opus-5-5-medium,cursor/composer-2.5")
-  if [ -z "${PLANS_FREE_READERS:-}" ]; then
-    READERS=("$WP_JUDGES" "claude-sonnet-5-5,cursor/composer-2.5")
+REFEREES=()
+# 2026-11-26: keep zero-Grok pairs first (Claude+Composer, Gemini+Composer with Claude referee) so lanes
+# keep certifying across all buckets when Grok hits its 600/day budget, and non-Gemini lanes clear
+# harm_to_children-screened works (e.g. hesychius-homilia-ii-lazarum).
+# 2026-11-27: Cursor (83%) and Grok (82%) hit their 80% stops until Saturday while Claude (11% wk),
+# agy-gemini (35% wk) and Muse (11% wk) are wide open. Switch active pairs to calibrated zero-Cursor,
+# zero-Grok pairs (Claude + Gemini, Nemotron 3 Ultra referee; reader calibration outputs/plan-limits/reader-runs.jsonl:
+# claude-sonnet-5-5 + agy/gemini-4-neon-medium has 13/13 = 100% agreement with Kimi+GLM, 0 false passes, 0 false fails).
+# Keep all prior Cursor/Grok calibrated pairs in PEER_LIST so existing passes are trusted and never re-checked.
+if [ "$PROFILE" = plans-free ]; then
+  if [ -n "${PLANS_FREE_CHECKERS:-}" ]; then
+    PAIRS=("$PLANS_FREE_CHECKERS")
+  else
+    # 2026-12-05 (agy): Dynamic pair selection from live plan_calls.py meters on every 30-min
+    # tick so reset/expiring quotas (Cursor, Grok, Claude, agy) never sit idle or stall on HELD plans.
+    PAIRS=()
+    while IFS= read -r _p; do [ -n "$_p" ] && PAIRS+=("$_p"); done < <(python3 scripts/plan_calls.py select-pairs --checkers 2>/dev/null)
+    if [ "${#PAIRS[@]}" -eq 0 ]; then
+      PAIRS=(
+        "cursor/composer-2.5,grok-4.7-build-fast"
+        "claude-sonnet-5-5,cursor/composer-2.5"
+        "claude-sonnet-5-5,grok-4.7-build-fast"
+      )
+    fi
+    if [ -z "${PLANS_FREE_READERS:-}" ]; then
+      READERS=()
+      while IFS= read -r _r; do [ -n "$_r" ] && READERS+=("$_r"); done < <(python3 scripts/plan_calls.py select-pairs --readers 2>/dev/null)
+      if [ "${#READERS[@]}" -eq 0 ]; then
+        READERS=("${PAIRS[@]}")
+      fi
+    fi
+    if [ -z "${PLANS_FREE_REFEREE:-}" ]; then
+      REFEREES=(
+        "nvidia/nemotron-3-ultra-550b-a55b"
+        "nvidia/nemotron-3-ultra-550b-a55b"
+        "nvidia/nemotron-3-ultra-550b-a55b"
+      )
+    fi
+    echo "$(date +%T) auto-selected pairs: ${PAIRS[*]} | readers: ${READERS[*]}"
   fi
 fi
-# A pass any pair in rotation gave is not re-checked by another (work_pipeline.PEER_PAIRS).
-WP_PEER_PAIRS="$(IFS=';'; echo "${PAIRS[*]}")"; export WP_PEER_PAIRS
+# A pass any calibrated pair gave is trusted and never re-checked by another (work_pipeline.PEER_PAIRS).
+PEER_LIST=("${PAIRS[@]}")
+[ "$PROFILE" = plans-free ] && PEER_LIST+=(
+  "cursor/composer-2.5,grok-4.7-build-fast"
+  "claude-sonnet-5-5,cursor/composer-2.5"
+  "claude-sonnet-5-5,grok-4.7-build-fast"
+  "agy/gemini-4-neon-medium,cursor/composer-2.5"
+  "agy/gemini-4-neon-medium,grok-4.7-build-fast"
+  "agy/claude-opus-5-5-medium,cursor/composer-2.5"
+  "claude-sonnet-5-5,agy/gemini-4-neon-medium"
+  "agy/claude-opus-5-5-medium,agy/gemini-4-neon-medium"
+)
+WP_PEER_PAIRS="$(IFS=';'; echo "${PEER_LIST[*]}")"; export WP_PEER_PAIRS
 NLANE=0
 # NVIDIA referee (third family): same 3 h rule, NIM provider. Purpose-aware
 # since the beliefs job also smokes a doctrine-grade Nemotron receipt nightly.
@@ -177,18 +218,34 @@ lane() {  # name args...
   # Pairs go by lane position, not by how many lanes started this tick (2026-11-11: a lane that
   # restarted alone always drew PAIRS[0], so a second pair would almost never run).
   local i=$NLANE; NLANE=$((NLANE + 1))
-  local ck="${PAIRS[$((i % ${#PAIRS[@]}))]}" rd="${WP_JUDGES:-}"
+  local ck="${PAIRS[$((i % ${#PAIRS[@]}))]}" rd="${WP_JUDGES:-}" rf="${WP_REFEREE:-}"
   [ "${#READERS[@]}" -gt 0 ] && rd="${READERS[$((i % ${#READERS[@]}))]}"
-  if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then return 0; fi
+  [ "${#REFEREES[@]}" -gt 0 ] && rf="${REFEREES[$((i % ${#REFEREES[@]}))]}"
+  local pairf="$OUT/lane-$name.pair"
+  if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
+    # Self-heal: if a running lane's pair is now HELD/paused while our newly selected pair is open,
+    # request a graceful between-book restart so the lane rotates onto open quota automatically.
+    if [ "$PROFILE" = plans-free ] && [ -f "$pairf" ]; then
+      local cur_pair; cur_pair="$(cat "$pairf" 2>/dev/null)"
+      if [ -n "$cur_pair" ] && ! python3 scripts/plan_calls.py select-pairs --is-open "$cur_pair" >/dev/null 2>&1; then
+        if python3 scripts/plan_calls.py select-pairs --is-open "$ck" >/dev/null 2>&1; then
+          touch "$OUT/lanes.restart"
+          echo "$(date +%T) lane $name pair $cur_pair now held; queued graceful restart -> $ck"
+        fi
+      fi
+    fi
+    return 0
+  fi
   # plans-free takes unpublished works only from the finish list (owner 2026-11-09: finish
   # certifying the pending commentaries). Without finish_only.json that lane stays off, so
   # lifting the list never starts brand-new translation.
   case " $* " in *" --unpublished "*)
     [ "$PROFILE" = plans-free ] && [ ! -f "$OUT/finish_only.json" ] && { echo "$(date +%T) lane $name off: no finish list"; return 0; } ;;
   esac
-  env ${rd:+"WP_JUDGES=$rd"} WP_CHECKERS="$ck" WORK_PIPELINE_WORKERS=8 nohup nice -n 10 python3 scripts/work_pipeline.py queue "$@" >> "$OUT/lane$name.out" 2>&1 &
+  env ${rd:+"WP_JUDGES=$rd"} ${rf:+"WP_REFEREE=$rf"} WP_CHECKERS="$ck" PLAN_HOLD_MAX_WAIT_S="${PLAN_HOLD_MAX_WAIT_S:-0}" WORK_PIPELINE_WORKERS=8 nohup nice -n 10 python3 scripts/work_pipeline.py queue "$@" >> "$OUT/lane$name.out" 2>&1 &
   echo $! > "$pidf"
-  echo "$(date +%T) lane $name started pid $! checkers $ck readers ${rd:-default}"
+  echo "$ck" > "$pairf"
+  echo "$(date +%T) lane $name started pid $! checkers $ck readers ${rd:-default} referee ${rf:-default}"
 }
 # Cost was not a constraint (owner 2026-10-02, CF grant); since 2026-10-14 the
 # daily cap in spend_guard.py bounds it (above). Work is
@@ -206,12 +263,20 @@ lane() {  # name args...
 if [ "$PROFILE" != plans-free ]; then
 for n in 1 2; do lane C$n --unpublished --limit 500 --max-words 20000; done
 for n in 1; do lane E$n --unpublished --limit 500 --min-words 20000; done
-fi
-# plans-free, 2026-11-09: one lane for the unpublished works on finish_only.json (to 20,000 words).
-[ "$PROFILE" = plans-free ] && for n in 1; do lane C$n --unpublished --limit 500 --max-words 20000; done
 for n in 1; do lane A$n --limit 500 --max-words 2000; done
 for n in 1; do lane B$n --limit 500 --min-words 2000 --max-words 20000; done
-[ "$PROFILE" != plans-free ] && for n in 1; do lane D$n --limit 500 --min-words 20000; done
+for n in 1; do lane D$n --limit 500 --min-words 20000; done
+fi
+# plans-free (2026-11-26): 5 lanes across all eligible buckets; A1, C2 and D1 run zero-Grok calibrated pairs
+# (Claude+Composer, Gemini+Composer) while C1 and B1 run Grok pairs whenever Grok has room.
+if [ "$PROFILE" = plans-free ]; then
+for n in 1; do lane A$n --limit 500 --max-words 20000; done
+for n in 2; do lane C$n --unpublished --limit 500 --max-words 20000; done
+for n in 1; do lane E$n --unpublished --limit 500 --min-words 20000; done
+for n in 1; do lane B$n --unpublished --limit 500 --max-words 20000; done
+for n in 1; do lane D$n --unpublished --limit 500 --max-words 20000; done
+for n in 1 3; do lane C$n --unpublished --limit 500 --max-words 20000; done
+fi
 
 # Owner status site (private Pages project viapatrum-status behind Cloudflare
 # Access, owner email only): rebuild from the audit log each tick, deploy only

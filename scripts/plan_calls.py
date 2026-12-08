@@ -133,12 +133,8 @@ GROK_CONCURRENT = int(os.environ.get("PLAN_GROK_MAX_CONCURRENT", "2"))
 # Antigravity: the plan quota refreshes every 5 h (weekly cap); limits are not published.
 AGY = os.environ.get("AGY_BIN", "/opt/homebrew/bin/agy")
 AGY_PREFIX = "agy/"
-AGY_MODELS = {"gemini-3.8-flash-high", "gemini-3.8-flash-medium", "gemini-3.8-flash-low",
-              "gpt-oss-120b-medium",   # claude-sonnet-4-6 and claude-opus-4-6-thinking: gone from agy 19 Nov 2026
-              # `agy models`, 2026-11-11
-              "gemini-4-argon-low", "gemini-4-argon-medium", "gemini-4-argon-high",
-              # `agy models`, 2026-11-19 (model-watch snapshot 2026-11-19.json): Gemini 4 Carbon, Neon and Hydrogen,
-              # all in Google's Gemini usage group
+AGY_MODELS = {# Dropped from agy: claude-*-4-6 (19 Nov 2026); gemini-3.8-flash-*, gemini-4-argon-*,
+              # gpt-oss-120b-medium (model-watch 2 Dec 2026). Live Gemini 4 Carbon, Neon and Hydrogen + Claude 5.5:
               "gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-carbon-high",
               "gemini-4-neon-low", "gemini-4-neon-medium", "gemini-4-neon-high", "gemini-4-neon-xhigh",
               "gemini-4-hydrogen-low", "gemini-4-hydrogen-medium", "gemini-4-hydrogen-high",
@@ -157,13 +153,50 @@ AGY_PROMPT_MAX = int(os.environ.get("PLAN_AGY_PROMPT_MAX", "180000"))   # bytes;
 # (account gemini:owner), one batch a day of at most GEMKEY_BATCH calls (the guard's limit without the owner's yes).
 GEMKEY_PREFIX = "gemini-api/"
 GEMKEY_MODELS = {"gemini-3.8-flash"}
-GEMKEY_SUB = {"gemini-api/gemini-3.8-flash": "agy/gemini-3.8-flash-high"}
+GEMKEY_SUB = {"gemini-api/gemini-3.8-flash": "agy/gemini-4-neon-medium"}
 GEMKEY_ACCOUNT = "gemini:owner"
 GEMKEY_ON = os.environ.get("PLAN_GEMKEY", "1") != "0"
 GEMKEY_CONCURRENT = int(os.environ.get("PLAN_GEMKEY_MAX_CONCURRENT", "4"))
 GEMKEY_BATCH = int(os.environ.get("PLAN_GEMKEY_BATCH", "50"))
 GEMKEY_URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
 BUDGETS["gemkey"] = (int(os.environ.get("PLAN_GEMKEY_CALLS_PER_HOUR", "50")), GEMKEY_BATCH)
+
+# Beelink SER8 (sane-local) local AMD 780M Vulkan GPU models ($0, 100% private, works from plain ssh).
+# Measured 6-7 Dec 2026 (outputs/model-watch/sane-local-bench-2026-12-06.json, sane-local-coder-trial-2026-12-07.md):
+#   qwen3-embedding:0.6b PASS (margin +0.398), qwen3-vl:8b PASS (3/3), gemma4:26b PASS (4/4, 33.6 tok/s),
+#   inkling-2-mini:latest PASS (3/3 x 3 runs, ~15 tok/s — replaced qwen3-coder:30b which failed SemVer 2/3 runs; do not pull qwen3.8:27b).
+LOCAL_PREFIX = "local/"
+LOCAL_MODELS = {"gemma4:26b", "qwen3-vl:8b", "inkling-2-mini:latest"}
+LOCAL_EMBED_MODEL = "qwen3-embedding:0.6b"
+LOCAL_BLOCKLIST_PATH = Path.home() / "SaneApps" / "infra" / "SaneProcess" / "scripts" / "linux" / "sane_local_blocked_models.json"
+LOCAL_BLOCKED_FALLBACK = {
+    "qwen3.8:27b": "Deadlocks AMD 780M amdgpu driver in kernel D-state (drm_suballoc_new after BO_VA -12 ENOMEM); unkillable without reboot."
+}
+
+
+def local_blocked_reason(model: str, path: Path = LOCAL_BLOCKLIST_PATH) -> str:
+    tag = (model or "").strip().lower()
+    for prefix in ("local/", "ollama/"):
+        if tag.startswith(prefix):
+            tag = tag[len(prefix):]
+    tag = tag.split("@", 1)[0]
+    blocked = dict(LOCAL_BLOCKED_FALLBACK)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for k, meta in (data.get("blocked_models") or {}).items():
+            blocked[k.strip().lower()] = (meta.get("reason") if isinstance(meta, dict) else str(meta)) or "blocked on sane-local GPU"
+    except (OSError, ValueError):
+        pass
+    return blocked.get(tag, "")
+LOCAL_CONCURRENT = int(os.environ.get("PLAN_LOCAL_MAX_CONCURRENT", "1"))
+# Order: direct cable, home network, then the box's Tailscale address. The third is needed (6 Dec 2026): a Python
+# started from a Mini agent session or a scheduled job gets "No route to host" on the first two (macOS blocks its
+# local-network access; curl and plain ssh are not blocked), while the Tailscale address answers.
+LOCAL_DEFAULT_URLS = ("http://10.77.0.2:11434", "http://sane-local.local:11434", "http://100.125.21.57:11434")
+BUDGETS["local"] = (
+    int(os.environ.get("PLAN_LOCAL_CALLS_PER_HOUR", "360")),
+    int(os.environ.get("PLAN_LOCAL_CALLS_PER_DAY", "5000")),
+)
 # Headless agy still runs shell commands and fetches URLs (tested 2026-10-24), so every lane call denies every tool
 # for that session only (`--settings`, never saved) and runs from an empty owner-only folder.
 # 18 Nov 2026: lane calls used to run under a second HOME with its own sign-in. That sign-in broke (a 14-byte token
@@ -179,7 +212,7 @@ SANDBOX_EXEC = "/usr/bin/sandbox-exec"
 # "Speak in plain English. Keep it short" on checker and judge work. The sandbox may not read the global rule files,
 # so lane calls carry only the job's prompt (tested: the model quotes the rulebook without this, answers NO with it).
 AGY_RULE_FILES = [Path.home() / ".gemini" / n for n in ("GEMINI.md", "AGENTS.md")] + \
-    [Path.home() / ".gemini" / "config" / n for n in ("GEMINI.md", "AGENTS.md")]
+    [Path.home() / ".gemini" / "config" / n for n in ("GEMINI.md", "AGENTS.md", "mcp_config.json")]
 
 
 def _rule_paths() -> list[str]:
@@ -249,7 +282,7 @@ PLANS = ("muse", "claude", "grok", "agy", "cursor")
 CLAUDE_CONCURRENT = int(os.environ.get("PLAN_CLAUDE_MAX_CONCURRENT", "3"))
 # Muse jobs in flight across every lane; the runner itself works MUSE_WORKERS (2) at once,
 # so this keeps its queue short and each call's wait bounded.
-MUSE_CONCURRENT = int(os.environ.get("PLAN_MUSE_MAX_CONCURRENT", "4"))
+MUSE_CONCURRENT = int(os.environ.get("PLAN_MUSE_MAX_CONCURRENT", "8"))
 MAX_WAIT_S = float(os.environ.get("PLAN_MAX_WAIT_S", str(6 * 3600)))
 MUSE_EFFORT = os.environ.get("PLAN_MUSE_EFFORT", "medium")
 CALL_TIMEOUT_S = int(os.environ.get("PLAN_CALL_TIMEOUT_S", "900"))
@@ -341,7 +374,7 @@ DOORS = {"claude-opus-5-5": ("agy/claude-opus-5-5-medium",),
 for _lvl in ("low", "medium", "high"):
     DOORS[f"agy/claude-opus-5-5-{_lvl}"] = ("claude-opus-5-5",)
     DOORS[f"agy/claude-sonnet-5-5-{_lvl}"] = ("claude-sonnet-5-5",)
-    DOORS[f"agy/gemini-3.8-flash-{_lvl}"] = ("gemini-api/gemini-3.8-flash",)   # the key: overflow only
+    DOORS[f"agy/gemini-4-neon-{_lvl}"] = ("gemini-api/gemini-3.8-flash",)   # the key: overflow only
 SPILL = os.environ.get("PLAN_SPILL", "1") != "0"
 SPILL_AFTER_S = float(os.environ.get("PLAN_SPILL_AFTER_S", "300"))
 METER_DIR = Path(os.environ.get("PLAN_METER_DIR") or Path.home() / ".sane" / "plan-usage")
@@ -379,7 +412,7 @@ def spare(plan: str, now: datetime | None = None) -> bool:
     Then the plan would end its window with usage left over, so background work may take more (budgets())."""
     now = now or _now()
     m = meter(plan, now)
-    if not m or now.timestamp() - m["_at"] > METER_FRESH_S:
+    if not m or "_at" not in m or now.timestamp() - m["_at"] > METER_FRESH_S:
         return False
     known = [(k, w) for k, w in m.items() if k in WINDOW_S and w["resets_at"]]
     if not known:
@@ -408,8 +441,9 @@ def tight(name: str, now: datetime | None = None) -> bool:
 
 
 HOLD = os.environ.get("PLAN_HOLD", "1") != "0"
-HOLD_PCT = float(os.environ.get("PLAN_HOLD_PCT", "90"))
+HOLD_PCT = float(os.environ.get("PLAN_HOLD_PCT", "80"))
 HOLD_RECHECK_S = 1800.0   # a nearly full window that names no reset time is read again after this long
+HOLD_MAX_WAIT_S = float(os.environ.get("PLAN_HOLD_MAX_WAIT_S", "300"))  # never sleep hours on a moving meter hold
 
 
 PACE_MARGIN = float(os.environ.get("PLAN_PACE_MARGIN", "15"))     # points a weekly meter may run ahead of the clock
@@ -477,6 +511,97 @@ def pick(models: list, now: datetime | None = None) -> list:
         rows.append((m, not until and not over, room, note, i))
     rows.sort(key=lambda r: (r[3] == "not a plan model", not r[1], -(50.0 if r[2] is None else r[2]), r[4]))
     return [r[:4] for r in rows]
+
+
+CALIBRATED_CHECKER_PAIRS = (
+    ("cursor/composer-2.5", "grok-4.7-build-fast"),
+    ("claude-sonnet-5-5", "cursor/composer-2.5"),
+    ("claude-sonnet-5-5", "grok-4.7-build-fast"),
+    ("agy/gemini-4-neon-medium", "cursor/composer-2.5"),
+    ("agy/gemini-4-neon-medium", "grok-4.7-build-fast"),
+    ("agy/claude-opus-5-5-medium", "cursor/composer-2.5"),
+    ("claude-sonnet-5-5", "agy/gemini-4-neon-medium"),
+    ("agy/claude-opus-5-5-medium", "agy/gemini-4-neon-medium"),
+)
+
+CALIBRATED_READER_PAIRS = (
+    ("claude-sonnet-5-5", "cursor/composer-2.5"),
+    ("cursor/composer-2.5", "grok-4.7-build-fast"),
+    ("claude-sonnet-5-5", "grok-4.7-build-fast"),
+    ("agy/gemini-4-neon-medium", "cursor/composer-2.5"),
+    ("agy/gemini-4-neon-medium", "grok-4.7-build-fast"),
+    ("claude-sonnet-5-5", "agy/gemini-4-neon-medium"),
+)
+
+
+def _reset_hours(model: str, now: datetime | None = None) -> float:
+    """Hours until the tightest live meter window for this model resets, or 9999.0 if unknown."""
+    now = now or _now()
+    now_ts = now.timestamp()
+    hs = []
+    for key in meter_keys(model):
+        for k, w in meter(key, now).items():
+            if k == "_at":
+                continue
+            r = w.get("resets_at") or 0.0
+            if r > now_ts:
+                hs.append((r - now_ts) / 3600.0)
+    return min(hs) if hs else 9999.0
+
+
+def _effective_block(model: str, now: datetime) -> datetime | None:
+    """Latest unblock time considering both meter holds/pauses AND soft hourly/daily budget caps."""
+    plan = plan_of(model)
+    if plan is None:
+        return None
+    b = blocked_until(model, now)
+    bw = 0.0 if plan == "local" else _budget_wait(plan, now)
+    if bw > 0:
+        bu = now + timedelta(seconds=bw)
+        return bu if b is None or bu > b else b
+    return b
+
+
+def pair_open(pair: tuple[str, str] | list[str], now: datetime | None = None) -> bool:
+    """True when every model in pair has its own plan open right now (not paused, held, over budget, or ahead of weekly pace)."""
+    now = now or _now()
+    return all(plan_of(m) is not None and _effective_block(m, now) is None for m in pair)
+
+
+def select_pairs(candidates: tuple[tuple[str, str], ...] = CALIBRATED_CHECKER_PAIRS,
+                 now: datetime | None = None, limit: int = 3) -> list[dict]:
+    """Choose calibrated pairs automatically from live plan availability so quotas never sit idle after resets.
+    Open pairs always beat blocked pairs; among open pairs, plans resetting within 24 h burn first, then highest
+    average remaining meter headroom. If every calibrated pair is blocked, returns the soonest-to-unblock pairs."""
+    now = now or _now()
+    open_rows, blocked_rows = [], []
+    for idx, pair in enumerate(candidates):
+        a, b = pair
+        ba, bb = _effective_block(a, now), _effective_block(b, now)
+        ra = headroom(a, now)
+        rb = headroom(b, now)
+        avg_room = ((50.0 if ra is None else ra) + (50.0 if rb is None else rb)) / 2.0
+        min_reset_h = min(_reset_hours(a, now), _reset_hours(b, now))
+        both_open = (plan_of(a) is not None and plan_of(b) is not None and ba is None and bb is None)
+        entry = {
+            "pair": f"{a},{b}",
+            "models": [a, b],
+            "open": both_open,
+            "avg_room": round(avg_room, 1),
+            "min_reset_hours": round(min_reset_h, 2) if min_reset_h < 9000 else None,
+            "unblock_at": max(t.isoformat() for t in (ba, bb) if t) if (ba or bb) else None,
+        }
+        if both_open:
+            expiring_soon = 0 if min_reset_h <= 24.0 else 1
+            open_rows.append(((expiring_soon, -avg_room, min_reset_h, idx), entry))
+        else:
+            unblock_ts = max(t.timestamp() for t in (ba, bb) if t) if (ba or bb) else float("inf")
+            blocked_rows.append(((unblock_ts, -avg_room, idx), entry))
+    if open_rows:
+        open_rows.sort(key=lambda x: x[0])
+        return [e for _, e in open_rows[:limit]]
+    blocked_rows.sort(key=lambda x: x[0])
+    return [e for _, e in blocked_rows[:limit]]
 
 
 METER_REFRESH_S = float(os.environ.get("PLAN_METER_REFRESH_S", "600"))
@@ -822,6 +947,12 @@ def plan_of(model: str) -> str | None:
         return "cursor"
     if m.startswith(GEMKEY_PREFIX) and m[len(GEMKEY_PREFIX):] in GEMKEY_MODELS:
         return "gemkey"
+    if m.startswith(LOCAL_PREFIX):
+        lname, _, lmode = m[len(LOCAL_PREFIX):].partition("@")
+        if local_blocked_reason(lname):
+            return None
+        if lname in LOCAL_MODELS and lmode in ("", "think"):
+            return "local"
     return None
 
 
@@ -1484,6 +1615,127 @@ def _run_gemkey(model: str, system: str, user: str, max_tokens: int | None) -> t
     return f"Gemini key: {res.cls} {res.cause}", True, (now + timedelta(seconds=wait)) if res.may_retry else None
 
 
+LOCAL_EMBED_DEFAULT_URLS = ("http://10.77.0.2:11435", "http://100.125.21.57:11435")
+_LOCAL_LAST_URL: str | None = None
+_LOCAL_EMBED_LAST_URL: str | None = None
+
+
+def _local_ollama_urls() -> list[str]:
+    env_url = (os.environ.get("SANE_LOCAL_OLLAMA_URL") or "").strip().rstrip("/")
+    urls = []
+    for u in (env_url, _LOCAL_LAST_URL, *LOCAL_DEFAULT_URLS):
+        if u and u not in urls:
+            urls.append(u)
+    return urls
+
+
+def _local_embed_urls() -> list[str]:
+    env_url = (os.environ.get("SANE_LOCAL_EMBED_URL") or "").strip().rstrip("/")
+    urls = []
+    for u in (env_url, _LOCAL_EMBED_LAST_URL, *LOCAL_EMBED_DEFAULT_URLS):
+        if u and u not in urls:
+            urls.append(u)
+    return urls
+
+
+def _local_num_ctx(system: str, user: str, num_predict: int) -> int:
+    """Size KV cache to the prompt instead of reserving 16k on every tiny call (4x smaller KV on short prompts)."""
+    est = (len(system) + len(user)) // 3 + num_predict
+    if est <= 3500:
+        return 4096
+    if est <= 7500:
+        return 8192
+    return 16384
+
+
+def _run_local(model: str, system: str, user: str, max_tokens: int | None) -> tuple[str, bool]:
+    """Call Beelink SER8 (sane-local) Ollama over direct Gigabit cable (10.77.0.2:11434, Tailscale fallback).
+    Supports optional @think suffix (e.g. local/gemma4:26b@think); defaults to think=False for fast JSON/text."""
+    global _LOCAL_LAST_URL
+    import urllib.error
+    import urllib.request
+    raw = model[len(LOCAL_PREFIX):]
+    tag, _, mode = raw.partition("@")
+    blocked_why = local_blocked_reason(tag)
+    if blocked_why:
+        return f"local model {tag} blocked on sane-local GPU: {blocked_why}", True
+    think = mode == "think"
+    msgs = []
+    if system:
+        msgs.append({"role": "system", "content": system})
+    msgs.append({"role": "user", "content": user})
+    num_predict = int(max_tokens or (1536 if think else 1024))
+    if think and num_predict < 1024:
+        num_predict = 1024
+    num_ctx = _local_num_ctx(system, user, num_predict)
+    body = {
+        "model": tag,
+        "messages": msgs,
+        "stream": False,
+        "think": think,
+        "options": {"temperature": 0, "num_predict": num_predict, "num_ctx": num_ctx},
+    }
+    data = json.dumps(body).encode("utf-8")
+    last_err = "no local Ollama URL reachable"
+    for base in _local_ollama_urls():
+        req = urllib.request.Request(
+            f"{base}/api/chat",
+            data=data,
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=CALL_TIMEOUT_S) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            _LOCAL_LAST_URL = base
+            content = ((d.get("message") or {}).get("content") or "").strip()
+            return content, False
+        except Exception as e:  # noqa: BLE001
+            last_err = f"{base}: {type(e).__name__}: {str(e)[:160]}"
+    return f"local Ollama error ({last_err})", True
+
+
+def embed_local(texts: list[str], model: str = LOCAL_EMBED_MODEL, timeout: float = 30.0) -> list[list[float]]:
+    """Generate 1024-dim local embeddings on sane-local ($0, private).
+    Prefers the dedicated CPU llama-server sidecar (:11435) so embeddings never evict 18-19 GB GPU LLMs,
+    falling back to Ollama /api/embed (:11434) if the sidecar is unavailable."""
+    global _LOCAL_LAST_URL, _LOCAL_EMBED_LAST_URL
+    import urllib.request
+    last_err: Exception | None = None
+    # 1. Try CPU-only sidecar (:11435, OpenAI /v1/embeddings) when using default embedding model
+    if model == LOCAL_EMBED_MODEL:
+        sidecar_data = json.dumps({"model": model, "input": texts}).encode("utf-8")
+        for base in _local_embed_urls():
+            req = urllib.request.Request(
+                f"{base}/v1/embeddings",
+                data=sidecar_data,
+                headers={"Content-Type": "application/json"},
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=min(timeout, 10.0)) as r:
+                    d = json.loads(r.read().decode("utf-8"))
+                rows = sorted(d["data"], key=lambda x: x.get("index", 0))
+                _LOCAL_EMBED_LAST_URL = base
+                return [list(row["embedding"]) for row in rows]
+            except Exception as e:  # noqa: BLE001
+                last_err = e
+    # 2. Fallback to Ollama /api/embed (:11434)
+    data = json.dumps({"model": model, "input": texts, "options": {"num_ctx": 2048}}).encode("utf-8")
+    for base in _local_ollama_urls():
+        req = urllib.request.Request(
+            f"{base}/api/embed",
+            data=data,
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            _LOCAL_LAST_URL = base
+            return list(d["embeddings"])
+        except Exception as e:  # noqa: BLE001
+            last_err = e
+    raise RuntimeError(f"embed_local failed: {last_err}")
+
+
 def _run_muse(prompt: str) -> tuple[str, bool]:
     """One Muse job through the runner queue. A busy runner is waited on, never failed:
     the call waits up to an hour for its queued job (MUSE_WORKERS run at once)."""
@@ -1578,8 +1830,9 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
             r = _second_door(model, messages, max_tokens, wait, tried) if _spill else None
             if r:
                 return r
-            if time.time() + wait > deadline:
-                why = "" if paused_until(key, now) else f" (meter at {HOLD_PCT:.0f}% or more, or a weekly meter ahead of an even pace: the rest is kept for the owner)"
+            is_hold = not paused_until(key, now)
+            if (is_hold and wait > HOLD_MAX_WAIT_S) or time.time() + wait > deadline:
+                why = "" if not is_hold else f" (meter at {HOLD_PCT:.0f}% or more, or a weekly meter ahead of an even pace: the rest is kept for the owner)"
                 return {"error": f"{PAUSED}: {key} until {until.isoformat()}{why}", "ms": int((time.time() - t0) * 1000)}
             _sleep(wait)
             continue
@@ -1588,7 +1841,7 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
             r = _second_door(model, messages, max_tokens, wait, tried) if _spill else None
             if r:
                 return r
-            if time.time() + wait > deadline:
+            if (HOLD_MAX_WAIT_S <= 0 and wait > 0) or time.time() + wait > deadline:
                 return {"error": f"{PAUSED}: {plan} budget", "ms": int((time.time() - t0) * 1000)}
             _sleep(wait)
             continue
@@ -1612,6 +1865,10 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
         elif plan == "gemkey":
             with _slot("gemkey", GEMKEY_CONCURRENT):
                 text, is_err, reset = _run_gemkey(model, system, user, max_tokens)
+        elif plan == "local":
+            with _slot("local", LOCAL_CONCURRENT):
+                text, is_err = _run_local(model, system, user, max_tokens)
+            reset = None
         else:
             prompt = f"{system}\n\n---\n\n{user}" if system else user
             text, is_err = _run_muse_named(model, prompt) if model.startswith(MUSE_PREFIX) else _run_muse(prompt)
@@ -1761,8 +2018,27 @@ def outside_lines() -> list[str]:
     except Exception as e:  # noqa: BLE001  the table must still print
         state = f"guard state unreadable ({type(e).__name__})"
     out.append(f"  gemini-api  GEMINI_API_KEY (sane-env; paid tier on Google credits, hard cap $45 a month), model gemini-3.8-flash, every call through provider_guard "
-               f"account gemini:owner: {state}. Routed as the overflow door of agy/gemini-3.8-flash-*: chat('gemini-api/gemini-3.8-flash') "
+               f"account gemini:owner: {state}. Routed as the overflow door of agy/gemini-4-neon-*: chat('gemini-api/gemini-3.8-flash') "
                f"tries the subscription first; direct=True only for exact settings")
+    # Live Beelink SER8 (sane-local) local GPU check ($0, private, direct Gigabit cable)
+    local_state = "offline"
+    try:
+        import urllib.request
+        for base in _local_ollama_urls():
+            try:
+                with urllib.request.urlopen(f"{base}/api/tags", timeout=1.5) as r:
+                    tags = [m.get("name", "") for m in json.loads(r.read().decode()).get("models", [])]
+                local_state = f"online at {base} ({len(tags)} models: {', '.join(tags)})"
+                break
+            except Exception:
+                continue
+    except Exception:
+        pass
+    out.append(
+        f"  local       Beelink SER8 AMD 780M GPU ($0, 100% private, works from plain ssh): {local_state}. "
+        f"Verified 6-7 Dec 2026: chat('local/gemma4:26b' or 'local/gemma4:26b@think'), chat('local/qwen3-vl:8b'), "
+        f"chat('local/inkling-2-mini:latest') [coding default, 3/3 x 3 runs, ~15 tok/s], embed_local() [qwen3-embedding:0.6b]."
+    )
     out.append("  From ssh, claude, cursor and agy calls need the Mini desktop session: run the job under "
                "SaneProcess scripts/mini/gui-run.sh (an agy Gemini call outside it goes to the key). muse works from plain ssh or nohup.")
     return out
@@ -1781,6 +2057,24 @@ def main(argv: list[str]) -> int:
         refresh_meters()
         for m, is_open, room, note in pick(argv[2:]):
             print("%-30s %-9s %-22s %s" % (m, "open" if is_open else "waiting", "no meter" if room is None else "%.0f%% of its window left" % room, note))
+        return 0
+    if cmd == "select-pairs":
+        refresh_meters()
+        mode = argv[2] if len(argv) > 2 else "--json"
+        if mode == "--is-open" and len(argv) > 3:
+            parts = [x.strip() for x in argv[3].split(",") if x.strip()]
+            return 0 if (len(parts) >= 2 and pair_open(parts)) else 1
+        checkers = select_pairs(CALIBRATED_CHECKER_PAIRS, limit=3)
+        readers = select_pairs(CALIBRATED_READER_PAIRS, limit=3)
+        if mode == "--checkers":
+            for row in checkers:
+                print(row["pair"])
+            return 0
+        if mode == "--readers":
+            for row in readers:
+                print(row["pair"])
+            return 0
+        print(json.dumps({"checkers": checkers, "readers": readers}, indent=2))
         return 0
     if cmd == "meters":
         print(json.dumps(refresh_meters(force=True)))

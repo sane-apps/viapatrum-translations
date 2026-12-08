@@ -256,6 +256,7 @@ def receipts_ok(models: list[str], purpose: str) -> None:
 RATE_ERR = re.compile(r"429|rate.?limit|too many requests|capacity|9007|3040", re.I)
 NUDGE = "\n\nReturn only the JSON object."
 MAX_TOKENS_CAP = 16000  # a truncated reply's one retry doubles its budget up to this
+_CALL_LOCAL = threading.local()
 
 
 def call(model: str, system: str, user: str, max_tokens: int = 8000, expect: tuple = ()) -> dict | None:
@@ -268,6 +269,7 @@ def call(model: str, system: str, user: str, max_tokens: int = 8000, expect: tup
     retry. Then None."""
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     last = ""
+    _CALL_LOCAL.last_error = ""
     waits = iter((15, 30, 60, 90, 120))
     nudged = retried = grown = False
     profile = DRAFTER_PROFILE if model == DRAFTER and DRAFTER_PROFILE else None
@@ -291,6 +293,9 @@ def call(model: str, system: str, user: str, max_tokens: int = 8000, expect: tup
                     + str(r.get("content", ""))[:120])
         else:
             last = err[:200]
+            _CALL_LOCAL.last_error = err
+            if err.startswith("screened:"):
+                break
         if err and RATE_ERR.search(err):
             wait = next(waits, None)
             if wait is None:
@@ -1010,17 +1015,32 @@ def overlap(a: dict, b: dict) -> bool:
 
 
 def check_section(sec: dict, english: list[str], brief: dict, langname: str) -> dict:
-    """Both checkers, blind. Confirmed = both report it, or the other upholds it."""
-    res, fallback = {}, []
-    for m in CHECKERS:
+    """Both checkers, blind (run concurrently across independent plans). Confirmed = both report it, or the other upholds it."""
+    res, fallback, screened = {}, [], []
+    def _run_checker(m: str):
         r = check_one(m, sec, english, brief, langname)
+        was_screened = r is None and str(getattr(_CALL_LOCAL, "last_error", "")).startswith("screened:")
+        used_fb = False
         if r is None and FALLBACK:
             r = check_one(FALLBACK, sec, english, brief, langname)
-            if r is not None:
-                fallback.append(m)
+            used_fb = r is not None
+        return m, r, was_screened, used_fb
+    if len(CHECKERS) > 1:
+        with ThreadPoolExecutor(max_workers=len(CHECKERS)) as pool:
+            checker_results = list(pool.map(_run_checker, CHECKERS))
+    else:
+        checker_results = [_run_checker(m) for m in CHECKERS]
+    for m, r, was_screened, used_fb in checker_results:
+        if was_screened:
+            screened.append(m)
+        if used_fb:
+            fallback.append(m)
         res[m] = r
     if any(v is None for v in res.values()):
-        return {"error": "checker unavailable", "confirmed": [], "rejected": [], "raw": res}
+        out = {"error": "checker unavailable", "confirmed": [], "rejected": [], "raw": res}
+        if screened:
+            out["screened_models"] = screened
+        return out
     # Glossary findings count as minor (sweep 2026-10-03: 0 of 10 that held a
     # section were real). section_gate and work_lint enforce the glossary and
     # names deterministically.
@@ -1042,15 +1062,22 @@ def check_section(sec: dict, english: list[str], brief: dict, langname: str) -> 
         if i not in used_b:
             pending.append((CHECKERS[0], fb))
     rejected, unruled = [], []
-    for judge in CHECKERS:
-        items = [f for j, f in pending if j == judge]
-        if not items:
-            continue
+    adj_tasks = [(judge, [f for j, f in pending if j == judge]) for judge in CHECKERS]
+    adj_tasks = [(j, its) for j, its in adj_tasks if its]
+    def _run_adj(task):
+        judge, items = task
         listing = "\n".join(f"{n + 1}. [{f['class']}] English: \"{f.get('quote', '')}\" | source: \"{f.get('source_quote', '')}\" | claim: {f.get('why', '')}"
                             for n, f in enumerate(items))
         user = ("SOURCE:\n" + "\n".join(sec["source"]) + "\n\nENGLISH:\n" + "\n".join(english)
                 + f"\n\nREPORTED PROBLEMS:\n{listing}\n\nReturn the JSON now.")
         obj = call(judge, ADJ_SYS.format(langname=langname), user, max_tokens=3000, expect=("rulings",)) or {}
+        return judge, items, obj
+    if len(adj_tasks) > 1:
+        with ThreadPoolExecutor(max_workers=len(adj_tasks)) as pool:
+            adj_results = list(pool.map(_run_adj, adj_tasks))
+    else:
+        adj_results = [_run_adj(t) for t in adj_tasks]
+    for judge, items, obj in adj_results:
         rulings = {int(r.get("n", 0)): r for r in obj.get("rulings", []) if isinstance(r, dict) and str(r.get("n", "")).isdigit()}
         for n, f in enumerate(items):
             r = rulings.get(n + 1)
@@ -1370,6 +1397,14 @@ def process_section(slug: str, idx: int, pairs: list[dict], brief: dict, langnam
                 log(slug, f"{sec['id']}: re-check deferred (checker unavailable); earlier pass kept")
                 return json.loads(before)
             return out
+        if (j.get("_status") == "hold" and str(j.get("_why", "")).startswith("checker unavailable")
+                and j.get("pass_b_english")):
+            # A checker that did not answer (plan budget, outage) is no verdict: re-check the
+            # existing draft without burning a retry or redrafting from scratch.
+            log(slug, f"{sec['id']}: retrying check after checker unavailable (no redraft)")
+            j = {**j, "_status": "recheck"}
+            j.pop("_why", None)
+            return check_rounds(slug, sec, j, brief, langname, jpath)
         if j.get("_status") == "pass" or (j.get("_status") == "hold" and n >= 2):
             return j
         if j.get("_status") == "hold":
@@ -1470,9 +1505,12 @@ def check_rounds(slug: str, sec: dict, j: dict, brief: dict, langname: str, jpat
                         "error": chk.get("error"), **({"fallback": chk["fallback"]} if chk.get("fallback") else {})})
         if chk.get("error"):
             j["_status"], j["_why"] = "hold", chk["error"]
+            if chk.get("screened_models"):
+                j["_screened_models"] = sorted(set(j.get("_screened_models") or []) | set(chk["screened_models"]))
             break
         if not chk["confirmed"] and not unruled:
             j["_status"] = "pass"
+            j.pop("_screened_models", None)
             j["checks"] = {"checkers": CHECKERS, "rounds": history, "last_rejected": chk["rejected"]}
             break
         # Only findings a checker or the referee ruled real are repaired. A
@@ -2407,7 +2445,7 @@ def apply(slug: str, force_partial: bool = False) -> int:
     fixed, receipt["ref_gate"] = ref_gate.gate(passing)
     if fixed is None and not force_partial:
         print(f"refusing: {receipt['ref_gate'].get('error')}")
-        return 1
+        return 7
     for p, s in zip(pairs, secs):
         if fixed and p["id"] in fixed:
             s["_j"]["pass_b_english"] = fixed[p["id"]]
@@ -2668,6 +2706,8 @@ def can_move(book: str, pairs: list[dict]) -> bool:
         except (OSError, ValueError):
             continue
         if j.get("_status") == "hold" and not j.get("_permanent"):
+            if str(j.get("_why", "")).startswith("checker unavailable"):
+                return True
             tries = jp.with_suffix(".retries")
             try:
                 n = int(tries.read_text()) if tries.exists() else 0
@@ -2756,6 +2796,47 @@ def crash_parked(row: dict) -> bool:
     return (row.get("crashes") or row.get("attempts") or 0) >= CRASH_MAX
 
 
+def transient_unavailable(book: str, st: dict) -> bool:
+    """True when a book held only because a reader or checker was temporarily
+    unavailable (plan quota pause or provider outage), not a translation verdict."""
+    if "reader unavailable" in str(st.get("read_note") or ""):
+        return True
+    sdir = STAGE / book / "sections"
+    if not sdir.is_dir():
+        return False
+    for jp in sdir.glob("*.json"):
+        if re.search(r"\.(hold\d+|gatehold\d*|bak[^.]*)\.json$", jp.name):
+            continue
+        try:
+            j = json.loads(jp.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(j, dict) and j.get("_status") == "hold" and str(j.get("_why", "")).startswith("checker unavailable"):
+            return True
+    return False
+
+
+def screened_for_lane(book: str, checkers: list[str] | tuple[str, ...]) -> bool:
+    """True when a held section was locally topic-screened for one of this lane's
+    checker families, so this lane skips it and lets a non-screened family certify it."""
+    sdir = STAGE / book / "sections"
+    if not sdir.is_dir():
+        return False
+    lane_fams = {_drafter_family(m) for m in checkers} | set(checkers)
+    for jp in sdir.glob("*.json"):
+        if re.search(r"\.(hold\d+|gatehold\d*|bak[^.]*)\.json$", jp.name):
+            continue
+        try:
+            j = json.loads(jp.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(j, dict) and j.get("_status") == "hold":
+            sm = j.get("_screened_models") or []
+            if any(m in lane_fams or _drafter_family(m) in lane_fams for m in sm):
+                return True
+    return False
+
+
 def parked(row: dict, book: str = "", pairs: list[dict] | None = None) -> bool:
     """A held work waits for the held review once its last attempt changed no
     section's state (2026-10-06: a flat 2-attempt park stopped books whose
@@ -2772,6 +2853,9 @@ def parked(row: dict, book: str = "", pairs: list[dict] | None = None) -> bool:
     return stalled or row.get("attempts", 1) >= PARK_MAX
 
 
+COMMENTARY_PRIORITY = ROOT / "docs" / "commentary-priority.json"
+
+
 QUESTION_PRIORITY = ROOT / "docs" / "question-priority.json"
 
 
@@ -2779,14 +2863,12 @@ EXCERPT_PRIORITY = ROOT / "docs" / "excerpt-priority.json"
 
 
 def question_priority() -> dict[str, int]:
-    """Books the Timeline questions quote, in the order they are needed (owner
-    2026-10-13: "if any quoted authors are missing queue those works"). Written
-    by the site's scripts/question_dossiers.py; listed books go first. Then the
-    works behind the topic excerpts that still show older English (owner
-    2026-10-14: "fill out the excerpts make them completed work";
-    docs/excerpt-priority.json). A missing or broken file changes nothing."""
+    """Priority order for recertification lanes: patristic Bible commentaries
+    first (owner 2026-11-26, docs/commentary-priority.json), then Timeline
+    question books (docs/question-priority.json), then topic excerpt works
+    (docs/excerpt-priority.json). A missing or broken file changes nothing."""
     books: list = []
-    for path in (QUESTION_PRIORITY, EXCERPT_PRIORITY):
+    for path in (COMMENTARY_PRIORITY, QUESTION_PRIORITY, EXCERPT_PRIORITY):
         try:
             books += json.loads(path.read_text(encoding="utf-8")).get("books") or []
         except (OSError, ValueError, AttributeError):
@@ -2857,6 +2939,8 @@ def queue(limit: int, max_words: int, min_words: int = 0, unpublished: bool = Fa
         rebalance(book, moved)
         if parked(log_rows.get(book, {}), book, moved) or crash_parked(log_rows.get(book, {})):
             continue  # waits for the held review (or a fix, after repeated crashes), lanes move on
+        if screened_for_lane(book, CHECKERS):
+            continue  # locally topic-screened for this lane's checker family; another family picks it up
         if certified(book):
             continue
         prev = log_rows.get(book, {})
@@ -2878,14 +2962,22 @@ def queue(limit: int, max_words: int, min_words: int = 0, unpublished: bool = Fa
         st = status(book) if rc == 0 else {}
         result = {3: "needs-term-decision", 2: "no-sections", 99: "crash", BUDGET_PAUSED: "paused",
                   DRAFTER_PAUSED: "paused"}.get(rc, "checked")
+        apply_rc = None
         if rc == 0:
             ok = (set(st.get("sections", {})) == {"pass"} and st.get("intro_ok") and follow_ok(st.get("followability"), words))
-            result = "certified" if ok and apply(book) == 0 else "held"
-        attempts = (log_rows.get(book, {}).get("attempts", 0) or 0) + 1
+            if ok:
+                apply_rc = apply(book)
+            result = "certified" if ok and apply_rc == 0 else "held"
+        transient = (result == "held" and (apply_rc == 7 or transient_unavailable(book, st)))
+        prev_attempts = (log_rows.get(book, {}).get("attempts", 0) or 0)
+        attempts = prev_attempts if transient else (prev_attempts + 1)
+        stalled = False if transient else ((prev.get("status") or {}).get("sections") == st.get("sections"))
         log_rows[book] = {"attempts": attempts, "result": result, "words": words, "minutes": round((time.time() - t0) / 60, 1),
                           "status": st, "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                          "stalled": (prev.get("status") or {}).get("sections") == st.get("sections"),
+                          "stalled": stalled,
                           "crashes": ((prev.get("crashes") or 0) + 1) if result == "crash" else 0}
+        if transient:
+            log_rows[book]["transient_hold"] = True
         if result == "held" and st.get("read_note"):
             log_rows[book]["why"] = st["read_note"]  # e.g. "held: reader unavailable"
         update_log(book, log_rows[book])

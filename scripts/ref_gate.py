@@ -36,6 +36,8 @@ import citation_amendments as CA  # noqa: E402
 # the 8 Nov truth set before naming it (outputs/viapatrum/commentary-editions/ref-judge-bench-20261112/).
 MODEL = os.environ.get("REF_GATE_MODEL") or "claude-opus-5-5"
 SECOND = os.environ.get("REF_GATE_SECOND") or None
+# Benched equal to Claude Opus on the 200-item Nov 8 truth set (ref-judge-bench-20261112/BENCH.md):
+FALLBACK_PAIR = ("agy/gemini-4-neon-high", "muse")
 FIX_CONF = 0.8
 BATCH = 80
 BRIEF = ROOT / "docs" / "REFERENCE_JUDGE_BRIEF.md"
@@ -159,16 +161,7 @@ def items_for(sections: dict[str, list[str]]):
     return items, where
 
 
-def judge(items: list[dict], chat=None, model: str | None = None, second: str | None = None) -> dict[str, dict] | None:
-    """{id: verdict} for every item, or None when a judge could not run for all of them.
-
-    With a second judge (argument or REF_GATE_SECOND), an item keeps the first verdict only when both judges reach
-    the same action (decide()) and agree on whether the reference is correct; otherwise it becomes 'unclear', so no
-    text changes on one judge's word."""
-    model = model or MODEL
-    second = SECOND if second is None else (second or None)
-    if not second:
-        return _judge_one(items, chat, model)
+def _judge_pair(items: list[dict], chat, model: str, second: str) -> dict[str, dict] | None:
     from concurrent.futures import ThreadPoolExecutor  # two plans, two queues: ask both at once
     with ThreadPoolExecutor(max_workers=2) as pool:
         fa, fb = pool.submit(_judge_one, items, chat, model), pool.submit(_judge_one, items, chat, second)
@@ -184,6 +177,32 @@ def judge(items: list[dict], chat=None, model: str | None = None, second: str | 
             out[k] = {"id": k, "verdict": "unclear", "correct_ref": None, "confidence": 0.0,
                       "reason": f"judges disagree: {model} {v['verdict']}, {second} {w['verdict']}"}
     return out
+
+
+def judge(items: list[dict], chat=None, model: str | None = None, second: str | None = None,
+          fallback_pair: tuple[str, str] | None = None) -> dict[str, dict] | None:
+    """{id: verdict} for every item, or None when a judge could not run for all of them.
+
+    With a second judge (argument or REF_GATE_SECOND), an item keeps the first verdict only when both judges reach
+    the same action (decide()) and agree on whether the reference is correct; otherwise it becomes 'unclear', so no
+    text changes on one judge's word.
+
+    When running with default Claude Opus and Claude is held/unavailable, automatically falls back to the
+    already-benched two-judge pair FALLBACK_PAIR (agy/gemini-4-argon-high + muse)."""
+    explicit_model = model is not None or bool(os.environ.get("REF_GATE_MODEL"))
+    model = model or MODEL
+    second = SECOND if second is None else (second or None)
+    if not second:
+        res = _judge_one(items, chat, model)
+        if res is not None:
+            return res
+        fb = fallback_pair if fallback_pair is not None else (
+            FALLBACK_PAIR if (not explicit_model and model == "claude-opus-5-5" and chat is None) else None
+        )
+        if fb:
+            return _judge_pair(items, chat, fb[0], fb[1])
+        return None
+    return _judge_pair(items, chat, model, second)
 
 
 def _judge_one(items: list[dict], chat, model: str) -> dict[str, dict] | None:
