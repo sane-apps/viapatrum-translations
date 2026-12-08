@@ -253,6 +253,8 @@ def agy_wait_turn() -> None:
 def agy_cmd(args: list[str]) -> list[str] | None:
     """Every agy start goes through here: in the no-browser sandbox, every tool denied; None when sandbox-exec is
     missing (no call)."""
+    if sys.platform.startswith("linux"):  # sane-local: no sandbox-exec; every agy tool is still denied by --settings
+        return [AGY, "--settings", AGY_SETTINGS] + list(args)
     if not os.access(SANDBOX_EXEC, os.X_OK):
         return None
     return [SANDBOX_EXEC, "-p", AGY_SANDBOX, AGY, "--settings", AGY_SETTINGS] + list(args)
@@ -276,7 +278,7 @@ BUDGETS["cursor"] = (int(os.environ.get("PLAN_CURSOR_CALLS_PER_HOUR", "20")),
 # folder, so it lives in the per-user temp folder. Ask mode refused shell and file writes but still
 # read any file by path, and its WebFetch tool exists; the project .cursor/cli.json below denies
 # reads, writes, shell, MCP and fetches ("Permission denied" / "User Rejected" in the same test).
-CURSOR_DIR = Path(os.environ.get("PLAN_CURSOR_DIR") or Path(os.confstr(65537) or "/tmp") / "plan-cursor-lane")  # 65537: DARWIN_USER_TEMP_DIR
+CURSOR_DIR = Path(os.environ.get("PLAN_CURSOR_DIR") or Path((os.confstr(65537) if sys.platform == "darwin" else "") or "/var/tmp") / "plan-cursor-lane")  # 65537: DARWIN_USER_TEMP_DIR
 CURSOR_DENY_ALL = ["Read(**)", "Write(**)", "Shell(*)", "Mcp(*:*)", "WebFetch(*)"]
 PLANS = ("muse", "claude", "grok", "agy", "cursor")
 CLAUDE_CONCURRENT = int(os.environ.get("PLAN_CLAUDE_MAX_CONCURRENT", "3"))
@@ -736,6 +738,8 @@ def _read_muse_usage() -> str:
 def desktop_session() -> bool:
     """True inside the Mini desktop session (launchd "Aqua"), where the owner's keychain and so his agy sign-in are
     reachable. From plain ssh or nohup it is "Background" and agy answers "authentication required"."""
+    if sys.platform.startswith("linux"):  # sane-local has no Aqua session; agy is signed in for this user
+        return True
     try:
         r = subprocess.run(["/bin/launchctl", "managername"], capture_output=True, text=True, timeout=10)
         return r.stdout.strip() == "Aqua"

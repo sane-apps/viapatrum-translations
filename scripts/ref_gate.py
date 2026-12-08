@@ -37,7 +37,7 @@ import citation_amendments as CA  # noqa: E402
 MODEL = os.environ.get("REF_GATE_MODEL") or "claude-opus-5-5"
 SECOND = os.environ.get("REF_GATE_SECOND") or None
 # Benched equal to Claude Opus on the 200-item Nov 8 truth set (ref-judge-bench-20261112/BENCH.md):
-FALLBACK_PAIR = ("agy/gemini-4-neon-high", "muse")
+FALLBACK_PAIR = ("agy/gemini-4-neon-high", "claude-sonnet-5-5")  # 2026-12-08: Muse out
 FIX_CONF = 0.8
 BATCH = 80
 BRIEF = ROOT / "docs" / "REFERENCE_JUDGE_BRIEF.md"
@@ -188,7 +188,7 @@ def judge(items: list[dict], chat=None, model: str | None = None, second: str | 
     text changes on one judge's word.
 
     When running with default Claude Opus and Claude is held/unavailable, automatically falls back to the
-    already-benched two-judge pair FALLBACK_PAIR (agy/gemini-4-argon-high + muse)."""
+    already-benched two-judge pair FALLBACK_PAIR (agy/gemini-4-argon-high + claude-sonnet-5-5)."""
     explicit_model = model is not None or bool(os.environ.get("REF_GATE_MODEL"))
     model = model or MODEL
     second = SECOND if second is None else (second or None)

@@ -81,14 +81,15 @@ if [ "$PROFILE" = plans-free ]; then
   # answering with garbled text that morning (recert smoke: HTTP 200, "Use。 3 Centro性 ofNA"), so no lane
   # could draft; Muse is a fourth family (checkers Claude + Grok, referee Gemini via agy). The Muse runner
   # was turned back on for this (jobs.json muse-runner). Set PLANS_FREE_DRAFTER=nvidia/... to go back.
-  export WP_DRAFTER="${PLANS_FREE_DRAFTER:-muse}"
-  export WP_JUDGES="${PLANS_FREE_READERS:-claude-sonnet-5-5,grok-4.7-build-fast}"
+  # 2026-12-08 (owner: cancel Muse Code): Gemini (agy) drafts; Muse is out of every live role.
+  export WP_DRAFTER="${PLANS_FREE_DRAFTER:-agy/gemini-4-carbon-high}"
+  export WP_JUDGES="${PLANS_FREE_READERS:-claude-sonnet-5-5,agy/gemini-4-neon-medium}"
   # Calibration 2026-11-06 (13 books Kimi + GLM had scored): Sonnet gave 3-4 to all 10 they passed and
   # 2 to all 3 they failed; Grok build-fast 3 to 9 of 10 passed, 2 to all 3 failed. So the live bar
   # (no reader below 3) keeps its meaning on this pair. The mean bar (used only with WP_READ_EDITS=1)
   # is 3.0 on their scale: the pair's means on passed books run 2.5-3.5, on failed books 2.0.
   export WP_FOLLOW_MIN="${PLANS_FREE_FOLLOW_MIN:-3}" WP_FOLLOW_AVG="${PLANS_FREE_FOLLOW_AVG:-3.0}"
-  export WP_REFEREE="${PLANS_FREE_REFEREE:-agy/gemini-4-neon-medium}"
+  export WP_REFEREE="${PLANS_FREE_REFEREE:-grok-4.7-build-fast}"  # 2026-12-08: not Gemini (drafter), Claude or Nemotron (checkers)
   export WP_FALLBACK="" WP_WEBSEARCH=0
   # Allow 25 pts ahead of even weekly pace while PLAN_HOLD_PCT=80 hard-caps every plan at 80%.
   export PLAN_PACE_MARGIN="${PLAN_PACE_MARGIN:-25}"
@@ -105,9 +106,9 @@ elif [ "$PROFILE" = plans ]; then
   # books 0.5 and 1 point lower and failed every book Kimi + GLM had passed (reader calibration
   # 2026-10-19, outputs/plan-limits/reader-runs.jsonl). One whole-work read per reader costs
   # about $0.07 for the pair, and it keeps Claude free for checking and the held review.
-  export WP_DRAFTER=muse WP_JUDGES=@cf/qwen/qwen3.8-27b,@cf/google/gemma-4-26b-a4b-it WP_FALLBACK=""
+  export WP_DRAFTER=agy/gemini-4-carbon-high WP_JUDGES=@cf/qwen/qwen3.8-27b,@cf/google/gemma-4-26b-a4b-it WP_FALLBACK=""
   for m in @cf/qwen/qwen3.8-27b @cf/google/gemma-4-26b-a4b-it; do refresh "$m" translation-qa; done
-  DRAFTER=muse
+  DRAFTER=agy/gemini-4-carbon-high
 else
   refresh "$DRAFTER" translate
   for m in @cf/qwen/qwen3.8-27b @cf/google/gemma-4-26b-a4b-it; do refresh "$m" translation-qa; done
@@ -139,7 +140,7 @@ PAIRS=("@cf/qwen/qwen3.8-27b,@cf/google/gemma-4-26b-a4b-it")
 # Grok is off the checker pair for good: one afternoon of section checks used about 3.4M tokens
 # and emptied the X plan's Grok Build pool, which the owner's own Grok, Grokbot and Cursor work
 # shares. Its small pool is kept for short calls (a referee candidate), capped in budgets.json.
-[ "$PROFILE" = plans ] && PAIRS=("claude-sonnet-5-5,muse")
+[ "$PROFILE" = plans ] && PAIRS=("claude-sonnet-5-5,nvidia/nemotron-3-ultra-550b-a55b")
 # 2026-11-24 non-Claude benched pairs added so lanes never deadlock when Claude hits daily/weekly caps.
 # Checker bench (outputs/checker-bench-20261111/REPORT.md):
 #   agy/gemini-4-neon-medium + cursor/composer-2.5: 4/4 known-bad, 1/10 clean (beats Sonnet+Grok 3/4, 2/10)
@@ -158,6 +159,10 @@ REFEREES=()
 # zero-Grok pairs (Claude + Gemini, Nemotron 3 Ultra referee; reader calibration outputs/plan-limits/reader-runs.jsonl:
 # claude-sonnet-5-5 + agy/gemini-4-neon-medium has 13/13 = 100% agreement with Kimi+GLM, 0 false passes, 0 false fails).
 # Keep all prior Cursor/Grok calibrated pairs in PEER_LIST so existing passes are trusted and never re-checked.
+# 2026-12-08: fixed zero-Muse, zero-Cursor, zero-Gemini checker pair (the drafter is Gemini, so no Gemini checker;
+# Cursor cannot run on sane-local; Grok is only the referee). Set PLANS_FREE_CHECKERS="" ... to return to dynamic pairs
+# (not advised while the drafter is Gemini: family_problems would refuse a Gemini pair).
+if [ "$PROFILE" = plans-free ]; then PLANS_FREE_CHECKERS="${PLANS_FREE_CHECKERS-claude-sonnet-5-5,nvidia/nemotron-3-ultra-550b-a55b}"; fi
 if [ "$PROFILE" = plans-free ]; then
   if [ -n "${PLANS_FREE_CHECKERS:-}" ]; then
     PAIRS=("$PLANS_FREE_CHECKERS")
@@ -242,7 +247,7 @@ lane() {  # name args...
   case " $* " in *" --unpublished "*)
     [ "$PROFILE" = plans-free ] && [ ! -f "$OUT/finish_only.json" ] && { echo "$(date +%T) lane $name off: no finish list"; return 0; } ;;
   esac
-  env ${rd:+"WP_JUDGES=$rd"} ${rf:+"WP_REFEREE=$rf"} WP_CHECKERS="$ck" PLAN_HOLD_MAX_WAIT_S="${PLAN_HOLD_MAX_WAIT_S:-0}" WORK_PIPELINE_WORKERS=8 nohup nice -n 10 python3 scripts/work_pipeline.py queue "$@" >> "$OUT/lane$name.out" 2>&1 &
+  env ${rd:+"WP_JUDGES=$rd"} ${rf:+"WP_REFEREE=$rf"} WP_CHECKERS="$ck" PLAN_HOLD_MAX_WAIT_S="${PLAN_HOLD_MAX_WAIT_S:-600}" WORK_PIPELINE_WORKERS=8 nohup nice -n 10 python3 scripts/work_pipeline.py queue "$@" >> "$OUT/lane$name.out" 2>&1 &
   echo $! > "$pidf"
   echo "$ck" > "$pairf"
   echo "$(date +%T) lane $name started pid $! checkers $ck readers ${rd:-default} referee ${rf:-default}"
