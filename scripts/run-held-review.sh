@@ -34,8 +34,8 @@ cd "$ROOT" || exit 1
 # headless claude; otherwise the CLI's own login is used.
 set -a; source "$HOME/.config/nv/env" >/dev/null 2>&1; set +a
 OK_STAMP="$ROOT/outputs/held-review/last-ok"
-if [ -f "$OK_STAMP" ] && [ $(( $(date +%s) - $(stat -f %m "$OK_STAMP") )) -lt $(( 6 * 86400 )) ] && [ "${HELD_REVIEW_FORCE:-0}" != 1 ]; then
-  echo "$(date '+%F %T') held review: last good run $(date -r "$(stat -f %m "$OK_STAMP")" '+%F'), under 6 days; nothing to do"
+if [ -f "$OK_STAMP" ] && [ $(( $(date +%s) - $(stat -f %m "$OK_STAMP") )) -lt $(( 3 * 86400 )) ] && [ "${HELD_REVIEW_FORCE:-0}" != 1 ]; then
+  echo "$(date '+%F %T') held review: last good run $(date -r "$(stat -f %m "$OK_STAMP")" '+%F'), under 3 days; nothing to do"
   exit 0
 fi
 echo "$(date '+%F %T') held review start"
@@ -43,6 +43,7 @@ echo "$(date '+%F %T') held review start"
 # Muse's "real" calls matched Opus on the bench, but on the live backlog 3 of 10 of its fixes were
 # wrong (one deleted a clause), so every verdict and fix comes from Opus.
 export HELD_REVIEW_MODEL="${HELD_REVIEW_MODEL:-claude-opus-5-5}"
+export PLAN_HOLD_MAX_WAIT_S="${PLAN_HOLD_MAX_WAIT_S:-0}"
 timeout 86400 nice -n 10 python3 scripts/held_review.py run
 rc=$?
 [ "$rc" = 0 ] && { mkdir -p "$(dirname "$OK_STAMP")"; touch "$OK_STAMP"; }
