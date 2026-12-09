@@ -137,6 +137,17 @@ class ExitCodeTests(AutoShipTestBase):
         self.assertFalse(any("ship.sh" in c for c in self.cmds))
         self.assertEqual(self.state()["pending"], ["text", "library"])
 
+    def test_audio_only_ship_refreshes_only_the_audio_shelf(self):
+        # Dec 9 2026: new narration must reach the audiobook downloads without a text change,
+        # and without rebuilding ebooks/word (redo scope = audio-dependent steps only).
+        self.now = {"text": "t1", "audio": "a2", "library": "l1"}
+        self.assertEqual(S.main(), S.EXIT_OK)
+        self.assertTrue(any(c.endswith("--audio-only") for c in self.cmds))
+        self.assertTrue(any("build_audiobooks" in c for c in self.cmds))
+        self.assertFalse(any("build_ebooks" in c for c in self.cmds))
+        self.assertNotIn("shelf_pending", self.state())   # finished in the same run
+
+
     def test_library_only_ship_starts_no_new_shelf(self):
         self.write_state({"shipped": {"text": "t2", "audio": "a1", "library": "l0"}})
         self.assertEqual(S.main(), S.EXIT_OK)

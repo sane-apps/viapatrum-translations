@@ -22,8 +22,9 @@ After a good full ship (not --audio-only) of new text it refreshes the paid
 shelf from the shipped build (EPUB/PDF, audiobooks, Word, assemble, upload:
 direct, then the admin route for files over 280 MB); the changed library.json
 then ships on the next run, and that library-only ship does not start another
-shelf. An audio-only ship starts no shelf, so new narration reaches the paid
-audiobooks only with the next text change (an open owner call, 2026-10-06).
+shelf. An audio-only ship starts an audio-scoped shelf (Dec 9 2026): ebooks and
+word start marked done, so only audiobooks, assemble and the uploads run and new
+narration reaches the audiobook downloads without waiting for a text change.
 
 The shelf is marked done only when both uploads return 0. Until then
 state.json keeps "shelf_pending" (the steps done, and "error" when a step
@@ -376,6 +377,12 @@ def ship(st: dict, now: dict, changed: list[str]) -> int:
     # revision, do not: rebuilding on those would ship and rebuild forever.
     if "text" in changed or ("audio" in changed and not audio_only and not after_noop):
         st["shelf_pending"] = {"since": now_ts(), "for_ship": shipped_at(), "done": []}
+    elif audio_only and "audio" in changed and not after_noop:
+        # Audio-only ship (Via Patrum pipeline enforcement, Dec 9 2026): the audiobook downloads
+        # must follow new narration. Only the audio-dependent steps run: ebooks and word do not
+        # depend on narration, so they start marked done (redo scope = audiobooks, assemble, uploads).
+        st["shelf_pending"] = {"since": now_ts(), "for_ship": shipped_at(), "done": ["ebooks", "word"],
+                               "scope": "audio-only"}
     save_state(st)
     log("ship verified")
     return EXIT_OK
