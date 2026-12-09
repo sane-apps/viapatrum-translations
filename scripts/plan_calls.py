@@ -269,9 +269,7 @@ BUDGETS["agy"] = (int(os.environ.get("PLAN_AGY_CALLS_PER_HOUR", "60")),
 # small slice. No paid credits: a model the plan does not include is refused, never bought.
 CURSOR = os.environ.get("CURSOR_BIN", str(Path.home() / ".local/bin/cursor-agent"))
 CURSOR_PREFIX = "cursor/"
-CURSOR_MODELS = {"composer-2.5",
-                 # Claude on the Cursor (xAI Ultra) plan: the second door for the Claude plan since 9 Dec 2026.
-                 "claude-opus-5-5-high", "claude-opus-5-5-medium"}
+CURSOR_MODELS = {"composer-2.5"}
 CURSOR_CONCURRENT = int(os.environ.get("PLAN_CURSOR_MAX_CONCURRENT", "2"))
 BUDGETS["cursor"] = (int(os.environ.get("PLAN_CURSOR_CALLS_PER_HOUR", "20")),
                      int(os.environ.get("PLAN_CURSOR_CALLS_PER_DAY", "200")))
@@ -372,12 +370,10 @@ def _screen(model: str, system: str, user: str) -> str | None:
 
 
 # The same model on another plan. Own subscription first; see "Second doors" at the top.
-# 9 Dec 2026: Claude's door is Cursor (its plan includes Claude), never agy (agy is Gemini-only now).
-# Cursor has no Sonnet 5.5, so Sonnet spills up to Opus 5.5 medium there.
-DOORS = {"claude-opus-5-5": ("cursor/claude-opus-5-5-high",),
-         "claude-sonnet-5-5": ("cursor/claude-opus-5-5-medium",),
-         "cursor/claude-opus-5-5-high": ("claude-opus-5-5",),
-         "cursor/claude-opus-5-5-medium": ("claude-sonnet-5-5",)}
+# 9 Dec 2026: no second door for Claude. agy is Gemini-only now, and the Cursor plan does not include Claude
+# ("Claude Opus 5.5 is not included in your weekly usage. Buy credits or switch to a Grok model", sane-local run
+# 3:36 AM ET), so a held Claude plan waits. Bulk and draft work goes to free and Grok lanes through sane-route.
+DOORS = {}
 for _lvl in ("low", "medium", "high"):
     DOORS[f"agy/gemini-4-neon-{_lvl}"] = ("gemini-api/gemini-3.8-flash",)   # the key: overflow only
 SPILL = os.environ.get("PLAN_SPILL", "1") != "0"
