@@ -1,0 +1,87 @@
+{
+ "slug": "john-damascus-homilia-in-ficum-arefactam",
+ "pipeline": "work_pipeline",
+ "drafter": "agy/gemini-4-carbon-high",
+ "checkers": [
+  "claude-sonnet-5-5",
+  "nvidia/nemotron-3-ultra-550b-a55b"
+ ],
+ "boundary_moves": [
+  {
+   "from": "u01-rem-early",
+   "to": "u01-rem-mid",
+   "moved_chars": 45,
+   "moved_start": "Πρὸς ταύτην τὴν συκῆν, τουτέστι τὴν φύσιν τῆς"
+  },
+  {
+   "from": "u01-rem-mid",
+   "to": "u01-rem-close",
+   "moved_chars": 44,
+   "moved_start": "Ἐκδέδοται γὰρ ὁ ἀμπελὼν, ὁ λαὸς Κυρίου, τοῖς"
+  }
+ ],
+ "brief_sha256": "4c40348361540caf99bec2d021f65e668700fefd695e2fd18602df32afe6c28a",
+ "followability": [
+  3,
+  3
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-12-08T21:50:57Z",
+ "readers": [
+  "claude-sonnet-5-5",
+  "nvidia/nemotron-3-ultra-550b-a55b"
+ ],
+ "referee": "grok-4.7-build-fast",
+ "sections": [
+  {
+   "section": "u01-open",
+   "source_sha256": "edc1bc6f3a10a0829295c789e97047775a606711bd378ad317ae3a473ebcb2de",
+   "english_sha256": "deace643c8152c467eb24d4cdb550f703da1c0e4291e0df80c8964dca30ff7ec",
+   "justification": "reviews/justifications/u01-open.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-early",
+   "source_sha256": "6a8241c83fd6d89754e16d82ab32eba37bc27a02f6626b48cd8fd24dbf5e4c04",
+   "english_sha256": "cee9ff10f3c0997daf2b60522660fd58833b1fc36c62ae01cc0783c9bee9d6d3",
+   "justification": "reviews/justifications/u01-rem-early.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-mid",
+   "source_sha256": "aa5747c1ca21b443ae22312aaaf45e5c0252ba130ab584126d16af751d6c6ae4",
+   "english_sha256": "c3600c25700fc69c5c23b0de4b8eaab3f4e1e01b11814eeb79382c7902ade29f",
+   "justification": "reviews/justifications/u01-rem-mid.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-close",
+   "source_sha256": "4ffca884270aeec9ed21e507e361892ddc8e5d85da207fb099af426d78c2933a",
+   "english_sha256": "71a7abdc44b6ed0499ee9a72ac4c0c64a18e895211d7f162a9d3cf2dd545ac9d",
+   "justification": "reviews/justifications/u01-rem-close.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  }
+ ],
+ "ref_gate": {
+  "references": 36,
+  "replaced": 0,
+  "removed": 0,
+  "kept_flagged": 0
+ }
+}

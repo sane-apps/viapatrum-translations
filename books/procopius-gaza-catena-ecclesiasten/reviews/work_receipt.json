@@ -1,0 +1,143 @@
+{
+ "slug": "procopius-gaza-catena-ecclesiasten",
+ "pipeline": "work_pipeline",
+ "drafter": "agy/gemini-4-carbon-high",
+ "checkers": [
+  "claude-sonnet-5-5",
+  "nvidia/nemotron-3-ultra-550b-a55b"
+ ],
+ "boundary_moves": [
+  {
+   "from": "u01-rem-early",
+   "to": "u01-rem-mid",
+   "moved_chars": 555,
+   "moved_start": "1.14 Εἶδον\nσύμπαντα τὰ ποιήματα τὰ πεποιημένα ὑπὸ τὸν ἥλιον,"
+  },
+  {
+   "from": "u01-rem-mid",
+   "to": "u01-rem-close",
+   "moved_chars": 8,
+   "moved_start": "{σξηολια"
+  },
+  {
+   "from": "u02-rem-early",
+   "to": "u02-rem-mid",
+   "moved_chars": 21,
+   "moved_start": "3.10-11 Εἶδον οὖν τὸν"
+  },
+  {
+   "from": "u02-rem-mid",
+   "to": "u02-rem-close",
+   "moved_chars": 30,
+   "moved_start": "Οὐκ ἀμφιβάλλων δὲ ταῦτα λέγει,"
+  }
+ ],
+ "brief_sha256": "af9ee3cf24ebeba3049f4912e1eb772fb6c590d6c948feb379ca876462af2901",
+ "followability": [
+  3,
+  3
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-12-08T22:18:00Z",
+ "readers": [
+  "claude-sonnet-5-5",
+  "nvidia/nemotron-3-ultra-550b-a55b"
+ ],
+ "referee": "grok-4.7-build-fast",
+ "sections": [
+  {
+   "section": "u01-open",
+   "source_sha256": "75bb2cfcc93876e3635ddb4a544afb82fd7cff1be5997cd317e4ec4cac29b2a5",
+   "english_sha256": "194e62baf968a9b5987b2f4ad8fafa065fd18837e3ea9ef8bd2db4c00e0be7ab",
+   "justification": "reviews/justifications/u01-open.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-early",
+   "source_sha256": "af0231ba930b9a192469e0fd6e66bde436821d60549b52c63ac4c44720690ad2",
+   "english_sha256": "c3266795dcb18126d55304e2911e986d9ca329f2abf7b829b876dbca064d880b",
+   "justification": "reviews/justifications/u01-rem-early.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-mid",
+   "source_sha256": "0b0b714c13d4927983643b6df62b690797a2a0632030aff7c394fc114a940f77",
+   "english_sha256": "b403f792013cbb5668bb702229637e8206fab739a9cae77ee4442569ad54425b",
+   "justification": "reviews/justifications/u01-rem-mid.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-close",
+   "source_sha256": "f1d496438aa35e13b50eae91623b7b5fcd59d6225fca5845e6a1857f19a1c313",
+   "english_sha256": "d55f9ccd7182f302410a34e8d7f9059f06132a34150399afc3ca0f1981891e86",
+   "justification": "reviews/justifications/u01-rem-close.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-open",
+   "source_sha256": "49721b7080331aa33380f9f1043a4c92f2b09144e2a13c287ea83400a052bea7",
+   "english_sha256": "6bc9d8599953d9ee26c255e1ca514e5919cc4cb3da3d16a1a78ed94ad0149965",
+   "justification": "reviews/justifications/u02-open.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-rem-early",
+   "source_sha256": "2f5d8f8e79950d8646c17f46a6534f4aa7ec5879986391096853e00d02b4c1c9",
+   "english_sha256": "f4c8141ce9e22a006c6e6eecd187970a8992baa5e716e11814bb146e91d61336",
+   "justification": "reviews/justifications/u02-rem-early.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-rem-mid",
+   "source_sha256": "2fcf35838f21c2bd33769744a7798b3d55aadffa20ca5789fed18d22b60269aa",
+   "english_sha256": "b1343af35adc2e420b36e170a7c6a078bf7c8f762cd8bcb48f81412198b045d6",
+   "justification": "reviews/justifications/u02-rem-mid.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u02-rem-close",
+   "source_sha256": "3c5935cc64623c5968ba9f269b0cab5c3a57aa3a5dfc92a6ff11955d4851feeb",
+   "english_sha256": "4d3b0e2fb3523f0174b7adad6ebe2ee5f01661626d4515b5f276782b198d8bbc",
+   "justification": "reviews/justifications/u02-rem-close.json",
+   "checkers": [
+    "agy/gemini-4-neon-medium",
+    "cursor/composer-2.5"
+   ],
+   "drafter": "muse"
+  }
+ ],
+ "ref_gate": {
+  "references": 56,
+  "replaced": 0,
+  "removed": 0,
+  "kept_flagged": 0
+ }
+}

@@ -203,9 +203,7 @@ PEER_LIST=("${PAIRS[@]}")
   "claude-sonnet-5-5,grok-4.7-build-fast"
   "agy/gemini-4-neon-medium,cursor/composer-2.5"
   "agy/gemini-4-neon-medium,grok-4.7-build-fast"
-  "agy/claude-opus-5-5-medium,cursor/composer-2.5"
   "claude-sonnet-5-5,agy/gemini-4-neon-medium"
-  "agy/claude-opus-5-5-medium,agy/gemini-4-neon-medium"
 )
 WP_PEER_PAIRS="$(IFS=';'; echo "${PEER_LIST[*]}")"; export WP_PEER_PAIRS
 NLANE=0

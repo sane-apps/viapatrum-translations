@@ -134,13 +134,12 @@ GROK_CONCURRENT = int(os.environ.get("PLAN_GROK_MAX_CONCURRENT", "2"))
 AGY = os.environ.get("AGY_BIN", "/opt/homebrew/bin/agy")
 AGY_PREFIX = "agy/"
 AGY_MODELS = {# Dropped from agy: claude-*-4-6 (19 Nov 2026); gemini-3.8-flash-*, gemini-4-argon-*,
-              # gpt-oss-120b-medium (model-watch 2 Dec 2026). Live Gemini 4 Carbon, Neon and Hydrogen + Claude 5.5:
+              # gpt-oss-120b-medium (model-watch 2 Dec 2026); claude-*-5-5 (9 Dec 2026: agy Claude drained the shared
+              # weekly pool; Claude goes to its own plan or the Cursor door). agy is Gemini-only:
               "gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-carbon-high",
               "gemini-4-neon-low", "gemini-4-neon-medium", "gemini-4-neon-high", "gemini-4-neon-xhigh",
               "gemini-4-hydrogen-low", "gemini-4-hydrogen-medium", "gemini-4-hydrogen-high",
-              "gemini-4-hydrogen-xhigh",
-              "claude-sonnet-5-5-low", "claude-sonnet-5-5-medium", "claude-sonnet-5-5-high",
-              "claude-opus-5-5-low", "claude-opus-5-5-medium", "claude-opus-5-5-high"}
+              "gemini-4-hydrogen-xhigh"}
 AGY_CONCURRENT = int(os.environ.get("PLAN_AGY_MAX_CONCURRENT", "3"))
 AGY_PROMPT_MAX = int(os.environ.get("PLAN_AGY_PROMPT_MAX", "180000"))   # bytes; agy silently cuts at about 192,000 (19 Nov 2026)
 
@@ -270,7 +269,9 @@ BUDGETS["agy"] = (int(os.environ.get("PLAN_AGY_CALLS_PER_HOUR", "60")),
 # small slice. No paid credits: a model the plan does not include is refused, never bought.
 CURSOR = os.environ.get("CURSOR_BIN", str(Path.home() / ".local/bin/cursor-agent"))
 CURSOR_PREFIX = "cursor/"
-CURSOR_MODELS = {"composer-2.5"}
+CURSOR_MODELS = {"composer-2.5",
+                 # Claude on the Cursor (xAI Ultra) plan: the second door for the Claude plan since 9 Dec 2026.
+                 "claude-opus-5-5-high", "claude-opus-5-5-medium"}
 CURSOR_CONCURRENT = int(os.environ.get("PLAN_CURSOR_MAX_CONCURRENT", "2"))
 BUDGETS["cursor"] = (int(os.environ.get("PLAN_CURSOR_CALLS_PER_HOUR", "20")),
                      int(os.environ.get("PLAN_CURSOR_CALLS_PER_DAY", "200")))
@@ -371,11 +372,13 @@ def _screen(model: str, system: str, user: str) -> str | None:
 
 
 # The same model on another plan. Own subscription first; see "Second doors" at the top.
-DOORS = {"claude-opus-5-5": ("agy/claude-opus-5-5-medium",),
-         "claude-sonnet-5-5": ("agy/claude-sonnet-5-5-medium",)}
+# 9 Dec 2026: Claude's door is Cursor (its plan includes Claude), never agy (agy is Gemini-only now).
+# Cursor has no Sonnet 5.5, so Sonnet spills up to Opus 5.5 medium there.
+DOORS = {"claude-opus-5-5": ("cursor/claude-opus-5-5-high",),
+         "claude-sonnet-5-5": ("cursor/claude-opus-5-5-medium",),
+         "cursor/claude-opus-5-5-high": ("claude-opus-5-5",),
+         "cursor/claude-opus-5-5-medium": ("claude-sonnet-5-5",)}
 for _lvl in ("low", "medium", "high"):
-    DOORS[f"agy/claude-opus-5-5-{_lvl}"] = ("claude-opus-5-5",)
-    DOORS[f"agy/claude-sonnet-5-5-{_lvl}"] = ("claude-sonnet-5-5",)
     DOORS[f"agy/gemini-4-neon-{_lvl}"] = ("gemini-api/gemini-3.8-flash",)   # the key: overflow only
 SPILL = os.environ.get("PLAN_SPILL", "1") != "0"
 SPILL_AFTER_S = float(os.environ.get("PLAN_SPILL_AFTER_S", "300"))
@@ -521,9 +524,7 @@ CALIBRATED_CHECKER_PAIRS = (
     ("claude-sonnet-5-5", "grok-4.7-build-fast"),
     ("agy/gemini-4-neon-medium", "cursor/composer-2.5"),
     ("agy/gemini-4-neon-medium", "grok-4.7-build-fast"),
-    ("agy/claude-opus-5-5-medium", "cursor/composer-2.5"),
     ("claude-sonnet-5-5", "agy/gemini-4-neon-medium"),
-    ("agy/claude-opus-5-5-medium", "agy/gemini-4-neon-medium"),
 )
 
 CALIBRATED_READER_PAIRS = (
