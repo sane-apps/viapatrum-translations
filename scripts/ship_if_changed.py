@@ -279,7 +279,7 @@ def shelf_steps(py: str, app: Path) -> list[tuple[str, list[str] | str, int]]:
     """(name, command, time limit). A str command needs the Cloudflare token."""
     return [
         ("ebooks", [py, "scripts/build_ebooks.py", "--app-dir", str(app), "--jobs", "2"], 7200),
-        ("audiobooks", [py, "scripts/build_audiobooks.py", "--app-dir", str(app), "--jobs", "1"], 7200),
+        ("audiobooks", [py, "scripts/build_audiobooks.py", "--app-dir", str(app), "--jobs", "8"], 7200),
         ("word", [py, "scripts/library_sync.py", "word", "--app-dir", str(app), "--jobs", "2"], 3600),
         ("assemble", [py, "scripts/library_sync.py", "assemble", "--app-dir", str(app)], 1800),
         ("upload-direct", f'"{py}" scripts/library_sync.py upload --direct --jobs 4', 3600),
