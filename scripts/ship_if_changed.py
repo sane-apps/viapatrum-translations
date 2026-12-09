@@ -123,7 +123,7 @@ def save_state(st: dict) -> None:
 
 
 def free_gb() -> int:
-    return shutil.disk_usage("/System/Volumes/Data").free // 2**30
+    return shutil.disk_usage("/System/Volumes/Data" if os.path.isdir("/System/Volumes/Data") else "/").free // 2**30
 
 
 def now_ts() -> str:
