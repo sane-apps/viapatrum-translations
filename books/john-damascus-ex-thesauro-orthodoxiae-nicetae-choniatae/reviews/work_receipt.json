@@ -1,0 +1,78 @@
+{
+ "slug": "john-damascus-ex-thesauro-orthodoxiae-nicetae-choniatae",
+ "pipeline": "work_pipeline",
+ "drafter": "agy/gemini-4-carbon-high",
+ "checkers": [
+  "claude-sonnet-5-5",
+  "nvidia/nemotron-3-ultra-550b-a55b"
+ ],
+ "boundary_moves": [
+  {
+   "from": "u01-rem-early",
+   "to": "u01-rem-mid",
+   "moved_chars": 87,
+   "moved_start": "Εἰ δὲ καθὸ\nΘεὸς, Θεὸς δὲ καὶ ὁ Υἱὸς καὶ τὸ Πνεῦμα τὸ ἅγιον· "
+  }
+ ],
+ "brief_sha256": "4c9ae5a4af8302d5e5e23c55f0aa0fdc90571f6301e18ecf51bf759d956e1a09",
+ "followability": [
+  3,
+  3
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-12-09T05:39:02Z",
+ "readers": [
+  "claude-sonnet-5-5",
+  "nvidia/nemotron-3-ultra-550b-a55b"
+ ],
+ "referee": "grok-4.7-build-fast",
+ "sections": [
+  {
+   "section": "u01-open",
+   "source_sha256": "644a2b0a758eb19bfa9de39a576f68bb9e3953729c9fe1df12d5196bf44fc555",
+   "english_sha256": "f5c11911a4b0d7f137d5e5aedcc393d08b06a6826f873742c7465760ea0184cc",
+   "justification": "reviews/justifications/u01-open.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "u01-rem-early",
+   "source_sha256": "d82aa2ddfbe7c2c43968061fe4b3a4b87d1962ca763c15c2bede7ec01c1fef53",
+   "english_sha256": "c4f8fa4c8dcf3bd48dff9e1a9e0f92161effa710edd633c50fa31413109f7a58",
+   "justification": "reviews/justifications/u01-rem-early.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "u01-rem-mid",
+   "source_sha256": "179eb3d02fb8bd8e1f116b825fc4fe385ab34251948c81f06fc5636653cdf2f8",
+   "english_sha256": "1aa88abfd939e3a9a69783f72a53d2b5fab41e1fde2eead6ede7fd0f03c8455e",
+   "justification": "reviews/justifications/u01-rem-mid.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813"
+  },
+  {
+   "section": "u01-rem-close",
+   "source_sha256": "16c7a77a45e7eaeb842b15cd1b4229c30b636644830e6919cebc7d632e802630",
+   "english_sha256": "e58f68cc0ab2ebbcc5437fe30d9dd4cf94f25b214cf8641219295789917aebf3",
+   "justification": "reviews/justifications/u01-rem-close.json",
+   "checkers": [
+    "claude-sonnet-5-5",
+    "nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "drafter": "muse"
+  }
+ ],
+ "ref_gate": {
+  "references": 0
+ }
+}
