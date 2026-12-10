@@ -612,6 +612,23 @@ def checks(entry: dict) -> dict:
     }
 
 
+def merge_meta(path: Path, defaults: dict) -> dict:
+    """Return the meta to write: what is on disk wins, defaults only fill gaps.
+
+    Fields edited or added after this script was written (blurb, first_english,
+    first_english_note, text_history, any unknown keys) must survive a re-run.
+    """
+    if not path.exists():
+        return dict(defaults)
+    current = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(current, dict):
+        raise SystemExit(f"{path} is not a JSON object; refusing to overwrite")
+    merged = dict(current)
+    for key, value in defaults.items():
+        merged.setdefault(key, value)
+    return merged
+
+
 def main() -> None:
     src = json.loads((TRANS / "adoration1_source.json").read_text(encoding="utf-8"))
     src_by = {r["section"]: r for r in src}
@@ -652,8 +669,10 @@ def main() -> None:
         ],
         "blurb": "Cyril and Palladius on why Christ fulfills the Law rather than tearing it up — Book 1 of a 17-book dialogue. Post-Nicene. Not the complete De adoratione.",
     }
-    (TRANS / "adoration1_meta.json").write_text(
-        json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    meta_path = TRANS / "adoration1_meta.json"
+    meta_path.write_text(
+        json.dumps(merge_meta(meta_path, meta), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
     )
 
     all_refs = []
