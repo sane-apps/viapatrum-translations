@@ -34,6 +34,52 @@ class JevRoutingTests(unittest.TestCase):
         gate = patch.object(jr, "_spend_gate")
         gate.start()
         self.addCleanup(gate.stop)
+        import tempfile
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        ledger = patch.object(jr, "SUBQ_STAMP_LEDGER", Path(self._tmp.name) / "stamps.jsonl")
+        ledger.start()
+        self.addCleanup(ledger.stop)
+        jr._stamped.clear()
+        self.addCleanup(jr._stamped.clear)
+
+    def test_retired_snap_id_is_refused_before_any_call_and_never_falls_back(self):
+        calls = []
+
+        def fake_open(req, timeout=None):
+            calls.append(req.full_url)
+            return FakeResp(ANSWERS)
+
+        env = {"SUBQ_API_KEY": "sq", "TYPESAFE_API_KEY": "ts"}
+        for retired in ("subq-snap-1.2", "subq-snap-1.1", "subq-snap-preview"):
+            with patch.object(jr.urllib.request, "urlopen", fake_open), \
+                 patch.dict("os.environ", env, clear=False):
+                with self.assertRaises(jr.SubQModelRefused):
+                    jr.jev({"s": 1}, {"v": {}}, model=retired)
+        self.assertEqual(calls, [])
+
+    def test_uncalibrated_snap_id_is_refused(self):
+        with self.assertRaises(jr.SubQModelRefused):
+            jr.subq_check_model("subq-snap-1.4")
+        self.assertEqual(jr.subq_check_model("subq-snap-1.3"), "subq-snap-1.3")
+
+    def test_stamp_writes_one_ledger_row_per_model_and_refuses_mismatch(self):
+        def fake_open(req, timeout=None):
+            return FakeResp(dict(ANSWERS, model="subq-snap-1.3"))
+
+        env = {"SUBQ_API_KEY": "sq"}
+        with patch.object(jr.urllib.request, "urlopen", fake_open), \
+             patch.dict("os.environ", env, clear=False):
+            jr.jev({"s": 1}, {"v": {}})
+            jr.jev({"s": 2}, {"v": {}})
+        rows = [json.loads(l) for l in jr.SUBQ_STAMP_LEDGER.read_text().splitlines()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["requested"], "subq-snap-1.3")
+        self.assertEqual(rows[0]["returned"], "subq-snap-1.3")
+        self.assertIn("snap1.3-recal-2026-12-11", rows[0]["calibration"])
+        self.assertFalse(rows[0]["served_visible"])
+        with self.assertRaises(jr.SubQModelRefused):
+            jr._subq_stamp("subq-snap-1.3", {"model": "subq-snap-1.4", "answers": {}})
 
     def test_subq_snap_is_default_and_serializes_dict_state(self):
         seen = {}

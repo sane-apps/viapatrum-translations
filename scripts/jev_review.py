@@ -51,6 +51,59 @@ def bar(name, model=None):
     if "snap" in m or "subq" in m:
         return BARS["snap"][name]
     return BARS["clef" if "clef" in m else "jev"][name]
+# SubQ version guard (2026-12-11). SubQ silently serves retired Snap ids with the current model AND echoes the requested
+# id back in body["model"] (probe 2026-12-11: 1.2, 1.1 and preview all return their own name with probabilities
+# identical to 1.3). A reroute is therefore not visible in the response, so retired ids are refused before the call,
+# and a Snap id with no calibration on record is refused too (a new release must be recalibrated first).
+SUBQ_RETIRED = {"subq-snap-1.2": "2026-12-07", "subq-snap-1.1": "2026-12-07", "subq-snap-preview": "2026-12-07"}
+SUBQ_CALIBRATION = {
+    "subq-snap-1.3": "snap1.3-recal-2026-12-11 (outputs/viapatrum/subq-snap13-recal-20261211/REPORT.md; "
+                     "SaneCite v3.3 gold 138/150, auditor tier)",
+}
+SUBQ_STAMP_LEDGER = Path(os.environ.get(
+    "SUBQ_STAMP_LEDGER",
+    str(Path.home() / "SaneApps/outputs/model-routing-20261210/ledger/subq-run-stamps.jsonl")))
+_stamped = set()
+
+
+class SubQModelRefused(RuntimeError):
+    """Requested a retired or uncalibrated SubQ Snap id, or the response named a different model."""
+
+
+def subq_check_model(model):
+    """Fail loud before any call on a retired or uncalibrated Snap id."""
+    m = (model or "").strip()
+    if m in SUBQ_RETIRED:
+        raise SubQModelRefused("%s was retired by SubQ on %s and is silently served by a newer model; request a "
+                               "current id (calibrated: %s)" % (m, SUBQ_RETIRED[m], ", ".join(sorted(SUBQ_CALIBRATION))))
+    if m.startswith("subq-snap") and m not in SUBQ_CALIBRATION:
+        raise SubQModelRefused("%s has no calibration on record; recalibrate before production use" % m)
+    return m
+
+
+def _subq_stamp(requested, body):
+    """Version stamp: requested id, returned id, date, calibration. Raises if SubQ names a different model."""
+    returned = body.get("model") if isinstance(body, dict) else None
+    if returned and returned != requested:
+        raise SubQModelRefused("SubQ answered %s with model %s" % (requested, returned))
+    if requested in _stamped:
+        return
+    _stamped.add(requested)
+    import datetime
+    import socket
+    row = {
+        "ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "host": socket.gethostname(), "pid": os.getpid(), "script": Path(sys.argv[0]).name if sys.argv else "",
+        "requested": requested, "returned": returned, "calibration": SUBQ_CALIBRATION.get(requested),
+        "served_visible": False,  # SubQ echoes the requested id; the actual served version is not exposed
+    }
+    try:
+        SUBQ_STAMP_LEDGER.parent.mkdir(parents=True, exist_ok=True)
+        with open(SUBQ_STAMP_LEDGER, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
+    except OSError as e:
+        print("SUBQ-STAMP-LEDGER-WRITE-FAILED: %s" % e, file=sys.stderr)
+
 DEFAULT_ACCOUNT = "2c267ab06352ba2522114c3081a8c5fa"
 TIMEOUT = 25
 
@@ -123,6 +176,7 @@ def _subq_jev(state, questions, model="subq-snap-1.3"):
     )
     if not isinstance(body, dict) or "answers" not in body:
         raise RuntimeError("SubQ Snap bad shape: %s" % str(body)[:160])
+    _subq_stamp(model, body)
     u = body.get("usage")
     if isinstance(u, dict) and "input_tokens" not in u:
         u["input_tokens"] = u.get("prompt_tokens") or u.get("total_input_tokens") or 0
@@ -147,8 +201,11 @@ def jev(state, questions, model=None):
     global _fallback_noted
     chosen = model or CF_MODEL
     if chosen.startswith("subq"):
+        subq_check_model(chosen)  # outside the try: a retired id must never fall back silently
         try:
             return _subq_jev(state, questions, chosen)
+        except SubQModelRefused:
+            raise
         except Exception as e:  # noqa: BLE001
             subq_err = e
         if os.environ.get("TYPESAFE_API_KEY"):
