@@ -174,7 +174,7 @@
   "Think of night still holding on, with its darkness blackening the whole world. The circle of the moon flashes out, and the choir of stars keeps its own glory. Then the sun rises and spreads the glory of its gleam. The light of the moon is beaten by the greater light, and it looks as if it had never shone at all. Take the words before us in the same way. \"What was glorified,\" Paul says, means the ministry of the Law (2 Corinthians 3:10). It had received its glory from God, yet beside the surpassing glory it looks as if it had never been glorified at all. That surpassing glory was given to those who serve the divine gospel proclamation, for the lesser always yields to the greater.",
   "\"For if what was passing away came with glory, much more will what lasts remain in glory\" (2 Corinthians 3:11). What is passing away? The shadow and the Law, that is, the pattern. What lasts? The ordinances of God. So the shadow was in glory, but the things of Christ are in clearer glory, for they last and will master everything under heaven. \"So since we have such a hope, we speak with great boldness\" (2 Corinthians 3:12). What hope? That God has made us fit, and grace has fully equipped us to be \"ministers of the new covenant, not of the letter\" (2 Corinthians 3:6). Such men should speak with great boldness. They are not ashamed at the weakness of the patterns, nor daunted by the ignorance of their hearers, for the Holy Spirit dwells in the souls of believers and makes them grasp even the deep teachings with ease.",
   "\"And not as Moses put a veil over his own face\" (2 Corinthians 3:13). Here again the disciples of Christ shine with clearer glory, for their proclamation has become clear and unmistakable, with nothing hard to grasp, unlike the message through Moses. The sons of Israel proved unworthy, for after so many wonders they made a calf. So Moses put a mask over himself, and when he spoke the divine Law to them he used veils. He taught in riddles, because they could not have borne to look on the true face of the Law, that is, Christ. They barely approach a second face, as it were, the shadow which has no glory of its own. That shadow and pattern are passing away, for they ceased when the new covenant was brought in, and Christ is the end of the passing Law (Romans 10:4). So the hidden glory of Moses was Christ, the end of the passing Law. If anyone takes away the shadow, if he strips off the visible second face, the form in the letter, he will see Emmanuel taking shape in many ways through each event, enduring slaughter for the world and saving all under heaven, so that we glorify him and the holy angels worship him.",
-  "So the light of the glory of the Saviour is closed to the minds of the Jews, for every spiritual vision looks toward the mystery of Christ. But the wretched Jews do not accept faith in him, so the veil stays upon them, though it is abolished in Christ. \"But whenever one turns to the Lord, the veil is taken away\" (2 Corinthians 3:16). The Lord himself is the light, and he \"reveals the deep and hidden things\" (Daniel 2:22). He shows the true glorified face of the Law to the wise, to those sanctified in spirit and made radiant by faith in Christ.",
+  "So the light of the glory of the Savior is closed to the minds of the Jews, for every spiritual vision looks toward the mystery of Christ. But the wretched Jews do not accept faith in him, so the veil stays upon them, though it is abolished in Christ. \"But whenever one turns to the Lord, the veil is taken away\" (2 Corinthians 3:16). The Lord himself is the light, and he \"reveals the deep and hidden things\" (Daniel 2:22). He shows the true glorified face of the Law to the wise, to those sanctified in spirit and made radiant by faith in Christ.",
   "The Law trains us toward Christ, for one appointed to train toward another does not settle his pupils on himself. He leads them onward to something better and greater than himself. So the wondrous Paul says he counted the things of the Law as refuse \"because of the surpassing worth of knowing Christ\" (Philippians 3:8). \"Now the Lord is the Spirit, and where the Spirit of the Lord is, there is freedom\" (2 Corinthians 3:17). We must become spiritual, for there is no other way to behold Christ, who is \"the end of what is passing\" (2 Corinthians 3:13), that is, of the Law."
  ],
  "notes": [],
@@ -182,21 +182,7 @@
  "pipeline": "work_pipeline",
  "brief_sha256": "463175382ee4412e9b3e34beffcf02ecb1fe20d5cb40a3ee6a2fa73e16ac0976",
  "source_sha256": "1aad624e7dbf52bc7e8df4a7cfb14f441f081af671eed8e0dfc4648cdec47ff8",
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 1,
-   "rejected": 0,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 0,
-   "rejected": 0,
-   "error": null
-  }
- ],
- "reviewer": "work_pipeline:gemini+composer",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "repairs": [
   {
@@ -224,7 +210,7 @@
    ]
   }
  ],
- "checks": {
+ "previous_checks": {
   "checkers": [
    "agy/gemini-4-neon-medium",
    "cursor/composer-2.5"
@@ -244,5 +230,88 @@
    }
   ],
   "last_rejected": []
- }
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "book_edit": "English corrected in the book after the pipeline applied it",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 4,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "The circle of the moon flashes out",
+    "source_quote": "ἀπαστράπτει μὲν ὥσπερ τῆς σελήνης ὁ κύκλος",
+    "why": "Source says the moon's circle 'flashes back/reflects' (like a mirror), not 'flashes out' as an active emission. 'ἀπαστράπτει' means reflect back; the moon has no light of its own.",
+    "fix": "The circle of the moon reflects light",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ἀπαστράπτει means flashes/gleams forth; 'flashes out' is within normal range. Reflection isn't stated in the source."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "grace has fully equipped us",
+    "source_quote": "ἀρτίως ἔχειν διὰ τῆς χάριτος",
+    "why": "'Ἄρτιως ἔχειν' means 'to be exactly right/sufficient/adequate', not 'fully equipped'. The phrase means 'to be adequately qualified through grace'. 'Fully equipped' overstates and shifts metaphor.",
+    "fix": "has made us exactly adequate through grace",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ἀρτίως ἔχειν means to be well-fitted/complete; 'fully equipped' is within range and fits ἱκανῶσθαι ... πρὸς τὸ εἶναι διακόνους."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "He taught in riddles, because they could not have borne to look on the true face of the Law, that is, Christ. They barely approach a second face, as it were, the shadow which has no glory of its own.",
+    "source_quote": "δι' αἰνιγμάτων διδάσκων ὡς τὸ ἀληθὲς τοῦ νόμου πρόσωπον, τουτέστι Χριστὸν, οὐκ ἂν ἰσχύσειαν ἰδεῖν, δευτέρῳ δὲ ὥσπερ προσβάλλουσι προσώπῳ μόλις, τῇ σκιᾷ δόξαν οὐδεμίαν ἐχούσῃ",
+    "why": "Greek: 'They could not have borne to see the true face of the Law, i.e. Christ; but to a second face, as it were, they approach with difficulty, the shadow having no glory'. English 'barely approach a second face' misreads 'δευτέρῳ...προσώπῳ' as object; it's dative 'to a second face'. The shadow is the second face, not a separate thing they approach.",
+    "fix": "He taught in riddles, for they could not bear to see the true face of the Law, that is, Christ; but to a second face, as it were, they approach with difficulty—the shadow, which has no glory of its own.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "The English 'approach a second face... the shadow' treats the shadow as the second face, and it keeps the dative sense. It's a minor syntax issue with no change in meaning."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "If anyone takes away the shadow, if he strips off the visible second face, the form in the letter, he will see Emmanuel taking shape in many ways through each event, enduring slaughter for the world and saving all under heaven",
+    "source_quote": "εἰ γάρ τις ἀφέλῃ τὴν σκιὰν καὶ οἷον τὸ ἐμφανὲς καὶ δεύτερον πρόσωπον τὸ ὡς ἐν γράμματι περιελεῖν αὐτὸ, ὄψεται τὸν Ἐμμανουὴλ πολυτρόπως ἐφ' ἑκάστῳ διαμορφούμενον, καὶ τὴν ὑπέρ γε τοῦ κόσμου σφαγὴν ὑπομένοντα καὶ σώζοντα τὴν ὑπ' οὐρανὸν",
+    "why": "'Περιελεῖν' is aorist active infinitive 'to strip off', not conditional 'if he strips off'. Structure: 'If anyone takes away the shadow and, so to speak, strips off the visible second face, the form as in letter, he will see Emmanuel...' English adds second 'if' and makes 'the form in the letter' appositive; Greek has 'τὸ ὡς ἐν γράμματι' modifying 'πρόσωπον'. 'Διαμορφούμενον' = 'being formed/shaped' (passive), not 'taking shape' (middle).",
+    "fix": "If anyone takes away the shadow and, so to speak, strips off the visible second face—the form as in letter—he will see Emmanuel being formed in many ways through each event, enduring slaughter for the world and saving all under heaven",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "The English follows the Greek: 'τὸ ὡς ἐν γράμματι' is rendered as the letter-form, and 'if he strips off' matches the construction. 'Taking shape' for διαμορφούμενον is acceptable."
+   }
+  ]
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 4,
+   "error": null
+  }
+ ]
 }
