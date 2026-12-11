@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Offline regressions for Jev routing (Cloudflare first, direct fallback)."""
-import io
+"""Offline regressions for typed-decision routing (SubQ Snap default, TypeSafe direct, gated CF override)."""
 import json
 import sys
 import unittest
@@ -36,34 +35,36 @@ class JevRoutingTests(unittest.TestCase):
         gate.start()
         self.addCleanup(gate.stop)
 
-    def test_cf_first_unwraps_result(self):
+    def test_subq_snap_is_default_and_serializes_dict_state(self):
         seen = {}
 
         def fake_open(req, timeout=None):
             seen["url"] = req.full_url
             seen["body"] = json.loads(req.data.decode())
-            return FakeResp({"result": dict(ANSWERS, model="jev-1.13.0"), "success": True})
+            return FakeResp(dict(ANSWERS, model="subq-snap-1.3", usage={"prompt_tokens": 120}))
 
-        env = {"CF_TOKEN": "cf", "CLOUDFLARE_ACCOUNT_ID": "acct",
-               "TYPESAFE_API_KEY": "ts"}
+        env = {"SUBQ_API_KEY": "sq", "CF_TOKEN": "cf", "CLOUDFLARE_ACCOUNT_ID": "acct"}
         with patch.object(jr.urllib.request, "urlopen", fake_open), \
              patch.dict("os.environ", env, clear=False):
             out = jr.jev({"s": 1}, {"v": {}})
-        self.assertIn("/ai/run", seen["url"])
-        self.assertEqual(seen["body"]["model"], "@cf/cloudflare/clef")  # default since owner SOP 2026-10-13
-        self.assertEqual(seen["body"]["input"]["state"], {"s": 1})
+        self.assertEqual(seen["url"], "https://api.subq.ai/v1/systemone")
+        self.assertEqual(seen["body"]["model"], "subq-snap-1.3")
+        self.assertIsInstance(seen["body"]["state"], str)
+        self.assertEqual(json.loads(seen["body"]["state"]), {"s": 1})
         self.assertEqual(out["answers"], ANSWERS["answers"])
+        self.assertEqual(out["usage"]["input_tokens"], 120)
+        self.assertEqual(jr.bar("hold", "subq-snap-1.3"), 0.85)
 
-    def test_cf_failure_falls_back_to_direct(self):
+    def test_subq_failure_falls_back_to_typesafe_never_cf_clef(self):
         calls = []
 
         def fake_open(req, timeout=None):
             calls.append(req.full_url)
-            if "cloudflare" in req.full_url:
-                raise RuntimeError("boom-2021")
+            if "subq.ai" in req.full_url:
+                raise RuntimeError("subq-down")
             return FakeResp(ANSWERS)
 
-        env = {"CF_TOKEN": "cf", "CLOUDFLARE_ACCOUNT_ID": "acct",
+        env = {"SUBQ_API_KEY": "sq", "CF_TOKEN": "cf", "CLOUDFLARE_ACCOUNT_ID": "acct",
                "TYPESAFE_API_KEY": "ts"}
         with patch.object(jr.urllib.request, "urlopen", fake_open), \
              patch.dict("os.environ", env, clear=False):
@@ -73,8 +74,26 @@ class JevRoutingTests(unittest.TestCase):
             finally:
                 jr._fallback_noted = False
         self.assertEqual(len(calls), 2)
+        self.assertIn("api.subq.ai", calls[0])
         self.assertIn("api.typesafe.ai", calls[1])
+        self.assertFalse(any("cloudflare" in u for u in calls))
         self.assertEqual(out, ANSWERS)
+
+    def test_explicit_cf_override_unwraps_result(self):
+        seen = {}
+
+        def fake_open(req, timeout=None):
+            seen["url"] = req.full_url
+            seen["body"] = json.loads(req.data.decode())
+            return FakeResp({"result": dict(ANSWERS, model="jev-1.13.0"), "success": True})
+
+        env = {"CF_TOKEN": "cf", "CLOUDFLARE_ACCOUNT_ID": "acct"}
+        with patch.object(jr.urllib.request, "urlopen", fake_open), \
+             patch.dict("os.environ", env, clear=False):
+            out = jr.jev({"s": 1}, {"v": {}}, model="@cf/cloudflare/clef")
+        self.assertIn("/ai/run", seen["url"])
+        self.assertEqual(seen["body"]["model"], "@cf/cloudflare/clef")
+        self.assertEqual(out["answers"], ANSWERS["answers"])
 
     def test_cf_gateway_double_wrap_unwraps(self):
         gateway = {"state": "Completed",
@@ -85,15 +104,14 @@ class JevRoutingTests(unittest.TestCase):
             return FakeResp({"result": gateway, "success": True,
                              "errors": [], "messages": []})
 
-        env = {"CF_TOKEN": "cf", "CLOUDFLARE_ACCOUNT_ID": "acct",
-               "TYPESAFE_API_KEY": "ts"}
+        env = {"CF_TOKEN": "cf", "CLOUDFLARE_ACCOUNT_ID": "acct"}
         with patch.object(jr.urllib.request, "urlopen", fake_open), \
              patch.dict("os.environ", env, clear=False):
-            out = jr.jev({"s": 1}, {"v": {}})
+            out = jr.jev({"s": 1}, {"v": {}}, model="@cf/cloudflare/clef")
         self.assertEqual(out["answers"], ANSWERS["answers"])
 
     def test_no_creds_raises(self):
-        env = {"CF_TOKEN": "", "CLOUDFLARE_API_TOKEN": "",
+        env = {"SUBQ_API_KEY": "", "CF_TOKEN": "", "CLOUDFLARE_API_TOKEN": "",
                "TYPESAFE_API_KEY": ""}
         with patch.dict("os.environ", env, clear=False):
             with self.assertRaises(RuntimeError):

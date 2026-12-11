@@ -24,19 +24,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 API = "https://api.typesafe.ai/v1/systemone"
-# Default is Cloudflare's own Jev-compatible Clef (owner SOP 2026-10-13): it bills as Workers AI, which the startup
-# grant covers, while typesafe/jev bills the AI Gateway balance (card). Bench 2026-10-13 (jev_cite_eval seed 7, 360
-# items): Clef 0/240 false supports, 0 high-confidence wrong (Jev 2), but lower confidence, so fewer auto-accepts at the
-# existing thresholds (0.8: Clef 9/120, Jev 24/120). Set JEV_MODEL=typesafe/jev to use Jev.
-CF_MODEL = os.environ.get("JEV_MODEL", "@cf/cloudflare/clef")
+SUBQ_API = "https://api.subq.ai/v1/systemone"
+# Optimal default (owner order 2026-12-02; Dec 11 2026 Snap 1.3 recal: outputs/viapatrum/subq-snap13-recal-20261211/REPORT.md):
+# Cloudflare ended Startup grant coverage for Workers AI effective Dec 1, 2026 (our $2,500 Tier-3 cap ran out Oct 23),
+# so @cf/cloudflare/clef now bills $0.24/1M cash to the card. SubQ retired subq-snap-1.2 on Dec 7 (silently aliasing it
+# to subq-snap-1.3). SubQ Snap 1.3 ($0.04/1M, $0 output) still has 0 high-confidence opposite errors on jev_cite_eval
+# (175 items, seed 11 --near), though recall fell (POS_DIRECT 56%, NEG_NEAR 52%). Set JEV_MODEL=typesafe/jev
+# ($0.042/1M, 95% NEG_NEAR) for strict same-chapter near-verse sweeps. Never default to card-billed @cf/cloudflare/clef.
+CF_MODEL = os.environ.get("JEV_MODEL", "subq-snap-1.3")
 
-# Confidence bars per model (2026-10-13 bench, jev_cite_eval seed 11 --near: 360 true cites, 980 wrong incl. 260
-# same-chapter near verses; receipts outputs/clef-bench-20261013/). Clef's confidences run lower than Jev's, so the
-# Jev bars would make Clef accept almost nothing and hold almost no wrong verse (0.9 hold: 1/260 near misses).
-# Accept bars match Jev's pass rate with 0 false accepts (Clef's highest false "supports" was 0.20).
-# Hold 0.5 for Clef: catches 60% of near-verse and 98% of other-book errors, false hold on 6% of true cites
-# (Jev at 0.9: 69%, 76%, 2.5%).
+# Confidence bars per model:
+# - snap (2026-12-11 bench on subq-snap-1.3): jev_cite_eval 0 opposite errors at >=0.60/0.80/0.85/0.90 (bars stay safe);
+#   referee (160 findings) 80-90% bin became overconfident (77.5% noul / 73.2% choice vs 85.7% on 1.2) while 90-100% stays
+#   calibrated (93.5% noul / 92.5% choice), so referee auto-routing uses <=0.10/>=0.90 and >=90% recall pre-filter uses p>=0.20.
+# - jev / clef (2026-10-13 bench, outputs/clef-bench-20261013/).
 BARS = {
+    "snap": {"auto_accept": 0.80, "verify": 0.85, "backfill": 0.90, "text_match": 0.60, "agree": 0.50, "hold": 0.85},
     "jev": {"auto_accept": 0.8, "verify": 0.85, "backfill": 0.9, "text_match": 0.6, "agree": 0.5, "hold": 0.9},
     "clef": {"auto_accept": 0.6, "verify": 0.65, "backfill": 0.75, "text_match": 0.45, "agree": 0.4, "hold": 0.5},
 }
@@ -45,6 +48,8 @@ BARS = {
 def bar(name, model=None):
     """Confidence bar `name` for the model that answered (defaults to the configured CF_MODEL)."""
     m = (model or CF_MODEL or "").lower()
+    if "snap" in m or "subq" in m:
+        return BARS["snap"][name]
     return BARS["clef" if "clef" in m else "jev"][name]
 DEFAULT_ACCOUNT = "2c267ab06352ba2522114c3081a8c5fa"
 TIMEOUT = 25
@@ -106,6 +111,25 @@ def _cf_jev(state, questions, model=None):
     return body
 
 
+def _subq_jev(state, questions, model="subq-snap-1.3"):
+    key = os.environ.get("SUBQ_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("SUBQ_API_KEY not set")
+    state_str = state if isinstance(state, str) else json.dumps(state, ensure_ascii=False)
+    body = _post(
+        SUBQ_API,
+        {"model": model, "state": state_str, "questions": questions},
+        key,
+    )
+    if not isinstance(body, dict) or "answers" not in body:
+        raise RuntimeError("SubQ Snap bad shape: %s" % str(body)[:160])
+    u = body.get("usage")
+    if isinstance(u, dict) and "input_tokens" not in u:
+        u["input_tokens"] = u.get("prompt_tokens") or u.get("total_input_tokens") or 0
+    body.setdefault("model", model)
+    return body
+
+
 def _direct_jev(state, questions):
     key = os.environ.get("TYPESAFE_API_KEY", "")
     if not key:
@@ -118,10 +142,25 @@ def _direct_jev(state, questions):
 
 
 def jev(state, questions, model=None):
-    """model overrides JEV_MODEL per call (thread-safe A/B of typesafe/jev vs @cf/cloudflare/clef)."""
+    """Typed decision call; routes subq-snap-* to SubQ ($0.04/1M), typesafe/jev to TypeSafe direct when keyed,
+    and explicit @cf/* models through the Cloudflare spend gate. Never silently falls back to card-billed Clef."""
     global _fallback_noted
+    chosen = model or CF_MODEL
+    if chosen.startswith("subq"):
+        try:
+            return _subq_jev(state, questions, chosen)
+        except Exception as e:  # noqa: BLE001
+            subq_err = e
+        if os.environ.get("TYPESAFE_API_KEY"):
+            if not _fallback_noted:
+                print("JEV-DIRECT-FALLBACK: %s" % subq_err, file=sys.stderr)
+                _fallback_noted = True
+            return _direct_jev(state, questions)
+        raise RuntimeError("SubQ Snap failed (%s); TYPESAFE_API_KEY not set" % subq_err)
+    if chosen in ("typesafe/jev", "jev-latest") and os.environ.get("TYPESAFE_API_KEY"):
+        return _direct_jev(state, questions)
     try:
-        return _cf_jev(state, questions, model)
+        return _cf_jev(state, questions, chosen)
     except JevSpendRefused:
         raise
     except Exception as e:  # noqa: BLE001 - CF path may lack balance/scopes
