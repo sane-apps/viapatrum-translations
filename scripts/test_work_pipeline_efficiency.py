@@ -1848,10 +1848,10 @@ class FreeLaneTests(unittest.TestCase):
         import plan_calls
         from datetime import timedelta
         now = plan_calls._now()
-        with mock.patch.object(W, "DRAFTER", "agy/gemini-3.8-flash-high"), \
+        with mock.patch.object(W, "DRAFTER", "agy/gemini-4-carbon-high"), \
                 mock.patch.object(plan_calls, "paused_until", return_value=now + timedelta(days=4)):
             self.assertIn("paused until", W.drafter_paused())
-        with mock.patch.object(W, "DRAFTER", "agy/gemini-3.8-flash-high"), \
+        with mock.patch.object(W, "DRAFTER", "agy/gemini-4-carbon-high"), \
                 mock.patch.object(plan_calls, "paused_until", return_value=now + timedelta(minutes=20)):
             self.assertEqual(W.drafter_paused(), "")
         with mock.patch.object(W, "DRAFTER", "@cf/deepseek-ai/deepseek-v4-pro-0813"):
