@@ -2,10 +2,12 @@
 """Model calls billed to subscription plans, not Workers AI credit (owner 2026-10-19:
 "automate that ... make them self aware of usage limits in their various plans").
 
-Four plans, called through their own CLIs so no per-token bill is involved:
+Plans called through their own CLIs so no per-token bill is involved:
   muse     Muse, through the Muse queue runner (scripts/muse_client.py). Model id "muse".
   claude   Claude Code headless (`claude -p`), no tools, no session. Model ids
            claude-sonnet-5-5, claude-haiku-5-5, claude-opus-5-5.
+  codex    Codex CLI default model, ChatGPT plan login only. For plans-free recertification
+           set PLANS_FREE_CHECKERS=claude-sonnet-5-5,codex (no paid fallback).
   grok     Grok Build headless (`grok --prompt-file`), no tools, the X subscription login:
            XAI_API_KEY is removed from its environment (per-use billing). Model ids
            grok-4.7 (low effort; replaces the refused build-fast since 12 Dec), grok-4.7-low-fast.
@@ -85,6 +87,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from contextlib import contextmanager
@@ -289,7 +292,10 @@ BUDGETS["cursor"] = (int(os.environ.get("PLAN_CURSOR_CALLS_PER_HOUR", "20")),
 # reads, writes, shell, MCP and fetches ("Permission denied" / "User Rejected" in the same test).
 CURSOR_DIR = Path(os.environ.get("PLAN_CURSOR_DIR") or Path((os.confstr(65537) if sys.platform == "darwin" else "") or "/var/tmp") / "plan-cursor-lane")  # 65537: DARWIN_USER_TEMP_DIR
 CURSOR_DENY_ALL = ["Read(**)", "Write(**)", "Shell(*)", "Mcp(*:*)", "WebFetch(*)"]
-PLANS = ("muse", "claude", "grok", "agy", "cursor")
+CODEX = os.environ.get("CODEX_BIN", str(Path.home() / ".npm-global/bin/codex"))
+BUDGETS["codex"] = (int(os.environ.get("PLAN_CODEX_CALLS_PER_HOUR", "15")),
+                    int(os.environ.get("PLAN_CODEX_CALLS_PER_DAY", "100")))
+PLANS = ("muse", "claude", "grok", "agy", "cursor", "codex")
 CLAUDE_CONCURRENT = int(os.environ.get("PLAN_CLAUDE_MAX_CONCURRENT", "3"))
 # Muse jobs in flight across every lane; the runner itself works MUSE_WORKERS (2) at once,
 # so this keeps its queue short and each call's wait bounded.
@@ -944,6 +950,8 @@ def plan_of(model: str) -> str | None:
         if effort not in EFFORTS:
             return None
         m = name
+    if m == "codex":
+        return "codex"
     if m == MUSE_MODEL:
         return "muse"
     if m.startswith(MUSE_PREFIX):
@@ -1174,6 +1182,39 @@ def _split(messages: list) -> tuple[str, str]:
     system = "\n\n".join(m["content"] for m in messages if m.get("role") == "system")
     user = "\n\n".join(m["content"] for m in messages if m.get("role") != "system")
     return system, user
+
+
+def _run_codex(system: str, user: str) -> tuple[str, bool]:
+    """One blind check. Keep the text off argv and CLI diagnostics out of the verdict."""
+    env = os.environ.copy()
+    for key in ("OPENAI_API_KEY", "CODEX_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_BASE_URL",
+                "OPENAI_API_BASE", "CODEX_THREAD_ID"):
+        env.pop(key, None)
+    cli = [CODEX, "-c", 'forced_login_method="chatgpt"', "-c", 'model_provider="openai"']
+    prompt = f"Use only the text below. Do not use tools.\n\n{system}\n\n---\n\n{user}"
+    try:
+        with tempfile.TemporaryDirectory(prefix="plan-codex-") as cwd:
+            login = subprocess.run([*cli, "login", "status"], cwd=cwd, env=env, timeout=20,
+                                   stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            if login.returncode or "Logged in using ChatGPT" not in login.stdout + login.stderr:
+                return "Codex requires a ChatGPT plan login; refusing", True
+            answer = Path(cwd) / "answer"
+            cmd = [*cli, "exec", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only",
+                   "--disable", "shell_tool", "--disable", "unified_exec", "--disable", "apps",
+                   "-c", 'web_search="disabled"', "--output-last-message", str(answer), "-"]
+            result = subprocess.run(cmd, cwd=cwd, env=env, input=prompt, timeout=CALL_TIMEOUT_S,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+            if result.returncode:
+                if re.search(r"usage limit|rate limit|too many requests|quota exceeded", result.stderr, re.I):
+                    return "Codex usage limit", True
+                if AUTH_FAIL.search(result.stderr):
+                    return "Codex authentication failed", True
+                return f"Codex exited {result.returncode}", True
+            return answer.read_text(encoding="utf-8").strip() if answer.exists() else "", False
+    except subprocess.TimeoutExpired:
+        return "Codex timed out", True
+    except (OSError, UnicodeError) as exc:
+        return f"Codex unavailable ({type(exc).__name__}); refusing", True
 
 
 def _run_claude(model: str, system: str, user: str) -> tuple[str, bool]:
@@ -1861,6 +1902,10 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
             with _slot("claude", CLAUDE_CONCURRENT):
                 text, is_err = _run_claude(model, system, user)
             reset = claude_reset(text, _now()) if is_err else None
+        elif plan == "codex":
+            with _slot("codex", 1):
+                text, is_err = _run_codex(system, user)
+            reset = _now() + timedelta(seconds=DEFAULT_PAUSE_S) if is_err and text == "Codex usage limit" else None
         elif plan == "grok":
             with _slot("grok", GROK_CONCURRENT):
                 text, is_err = _run_grok(model, system, user)

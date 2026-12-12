@@ -70,6 +70,9 @@ STAGE = ROOT / "outputs" / "work-pipeline"
 RECEIPTS = Path.home() / "SaneApps/infra/SaneProcess/outputs/llm-api-research"
 
 def _drafter_family(model: str) -> str:
+    # Codex and GPT models reached through another provider cannot check each other.
+    if "codex" in model.lower() or re.search(r"(?:^|/)gpt-\d", model.lower()):
+        return "codex"
     for name in ("gpt-oss", "deepseek", "kimi", "glm", "llama", "mistral", "gemma", "nemotron", "qwen", "muse", "claude", "grok",
                  "gemini", "composer"):
         if name in model.lower():
@@ -104,7 +107,8 @@ CHECKERS = os.environ.get("WP_CHECKERS", "@cf/qwen/qwen3.8-27b,@cf/google/gemma-
 JUDGES = os.environ.get("WP_JUDGES", "@cf/qwen/qwen3.8-27b,@cf/google/gemma-4-26b-a4b-it").split(",")
 # Used only when a checker errors out. WP_FALLBACK="" turns it off (plans lane: a paid
 # stand-in would spend Workers AI credit, and its verdict never certifies anyway).
-FALLBACK = os.environ.get("WP_FALLBACK", "@cf/openai/gpt-oss-120b")
+# Direct Codex checks get the same no-spend default as the plans-free launcher.
+FALLBACK = os.environ.get("WP_FALLBACK", "" if "codex" in CHECKERS else "@cf/openai/gpt-oss-120b")
 # Readers never see the source, so their notes must not edit the translation
 # until each edit is judged against the text it replaces (quality audit
 # 2026-10-05: reader-fix and polish edits made 14 of 94 confirmed errors, e.g.
