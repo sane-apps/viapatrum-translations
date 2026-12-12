@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Grok lane, 12 Dec 2026: build-fast is refused on the cursor.com login, and --disallowed-tools with the old
-tool names removed nothing (a canary file in the lane folder was read). The lane now runs grok-4.7-low-fast
-with a one-tool allowlist. Offline: the Grok binary is faked. Run: python3 scripts/test_grok_lane_tools.py"""
+tool names removed nothing (a canary file in the lane folder was read). The lane now runs grok-4.7 (bench winner;
+low-fast was the first stand-in) with a one-tool allowlist. Offline: the Grok binary is faked. Run: python3 scripts/test_grok_lane_tools.py"""
 from __future__ import annotations
 
 import json
@@ -47,7 +47,7 @@ class GrokLaneTools(unittest.TestCase):
         for t in ("Shell", "Execute", "Read", "Write", "StrReplace", "Glob", "Grep"):
             self.assertNotIn(t, allow.split(","))
         self.assertNotIn("--disallowed-tools", cmd)
-        self.assertEqual(cmd[cmd.index("-m") + 1], "grok-4.7-low-fast")
+        self.assertEqual(cmd[cmd.index("-m") + 1], "grok-4.7")
 
     def test_low_fast_is_a_grok_plan_model(self):
         self.assertEqual(pc.plan_of("grok-4.7-low-fast"), "grok")
@@ -59,13 +59,14 @@ class GrokLaneTools(unittest.TestCase):
 
     def test_recert_lanes_default_referee_and_fallback_pairs(self):
         sh = (HERE / "run-recert-lanes.sh").read_text()
-        self.assertIn('WP_REFEREE="${PLANS_FREE_REFEREE:-grok-4.7-low-fast}"', sh)
+        self.assertIn('WP_REFEREE="${PLANS_FREE_REFEREE:-grok-4.7}"', sh)
         fallback = sh[sh.index("PAIRS=(\n        "): sh.index("    fi", sh.index("PAIRS=(\n        "))]
         self.assertNotIn("build-fast", fallback)
-        self.assertIn("claude-sonnet-5-5,grok-4.7-low-fast", fallback)
+        self.assertIn('"claude-sonnet-5-5,grok-4.7"', fallback)
         peers = sh[sh.index("PEER_LIST+=("): sh.index("WP_PEER_PAIRS=")]
         self.assertIn("claude-sonnet-5-5,grok-4.7-build-fast", peers)  # passes it gave stay trusted
         self.assertIn("claude-sonnet-5-5,grok-4.7-low-fast", peers)
+        self.assertIn('"claude-sonnet-5-5,grok-4.7"', peers)
 
 
 if __name__ == "__main__":

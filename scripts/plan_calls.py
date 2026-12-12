@@ -8,7 +8,7 @@ Four plans, called through their own CLIs so no per-token bill is involved:
            claude-sonnet-5-5, claude-haiku-5-5, claude-opus-5-5.
   grok     Grok Build headless (`grok --prompt-file`), no tools, the X subscription login:
            XAI_API_KEY is removed from its environment (per-use billing). Model ids
-           grok-4.7-low-fast (low effort; stands in for the refused build-fast since 12 Dec), grok-4.7.
+           grok-4.7 (low effort; replaces the refused build-fast since 12 Dec), grok-4.7-low-fast.
   agy      Antigravity CLI headless (`agy -p`), the owner's Google sign-in (added 2026-10-24;
            Gemini CLI's Google login ended 18 Jun 2026). Model ids "agy/<model>" from
            `agy models`: agy/gemini-3.8-flash-{high,medium,low}, agy/gpt-oss-120b-medium and the rest of AGY_MODELS
@@ -115,7 +115,9 @@ MUSE_NAMED_EFFORT = os.environ.get("PLAN_MUSE_NAMED_EFFORT", "high")   # Meta's 
 # calls since the 9 Dec provider switch). grok-4.7-low-fast is the stopgap for every live Grok role until
 # the grok-4.7 bench decides. build-fast stays a known id so old ledger rows and trusted passes still read.
 GROK_MODELS = {"grok-4.7-build-fast", "grok-4.7-low-fast", "grok-4.7"}
-GROK_LANE_MODEL = "grok-4.7-low-fast"
+# Bench 12 Dec (outputs/checker-bench-20261111/run-grok47-20261212.log): prod14 real errors caught grok-4.7 11/12
+# answered vs low-fast 7/12; legacy14 tied (2/2 known-bad, 1/2 clean flagged each). grok-4.7 is the lane model.
+GROK_LANE_MODEL = "grok-4.7"
 GROK = os.environ.get("GROK_BIN", str(Path.home() / ".grok/bin/grok"))
 GROK_EFFORT = os.environ.get("PLAN_GROK_EFFORT", "low")
 # Tools: an allowlist, not a deny list. Since agent-host 2.0.x the built-in tools are Shell, Execute,
@@ -522,7 +524,7 @@ def pick(models: list, now: datetime | None = None) -> list:
     return [r[:4] for r in rows]
 
 
-# 2026-12-12: grok-4.7-low-fast stands in for the refused build-fast in these pairs (not re-benched yet).
+# 2026-12-12: GROK_LANE_MODEL (grok-4.7, benched 12 Dec on legacy14 + prod14) stands in for the refused build-fast.
 CALIBRATED_CHECKER_PAIRS = (
     ("cursor/composer-2.5", GROK_LANE_MODEL),
     ("claude-sonnet-5-5", "cursor/composer-2.5"),
