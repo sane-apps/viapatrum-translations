@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ship_if_changed as S  # noqa: E402
 
 REAL_RUN = subprocess.run  # the base class patches subprocess.run per test
+REAL_INPUTS = S.inputs  # the base class fakes inputs(); SiteRevTests runs the real one
 
 
 class AutoShipTestBase(unittest.TestCase):
@@ -315,6 +316,42 @@ class SiteCodeGateTests(unittest.TestCase):
         self.assertEqual(S.site_code_gate(), "site repo is on staged-quote, not main")
         REAL_RUN(git + ["checkout", "-q", "main"], check=True)
         self.assertIsNone(S.site_code_gate())
+
+
+class SiteRevTests(AutoShipTestBase):
+    """A git rev-parse that times out or fails must not read as "changed ['site']" (12 Dec 2026)."""
+
+    def run_with_rev(self, rev_result):
+        def fake(cmd, *a, **k):
+            if "rev-parse" in cmd and "HEAD" in cmd and "--abbrev-ref" not in cmd:
+                if isinstance(rev_result, BaseException):
+                    raise rev_result
+                return rev_result
+            return subprocess.CompletedProcess(cmd, 0, "main\n" if "--abbrev-ref" in cmd else "", "")
+        self.write_state({"shipped": {"text": "same", "audio": "same", "library": "same", "site": "abc123"}})
+        with mock.patch.object(S, "inputs", REAL_INPUTS), mock.patch.object(S.subprocess, "run", fake), \
+                mock.patch.object(S, "fingerprint", lambda paths: "same"):
+            return S.main()
+
+    def test_rev_parse_timeout_exits_75_without_shipping(self):
+        rc = self.run_with_rev(subprocess.TimeoutExpired(["git"], 30))
+        self.assertEqual(rc, S.EXIT_BUSY)
+        self.assertEqual(self.cmds, [])
+        st = self.state()
+        self.assertEqual(st["last_run"]["exit"], S.EXIT_BUSY)
+        self.assertIn("timed out", st["last_run"]["why"])
+        self.assertNotIn("pending", st)
+        self.assertFalse((self.out / "run.lock").exists())
+
+    def test_rev_parse_error_exits_75(self):
+        rc = self.run_with_rev(subprocess.CompletedProcess(["git"], 128, "", "fatal: index.lock"))
+        self.assertEqual(rc, S.EXIT_BUSY)
+        self.assertEqual(self.cmds, [])
+
+    def test_readable_unchanged_rev_is_no_change(self):
+        rc = self.run_with_rev(subprocess.CompletedProcess(["git"], 0, "abc123\n", ""))
+        self.assertEqual(rc, S.EXIT_OK)
+        self.assertEqual(self.state()["last_run"]["why"], "no change")
 
 
 if __name__ == "__main__":

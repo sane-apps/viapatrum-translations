@@ -40,7 +40,8 @@ Exit codes, so launchd and fathers_watch see what happened:
      MIN_FREE_GB, or another build held outputs/build.lock too long
   3  shelf refresh failed (shelf_pending stays set; the next run resumes it)
   75 another auto ship is still running (its pid is alive, runs this script,
-     and is younger than RUN_HARD_LIMIT_S)
+     and is younger than RUN_HARD_LIMIT_S), or git could not read the site
+     repo's HEAD (timeout or error); nothing is counted as changed
   143 killed by SIGTERM (launchd timeout); pending and shelf_pending stay set
 
 state: outputs/ship-auto/state.json ("last_run" is every run's exit and why).
@@ -91,18 +92,28 @@ def fingerprint(paths) -> str:
     return h.hexdigest()
 
 
+class SiteRevUnreadable(Exception):
+    """The site repo's HEAD could not be read (git busy, locked or timed out)."""
+
+
 def inputs() -> dict:
     books = T / "books"
     text = (list(books.glob("*/translations/*.json")) + list(books.glob("*/book.yml"))
             + list(books.glob("*/reviews/work_receipt.json"))
             + list(books.glob("ante-nicene-topics/translations/topics/*.json"))
             + [books / "ante-nicene-topics/topics.yml"])
+    # An unreadable site revision is not a change: "" used to differ from the
+    # shipped revision and reported a false "changed ['site']" (12 Dec 2026).
     try:
         rev = subprocess.run(["git", "-C", str(SITE), "rev-parse", "HEAD"],
                              capture_output=True, text=True, timeout=30)
-        site = rev.stdout.strip() if rev.returncode == 0 else ""
-    except (OSError, subprocess.SubprocessError):
-        site = ""
+    except subprocess.TimeoutExpired:
+        raise SiteRevUnreadable("git rev-parse timed out after 30s") from None
+    except (OSError, subprocess.SubprocessError) as e:
+        raise SiteRevUnreadable(f"git rev-parse failed ({type(e).__name__})") from None
+    site = rev.stdout.strip()
+    if rev.returncode != 0 or not site:
+        raise SiteRevUnreadable(f"git rev-parse failed (rc {rev.returncode}): {rev.stderr.strip()[:120]}")
     return {"text": fingerprint(text),
             "audio": fingerprint(SITE.glob("outputs/audio/*/manifest.json")),
             "library": fingerprint([SITE / "outputs/downloads/library.json"]),
@@ -399,6 +410,9 @@ def main() -> int:
     signal.signal(signal.SIGTERM, on_term)
     try:
         return _main()
+    except SiteRevUnreadable as e:
+        log(f"site revision unreadable ({e}); treating as busy, exit {EXIT_BUSY}")
+        return finish(load_state(), EXIT_BUSY, f"site revision unreadable: {e}")
     except SystemExit as e:
         if e.code == EXIT_TERM:
             st = load_state()  # every long step saved state before it started
