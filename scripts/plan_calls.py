@@ -8,7 +8,7 @@ Four plans, called through their own CLIs so no per-token bill is involved:
            claude-sonnet-5-5, claude-haiku-5-5, claude-opus-5-5.
   grok     Grok Build headless (`grok --prompt-file`), no tools, the X subscription login:
            XAI_API_KEY is removed from its environment (per-use billing). Model ids
-           grok-4.7-build-fast (low effort), grok-4.7.
+           grok-4.7-low-fast (low effort; stands in for the refused build-fast since 12 Dec), grok-4.7.
   agy      Antigravity CLI headless (`agy -p`), the owner's Google sign-in (added 2026-10-24;
            Gemini CLI's Google login ended 18 Jun 2026). Model ids "agy/<model>" from
            `agy models`: agy/gemini-3.8-flash-{high,medium,low}, agy/gpt-oss-120b-medium and the rest of AGY_MODELS
@@ -111,10 +111,18 @@ MUSE_NAMED_EFFORT = os.environ.get("PLAN_MUSE_NAMED_EFFORT", "high")   # Meta's 
 # Grok on the owner's X subscription login, never XAI_API_KEY (per-use billing; owner
 # 2026-10-19). build-fast at low effort: 62 s a section and the best recall in the checker
 # bench (outputs/checker-bench-20261019: 4 real catches no other checker made).
-GROK_MODELS = {"grok-4.7-build-fast", "grok-4.7"}
+# 2026-12-12: grok-4.7-build-fast is refused on the cursor.com login ("Cannot use this model"; 243 failed
+# calls since the 9 Dec provider switch). grok-4.7-low-fast is the stopgap for every live Grok role until
+# the grok-4.7 bench decides. build-fast stays a known id so old ledger rows and trusted passes still read.
+GROK_MODELS = {"grok-4.7-build-fast", "grok-4.7-low-fast", "grok-4.7"}
+GROK_LANE_MODEL = "grok-4.7-low-fast"
 GROK = os.environ.get("GROK_BIN", str(Path.home() / ".grok/bin/grok"))
 GROK_EFFORT = os.environ.get("PLAN_GROK_EFFORT", "low")
-GROK_NO_TOOLS = "bash,edit,write,read,glob,grep,web_fetch,web_search,task"
+# Tools: an allowlist, not a deny list. Since agent-host 2.0.x the built-in tools are Shell, Execute,
+# StrReplace, Write, Read, Glob, ... and on the cursor.com route --disallowed-tools with the old names
+# removes nothing (12 Dec canary test: the lane read a file in its folder). --tools with one harmless
+# tool leaves only that tool (canary test: "CANNOT"). An empty --tools keeps every tool, so never pass "".
+GROK_TOOL_ALLOW = "AskQuestion"
 # Grok loads project files (AGENTS.md and the like) from its cwd, so it runs in a private,
 # empty, owner-only folder: a shared /tmp path could be pre-seeded with instructions.
 GROK_CWD = Path(os.environ.get("PLAN_GROK_CWD") or Path.home() / ".cache" / "plan-grok-empty")
@@ -514,21 +522,22 @@ def pick(models: list, now: datetime | None = None) -> list:
     return [r[:4] for r in rows]
 
 
+# 2026-12-12: grok-4.7-low-fast stands in for the refused build-fast in these pairs (not re-benched yet).
 CALIBRATED_CHECKER_PAIRS = (
-    ("cursor/composer-2.5", "grok-4.7-build-fast"),
+    ("cursor/composer-2.5", GROK_LANE_MODEL),
     ("claude-sonnet-5-5", "cursor/composer-2.5"),
-    ("claude-sonnet-5-5", "grok-4.7-build-fast"),
+    ("claude-sonnet-5-5", GROK_LANE_MODEL),
     ("agy/gemini-4-neon-medium", "cursor/composer-2.5"),
-    ("agy/gemini-4-neon-medium", "grok-4.7-build-fast"),
+    ("agy/gemini-4-neon-medium", GROK_LANE_MODEL),
     ("claude-sonnet-5-5", "agy/gemini-4-neon-medium"),
 )
 
 CALIBRATED_READER_PAIRS = (
     ("claude-sonnet-5-5", "cursor/composer-2.5"),
-    ("cursor/composer-2.5", "grok-4.7-build-fast"),
-    ("claude-sonnet-5-5", "grok-4.7-build-fast"),
+    ("cursor/composer-2.5", GROK_LANE_MODEL),
+    ("claude-sonnet-5-5", GROK_LANE_MODEL),
     ("agy/gemini-4-neon-medium", "cursor/composer-2.5"),
-    ("agy/gemini-4-neon-medium", "grok-4.7-build-fast"),
+    ("agy/gemini-4-neon-medium", GROK_LANE_MODEL),
     ("claude-sonnet-5-5", "agy/gemini-4-neon-medium"),
 )
 
@@ -1258,7 +1267,7 @@ def _run_grok(model: str, system: str, user: str) -> tuple[str, bool]:
         fh.write(user)
     model, effort = base_effort(model)
     cmd = [GROK, "--prompt-file", str(pf), "-m", model, "--output-format", "json", "--disable-web-search",
-           "--disallowed-tools", GROK_NO_TOOLS, "--reasoning-effort", effort or GROK_EFFORT]
+           "--tools", GROK_TOOL_ALLOW, "--reasoning-effort", effort or GROK_EFFORT]
     if system:
         cmd += ["--system-prompt-override", system]
     t0 = time.time()
@@ -1907,7 +1916,7 @@ def probe(plan: str = "grok") -> str:
         return f"paused until {paused_until(plan).isoformat()}"
     old, MAX_WAIT_S = MAX_WAIT_S, 0
     try:
-        r = chat("grok-4.7-build-fast", [{"role": "user", "content": 'Reply with exactly: {"ok": true}'}])
+        r = chat(GROK_LANE_MODEL, [{"role": "user", "content": 'Reply with exactly: {"ok": true}'}])
     finally:
         MAX_WAIT_S = old
     return "back" if r.get("content") else f"still limited: {str(r.get('error'))[:120]}"

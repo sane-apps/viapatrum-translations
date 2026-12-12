@@ -89,7 +89,7 @@ if [ "$PROFILE" = plans-free ]; then
   # (no reader below 3) keeps its meaning on this pair. The mean bar (used only with WP_READ_EDITS=1)
   # is 3.0 on their scale: the pair's means on passed books run 2.5-3.5, on failed books 2.0.
   export WP_FOLLOW_MIN="${PLANS_FREE_FOLLOW_MIN:-3}" WP_FOLLOW_AVG="${PLANS_FREE_FOLLOW_AVG:-3.0}"
-  export WP_REFEREE="${PLANS_FREE_REFEREE:-grok-4.7-build-fast}"  # 2026-12-08: not Gemini (drafter), Claude or Nemotron (checkers)
+  export WP_REFEREE="${PLANS_FREE_REFEREE:-grok-4.7-low-fast}"  # 2026-12-08: not Gemini (drafter), Claude or Nemotron (checkers). 2026-12-12: low-fast, build-fast is refused on the cursor.com login
   export WP_FALLBACK="" WP_WEBSEARCH=0
   # Allow 25 pts ahead of even weekly pace while PLAN_HOLD_PCT=80 hard-caps every plan at 80%.
   export PLAN_PACE_MARGIN="${PLAN_PACE_MARGIN:-25}"
@@ -173,9 +173,9 @@ if [ "$PROFILE" = plans-free ]; then
     while IFS= read -r _p; do [ -n "$_p" ] && PAIRS+=("$_p"); done < <(python3 scripts/plan_calls.py select-pairs --checkers 2>/dev/null)
     if [ "${#PAIRS[@]}" -eq 0 ]; then
       PAIRS=(
-        "cursor/composer-2.5,grok-4.7-build-fast"
+        "cursor/composer-2.5,grok-4.7-low-fast"
         "claude-sonnet-5-5,cursor/composer-2.5"
-        "claude-sonnet-5-5,grok-4.7-build-fast"
+        "claude-sonnet-5-5,grok-4.7-low-fast"
       )
     fi
     if [ -z "${PLANS_FREE_READERS:-}" ]; then
@@ -204,6 +204,10 @@ PEER_LIST=("${PAIRS[@]}")
   "agy/gemini-4-neon-medium,cursor/composer-2.5"
   "agy/gemini-4-neon-medium,grok-4.7-build-fast"
   "claude-sonnet-5-5,agy/gemini-4-neon-medium"
+  # 2026-12-12: the build-fast pairs above stay so their passes stay trusted; low-fast is the live stand-in.
+  "cursor/composer-2.5,grok-4.7-low-fast"
+  "claude-sonnet-5-5,grok-4.7-low-fast"
+  "agy/gemini-4-neon-medium,grok-4.7-low-fast"
 )
 WP_PEER_PAIRS="$(IFS=';'; echo "${PEER_LIST[*]}")"; export WP_PEER_PAIRS
 NLANE=0
