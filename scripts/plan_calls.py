@@ -501,6 +501,15 @@ def hold_until(name: str, now: datetime | None = None) -> datetime | None:
                 t = pace_until(w["used_percentage"], w["resets_at"], k, now.timestamp())
                 if t:
                     resets.append(t)
+    if os.environ.get("PLAN_RESPECT_BG_HOLD") == "1" and "agy-gemini" in meter_keys(name):
+        bg_path = Path(os.environ.get("PLAN_AGY_GEMINI_BG_HOLD_FILE") or (Path.home() / ".sane" / "agy-gemini-bg-hold.json"))
+        try:
+            bg = json.loads(bg_path.read_text(encoding="utf-8"))
+            until = float(bg.get("until") or 0)
+            if until > now.timestamp():
+                resets.append(until)
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
     return datetime.fromtimestamp(max(resets), timezone.utc) if resets else None
 
 

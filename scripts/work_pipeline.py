@@ -188,7 +188,7 @@ def drafter_paused() -> str:
         plan = plan_calls.plan_of(DRAFTER)
         if not plan:
             return ""
-        until = plan_calls.paused_until(plan_calls.pause_key(DRAFTER))  # agy pauses are per model family
+        until = plan_calls.blocked_until(DRAFTER)  # pause + meter/pace/bg hold per model family
         if until and (until - plan_calls._now()).total_seconds() > plan_calls.MAX_WAIT_S:
             return f"drafter {DRAFTER} paused until {until.isoformat()}"
     except Exception:  # noqa: BLE001  an unreadable plan state is not a pause

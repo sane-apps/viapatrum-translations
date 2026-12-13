@@ -1132,3 +1132,23 @@ class AgyKeychainSandboxTest(unittest.TestCase):
             self.assertFalse(chosen[0]["open"])
             # claude (6h) + agy-gemini (2h) unblocks in 6h, sooner than any other pair.
             self.assertEqual(chosen[0]["pair"], "claude-sonnet-5-5,agy/gemini-4-neon-medium")
+
+    def test_agy_gemini_bg_hold_blocks_only_background_callers_not_owner_readers(self):
+        import json, tempfile
+        now = datetime(2026, 12, 13, 22, 0, tzinfo=timezone.utc)
+        until = int(now.timestamp()) + 7200
+        with tempfile.TemporaryDirectory() as td:
+            hf = Path(td) / "agy-gemini-bg-hold.json"
+            hf.write_text(json.dumps({"until": until, "why": "SZ third reading"}), encoding="utf-8")
+            with mock.patch.object(pc, "meter", return_value={}), \
+                 mock.patch.dict(os.environ, {"PLAN_AGY_GEMINI_BG_HOLD_FILE": str(hf)}, clear=False):
+                os.environ.pop("PLAN_RESPECT_BG_HOLD", None)
+                # Owner reader (run_third.py) does not set PLAN_RESPECT_BG_HOLD -> not held by bg file.
+                self.assertIsNone(pc.hold_until("agy/gemini-4-carbon-high", now=now))
+                # Background caller (work_pipeline / model_watch) sets PLAN_RESPECT_BG_HOLD=1 -> held on agy-gemini only.
+                with mock.patch.dict(os.environ, {"PLAN_RESPECT_BG_HOLD": "1"}, clear=False):
+                    h = pc.hold_until("agy/gemini-4-carbon-high", now=now)
+                    self.assertIsNotNone(h)
+                    self.assertEqual(int(h.timestamp()), until)
+                    # Independent agy-claude pool is unaffected.
+                    self.assertIsNone(pc.hold_until("agy/claude-sonnet-5-5-medium", now=now))

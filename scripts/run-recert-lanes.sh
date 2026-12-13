@@ -91,8 +91,15 @@ if [ "$PROFILE" = plans-free ]; then
   export WP_FOLLOW_MIN="${PLANS_FREE_FOLLOW_MIN:-3}" WP_FOLLOW_AVG="${PLANS_FREE_FOLLOW_AVG:-3.0}"
   export WP_REFEREE="${PLANS_FREE_REFEREE:-grok-4.7}"  # 2026-12-08: not Gemini (drafter), Claude or Nemotron (checkers). 2026-12-12: grok-4.7 (bench winner over low-fast); build-fast is refused on the cursor.com login
   export WP_FALLBACK="" WP_WEBSEARCH=0
-  # Allow 25 pts ahead of even weekly pace while PLAN_HOLD_PCT=80 hard-caps every plan at 80%.
-  export PLAN_PACE_MARGIN="${PLAN_PACE_MARGIN:-25}"
+  # Respect time-bounded background agy-gemini holds (e.g. reserving Gemini for owner SZ third readings).
+  export PLAN_RESPECT_BG_HOLD="${PLAN_RESPECT_BG_HOLD:-1}"
+  # Allow 25 pts ahead of even weekly pace while PLAN_HOLD_PCT=80 hard-caps every plan at 80%,
+  # except when an active background agy-gemini hold exists (never bypass default 15-pt pace hold).
+  if [ -f "$HOME/.sane/agy-gemini-bg-hold.json" ] && python3 -c 'import json,time,os; d=json.load(open(os.path.expanduser("~/.sane/agy-gemini-bg-hold.json"))); raise SystemExit(0 if float(d.get("until",0))>time.time() else 1)' 2>/dev/null; then
+    export PLAN_PACE_MARGIN=15
+  else
+    export PLAN_PACE_MARGIN="${PLAN_PACE_MARGIN:-25}"
+  fi
   # Published works: staged passes from the old Workers AI pair are re-checked by this pair, never
   # redrafted (a 2026-11-06 probe found a real agency error in one October Kimi + GLM pass).
   export WP_RECHECK_PASSES=1
