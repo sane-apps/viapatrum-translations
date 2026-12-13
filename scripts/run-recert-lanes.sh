@@ -203,7 +203,9 @@ PEER_LIST=("${PAIRS[@]}")
   "claude-sonnet-5-5,grok-4.7-build-fast"
   "agy/gemini-4-neon-medium,cursor/composer-2.5"
   "agy/gemini-4-neon-medium,grok-4.7-build-fast"
+  "agy/claude-opus-5-5-medium,cursor/composer-2.5"
   "claude-sonnet-5-5,agy/gemini-4-neon-medium"
+  "agy/claude-opus-5-5-medium,agy/gemini-4-neon-medium"
   # 2026-12-12: the build-fast pairs above stay so their passes stay trusted; grok-4.7 is the live model
   # (low-fast was the stand-in for about an hour that morning; its pairs stay trusted too).
   "cursor/composer-2.5,grok-4.7-low-fast"

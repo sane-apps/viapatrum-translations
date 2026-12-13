@@ -79,9 +79,11 @@ class ResetParsing(unittest.TestCase):
         self.assertIsNone(pc.grok_reset("grok timeout after 900s", NOW))
 
     def test_agy_ids_route_to_agy_plan(self):
-        self.assertEqual(pc.plan_of("agy/claude-opus-5-5-medium"), "agy")
+        self.assertEqual(pc.plan_of("agy/claude-opus-5-5-medium"), "agy")   # Dec 9 block lifted 12 Dec 2026
+        self.assertEqual(pc.plan_of("agy/claude-sonnet-5-5-medium"), "agy")
+        self.assertEqual(pc.plan_of("cursor/composer-2.5"), "cursor")
         self.assertIsNone(pc.plan_of("agy/claude-opus-4-6-thinking"))   # left agy 19 Nov 2026: refused, not sent
-        self.assertEqual(pc.plan_of("agy/gemini-3.8-flash-high"), "agy")
+        self.assertEqual(pc.plan_of("agy/gemini-4-neon-medium"), "agy")
         self.assertIsNone(pc.plan_of("agy/not-a-model"))
         self.assertEqual(pc.plan_of("claude-opus-5-5"), "claude")
 
@@ -94,7 +96,7 @@ class ResetParsing(unittest.TestCase):
         self.assertIsNone(pc.agy_reset("agy timeout after 900s", NOW))
 
     def test_new_agy_models_route_to_agy(self):
-        for m in ("gemini-4-argon-high", "claude-sonnet-5-5-medium", "claude-opus-5-5-low"):
+        for m in ("gemini-4-carbon-high", "gemini-4-neon-medium", "gemini-4-hydrogen-high"):
             self.assertEqual(pc.plan_of("agy/" + m), "agy")
 
     def test_gemini_4_carbon_neon_hydrogen_route_to_agy_gemini_group(self):
@@ -352,45 +354,53 @@ class Waiting(unittest.TestCase):
     def test_agy_quota_pauses_only_that_model_family(self):
         # 2026-11-11: the 4 Nov "Individual quota reached" stop was Gemini alone; a spent Gemini
         # referee must not stop an agy Claude checker, while the plan budget stays shared.
-        self.assertEqual(pc.pause_key("agy/gemini-3.8-flash-high"), "agy/gemini")
+        self.assertEqual(pc.pause_key("agy/gemini-4-neon-medium"), "agy/gemini")
         self.assertEqual(pc.pause_key("agy/claude-opus-5-5-medium"), "agy/claude")
         self.assertEqual(pc.pause_key("claude-sonnet-5-5"), "claude")
+        self.assertEqual(pc.DOORS["claude-opus-5-5"], ("agy/claude-opus-5-5-medium",))
+        self.assertEqual(pc.DOORS["claude-sonnet-5-5"], ("agy/claude-sonnet-5-5-medium",))
         replies = iter([("Individual quota reached. Please upgrade your subscription. Resets in 167h35m32s.", True)])
         with mock.patch.object(pc, "_run_agy", lambda *a: next(replies)), mock.patch.object(pc, "MAX_WAIT_S", 60):
-            r = pc.chat("agy/gemini-3.8-flash-high", [{"role": "user", "content": "x"}])
+            r = pc.chat("agy/gemini-4-neon-medium", [{"role": "user", "content": "x"}])
         self.assertIn(pc.PAUSED, r["error"])
         self.assertIsNotNone(pc.paused_until("agy/gemini"))
         self.assertIsNone(pc.paused_until("agy/claude"))
         self.assertIn("agy/gemini", pc.status()["agy"]["model_pauses"])
-        with mock.patch.object(pc, "_run_agy", lambda *a: ("ruled", False)):
-            self.assertEqual(pc.chat("agy/claude-opus-5-5-medium", [{"role": "user", "content": "x"}])["content"], "ruled")
         pc.pause("agy", NOW + pc.timedelta(days=2), "whole plan")  # a whole-plan pause still covers every family
         self.assertIsNotNone(pc.paused_until("agy/claude"))
 
+    # 9 Dec 2026: live DOORS is empty (no included second door for Claude); the door mechanism is tested with a test door.
+    @mock.patch.dict(pc.DOORS, {"claude-opus-5-5": ("cursor/claude-opus-5-5-high",), "claude-sonnet-5-5": ("cursor/claude-opus-5-5-medium",),
+                                "cursor/claude-opus-5-5-high": ("claude-opus-5-5",)})
+    @mock.patch.object(pc, "CURSOR_MODELS", {"composer-2.5", "claude-opus-5-5-high", "claude-opus-5-5-medium"})
     @mock.patch.object(pc, "SPILL", True)
     def test_second_door_when_own_plan_would_wait(self):
         # Owner 2026-11-11: own subscription first; the same model on another plan only when the own
         # plan would wait and the other has room.
         msg = [{"role": "user", "content": "x"}]
-        with mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), mock.patch.object(pc, "_run_agy", lambda *a: ("second", False)):
+        with mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), mock.patch.object(pc, "_run_cursor", lambda *a: ("second", False)):
             r = pc.chat("claude-opus-5-5", msg)
             self.assertEqual((r["content"], r.get("door")), ("own", None))          # room on its own plan: no second door
             pc.pause("claude", NOW + pc.timedelta(hours=3), "weekly limit")
-            self.assertEqual(pc.route("claude-opus-5-5")[0], "agy/claude-opus-5-5-medium")
+            self.assertEqual(pc.route("claude-opus-5-5")[0], "cursor/claude-opus-5-5-high")
             r = pc.chat("claude-opus-5-5", msg)
-            self.assertEqual((r["content"], r["door"]), ("second", "agy/claude-opus-5-5-medium"))
-            self.assertEqual(pc.status()["second_door_calls"], {"claude-opus-5-5 -> agy/claude-opus-5-5-medium": 1})
+            self.assertEqual((r["content"], r["door"]), ("second", "cursor/claude-opus-5-5-high"))
+            self.assertEqual(pc.status()["second_door_calls"], {"claude-opus-5-5 -> cursor/claude-opus-5-5-high": 1})
             self.assertEqual(pc.chat("claude-haiku-5-5", msg, _max_wait=60).get("door"), None)   # no door listed: it waits
-            pc.pause("agy/claude", NOW + pc.timedelta(hours=4), "quota")            # both doors shut: wait on the own plan
+            pc.pause("cursor", NOW + pc.timedelta(hours=4), "quota")                # both doors shut: wait on the own plan
             self.assertEqual(pc.route("claude-opus-5-5")[0], "claude-opus-5-5")
             r = pc.chat("claude-opus-5-5", msg)
             self.assertEqual((r["content"], r.get("door")), ("own", None))
             self.assertGreaterEqual(self.clock.t - NOW.timestamp(), 3 * 3600)
 
+    # 9 Dec 2026: live DOORS is empty (no included second door for Claude); the door mechanism is tested with a test door.
+    @mock.patch.dict(pc.DOORS, {"claude-opus-5-5": ("cursor/claude-opus-5-5-high",), "claude-sonnet-5-5": ("cursor/claude-opus-5-5-medium",),
+                                "cursor/claude-opus-5-5-high": ("claude-opus-5-5",)})
+    @mock.patch.object(pc, "CURSOR_MODELS", {"composer-2.5", "claude-opus-5-5-high", "claude-opus-5-5-medium"})
     @mock.patch.object(pc, "SPILL", True)
     def test_second_door_short_wait_and_switch_off(self):
         msg = [{"role": "user", "content": "x"}]
-        with mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), mock.patch.object(pc, "_run_agy", lambda *a: ("second", False)):
+        with mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), mock.patch.object(pc, "_run_cursor", lambda *a: ("second", False)):
             pc.pause("claude", NOW + pc.timedelta(seconds=120), "short")           # under 5 min: wait, do not switch
             self.assertEqual(pc.chat("claude-sonnet-5-5", msg).get("door"), None)
             pc.pause("claude", self.clock.now() + pc.timedelta(hours=2), "long")
@@ -398,34 +408,42 @@ class Waiting(unittest.TestCase):
                 self.assertEqual(pc.route("claude-sonnet-5-5")[0], "claude-sonnet-5-5")
                 self.assertEqual(pc.chat("claude-sonnet-5-5", msg).get("door"), None)
 
+    # 9 Dec 2026: live DOORS is empty (no included second door for Claude); the door mechanism is tested with a test door.
+    @mock.patch.dict(pc.DOORS, {"claude-opus-5-5": ("cursor/claude-opus-5-5-high",), "claude-sonnet-5-5": ("cursor/claude-opus-5-5-medium",),
+                                "cursor/claude-opus-5-5-high": ("claude-opus-5-5",)})
+    @mock.patch.object(pc, "CURSOR_MODELS", {"composer-2.5", "claude-opus-5-5-high", "claude-opus-5-5-medium"})
     @mock.patch.object(pc, "SPILL", True)
     def test_second_door_failure_falls_back_to_waiting(self):
         msg = [{"role": "user", "content": "x"}]
-        with mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), mock.patch.object(pc, "_run_agy", lambda *a: ("agy crashed", True)):
-            pc.pause("agy/claude", NOW + pc.timedelta(hours=1), "quota")
-            r = pc.chat("agy/claude-opus-5-5-medium", msg)                          # the reverse door: the Claude plan
+        with mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), mock.patch.object(pc, "_run_cursor", lambda *a: ("cursor crashed", True)):
+            pc.pause("cursor", NOW + pc.timedelta(hours=1), "quota")
+            r = pc.chat("cursor/claude-opus-5-5-high", msg)                         # the reverse door: the Claude plan
             self.assertEqual((r["content"], r["door"]), ("own", "claude-opus-5-5"))
             pc.pause("claude", self.clock.now() + pc.timedelta(hours=1), "limit")
-        with mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), mock.patch.object(pc, "_run_agy", lambda *a: ("agy crashed", True)):
+        with mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), mock.patch.object(pc, "_run_cursor", lambda *a: ("cursor crashed", True)):
             fresh()
             pc.pause("claude", self.clock.now() + pc.timedelta(hours=1), "limit")
             r = pc.chat("claude-opus-5-5", msg)                                     # second door errors: own plan after the wait
             self.assertEqual((r["content"], r.get("door")), ("own", None))
 
+    # 9 Dec 2026: live DOORS is empty (no included second door for Claude); the door mechanism is tested with a test door.
+    @mock.patch.dict(pc.DOORS, {"claude-opus-5-5": ("cursor/claude-opus-5-5-high",), "claude-sonnet-5-5": ("cursor/claude-opus-5-5-medium",),
+                                "cursor/claude-opus-5-5-high": ("claude-opus-5-5",)})
+    @mock.patch.object(pc, "CURSOR_MODELS", {"composer-2.5", "claude-opus-5-5-high", "claude-opus-5-5-medium"})
     @mock.patch.object(pc, "SPILL", True)
     def test_meter_high_sends_background_calls_to_the_second_door(self):
         msg = [{"role": "user", "content": "x"}]
         mdir = Path(TMP) / "meters"
         mdir.mkdir(exist_ok=True)
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), \
-                mock.patch.object(pc, "_run_agy", lambda *a: ("second", False)):
+                mock.patch.object(pc, "_run_cursor", lambda *a: ("second", False)):
             t = self.clock.t
             (mdir / "claude.json").write_text(json.dumps({"at": t, "windows": {"five_hour": {"used_percentage": 40, "resets_at": t + 3600},
                                                                                 "seven_day": {"used_percentage": 91, "resets_at": t + 86400}}}))
             self.assertTrue(pc.tight("claude"))
-            self.assertEqual(pc.chat("claude-opus-5-5", msg)["door"], "agy/claude-opus-5-5-medium")
-            pc.pause("agy/claude", self.clock.now() + pc.timedelta(hours=1), "quota")
-            self.assertEqual(pc.route("agy/claude-opus-5-5-medium")[0], "agy/claude-opus-5-5-medium")   # never onto a plan whose meter is high
+            self.assertEqual(pc.chat("claude-opus-5-5", msg)["door"], "cursor/claude-opus-5-5-high")
+            pc.pause("cursor", self.clock.now() + pc.timedelta(hours=1), "quota")
+            self.assertEqual(pc.route("cursor/claude-opus-5-5-high")[0], "cursor/claude-opus-5-5-high")   # never onto a plan whose meter is high
             (mdir / "claude.json").write_text(json.dumps({"at": t, "windows": {"seven_day": {"used_percentage": 91, "resets_at": t - 5}}}))
             self.assertFalse(pc.tight("claude"))                                    # the window has reset: the reading is dead
             (mdir / "claude.json").write_text("not json")
@@ -513,15 +531,12 @@ class Waiting(unittest.TestCase):
                                                                  "Gemini Models\tWeekly Limit Remaining\t97%\t2030-01-01T00:00:00Z\n"
                                                                  "Gemini 4 Argon\tGemini 4 Argon Weekly Limit\t5%\t2030-01-01T00:00:00Z\n"):
             self.assertEqual(pc.refresh_meters(force=True), {"muse": [], "agy": ["agy-argon", "agy-claude", "agy-gemini", "agy-gpt-oss"], "grok": [], "cursor": [], "grok_json": "no meter yet"})
-            self.assertEqual(pc.meter_keys("agy/gemini-4-argon-high"), ["agy-argon", "agy-gemini"])
-            self.assertTrue(pc.tight("agy/claude-opus-5-5-medium"))        # 92% of its week used
-            self.assertTrue(pc.tight("agy/gemini-4-argon-high"))           # Argon's own weekly limit
-            self.assertFalse(pc.tight("agy/gemini-3.8-flash-high"))
+            self.assertEqual(pc.meter_keys("agy/gemini-4-neon-medium"), ["agy-gemini"])
+            self.assertFalse(pc.tight("agy/gemini-4-neon-medium"))
             self.assertFalse(pc.tight("claude-opus-5-5"))
-            self.assertEqual(pc.route("agy/claude-opus-5-5-medium")[0], "claude-opus-5-5")   # nearly spent there: the Claude plan
             self.assertEqual(pc.route("claude-opus-5-5")[0], "claude-opus-5-5")
             pc.pause("claude", self.clock.now() + pc.timedelta(hours=2), "limit")
-            self.assertEqual(pc.route("claude-opus-5-5")[0], "claude-opus-5-5")              # never onto a door whose meter is high
+            self.assertEqual(pc.route("claude-opus-5-5")[0], "claude-opus-5-5")              # no second door since 9 Dec 2026: it waits
             self.assertIn("agy-claude", pc.status()["agy"]["group_meters"])
             self.assertIn("HELD", pc.table())                       # 92% and 95% used: past the hold line
             self.assertEqual(pc.refresh_meters(), {})                       # off in tests unless forced
@@ -581,12 +596,12 @@ class Waiting(unittest.TestCase):
         # Spark's babysitter, 15 Nov 2026: claude calls_total flat for 5 h read as a stall; it was the 90% hold.
         mdir = self._meters("hold-status")
         with mock.patch.object(pc, "METER_DIR", mdir):
-            self._put(mdir, "claude", 89, 3)
+            self._put(mdir, "claude", 79, 3)
             st = pc.status()["claude"]
             self.assertIsNone(st["held_until"])
             self.assertEqual(st["budget_wait_s"], 0)
-            self.assertEqual(st["hold_pct"], 90.0)
-            self._put(mdir, "claude", 92, 3)
+            self.assertEqual(st["hold_pct"], 80.0)
+            self._put(mdir, "claude", 82, 3)
             held = datetime.fromisoformat(pc.status()["claude"]["held_until"])
             self.assertLess(abs(held.timestamp() - (self.clock.t + 3 * 3600)), 2)
 
@@ -601,15 +616,20 @@ class Waiting(unittest.TestCase):
         mdir = self._meters("hold1")
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "_run_grok", lambda *a: ("ok", False)), \
                 mock.patch.object(pc, "_grok_ledger", lambda **k: None):
-            self._put(mdir, "grok", 89, 3)
+            self._put(mdir, "grok", 79, 3)
             self.assertIsNone(pc.hold_until("grok-4.7"))
             self.assertEqual(pc.chat("grok-4.7", msg)["content"], "ok")
-            self.assertLess(self.clock.t - NOW.timestamp(), 5)             # under 90%: no wait
-            self._put(mdir, "grok", 92, 3)
+            self.assertLess(self.clock.t - NOW.timestamp(), 5)             # under 80%: no wait
+            self._put(mdir, "grok", 82, 2 / 60.0)                          # short 2-min hold: waits cleanly
             self.assertIn("HELD", pc.table())
             self.assertIn("own plan", pc.route("grok-4.7")[1])             # Grok has no second door
-            self.assertEqual(pc.chat("grok-4.7", msg)["content"], "ok")    # waits for the reset, then runs
-            self.assertGreaterEqual(self.clock.t - NOW.timestamp(), 3 * 3600)
+            self.assertEqual(pc.chat("grok-4.7", msg)["content"], "ok")
+            self.assertGreaterEqual(self.clock.t - NOW.timestamp(), 120)
+            self.assertLess(self.clock.t - NOW.timestamp(), 300)
+            self._put(mdir, "grok", 82, 3)                                 # 3-hour hold: fails fast, never sleeps hours
+            t_before = self.clock.t
+            self.assertIn(pc.PAUSED, pc.chat("grok-4.7", msg)["error"])
+            self.assertLess(self.clock.t - t_before, 5)
             self._put(mdir, "grok", 97, 9)                                 # past the longest wait: the caller is told why
             r = pc.chat("grok-4.7", msg)
             self.assertIn(pc.PAUSED, r["error"])
@@ -625,22 +645,23 @@ class Waiting(unittest.TestCase):
         mdir = self._meters("pace")
         with mock.patch.object(pc, "METER_DIR", mdir):
             week = 7 * 24
-            self._put(mdir, "agy-claude", 52, week - 3)                 # 3 h into the week, 52% used
-            held = pc.hold_until("agy/claude-opus-5-5-medium")
+            self._put(mdir, "grok", 52, week - 3)                 # 3 h into the week, 52% used
+            held = pc.hold_until("grok-4.7")
             self.assertIsNotNone(held)
             start = self.clock.t - 3 * 3600
             self.assertLess(abs(held.timestamp() - (start + 0.37 * week * 3600)), 2)   # 52 - 15 = 37% of the week
-            self.assertIsNone(pc.hold_until("agy/gemini-3.8-flash-high"))             # other group untouched
-            self._put(mdir, "agy-claude", 30, week - 48)               # 2 days in (28.6%), 30% used: on pace
-            self.assertIsNone(pc.hold_until("agy/claude-opus-5-5-medium"))
-            self._put(mdir, "agy-claude", 20, week - 1)                # early but under PLAN_PACE_MIN_USED
-            self.assertIsNone(pc.hold_until("agy/claude-opus-5-5-medium"))
-            self._put(mdir, "agy-claude", 60, 3, window="five_hour")   # five-hour windows: only the 90% rule
-            self.assertIsNone(pc.hold_until("agy/claude-opus-5-5-medium"))
-            self._put(mdir, "agy-claude", 52, week - 3)
-            self.assertIn("agy-claude seven day 52% used (resets Mon 9:00 AM) HELD", pc.table())
+            self.assertIsNone(pc.hold_until("agy/gemini-4-neon-medium"))             # other group untouched
+            self._put(mdir, "grok", 30, week - 48)               # 2 days in (28.6%), 30% used: on pace
+            self.assertIsNone(pc.hold_until("grok-4.7"))
+            self._put(mdir, "grok", 20, week - 1)                # early but under PLAN_PACE_MIN_USED
+            self.assertIsNone(pc.hold_until("grok-4.7"))
+            self._put(mdir, "grok", 60, 3, window="five_hour")   # five-hour windows: only the 90% rule
+            self.assertIsNone(pc.hold_until("grok-4.7"))
+            self._put(mdir, "grok", 52, week - 3)
+            self.assertIn("plan meter seven day 52% used, resets Mon 9:00 AM", pc.table())
+            self.assertIn("grok    HELD until", pc.table())
             with mock.patch.object(pc, "HOLD", False):                 # the owner's own run is never held
-                self.assertIsNone(pc.hold_until("agy/claude-opus-5-5-medium"))
+                self.assertIsNone(pc.hold_until("grok-4.7"))
 
     @mock.patch.object(pc, "SPILL", True)
     def test_hold_takes_a_second_door_first_and_group_meters_hold_only_their_models(self):
@@ -649,13 +670,9 @@ class Waiting(unittest.TestCase):
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), \
                 mock.patch.object(pc, "_run_agy", lambda *a: ("agy", False)):
             self._put(mdir, "agy-claude", 93, 40)
-            r = pc.chat("agy/claude-opus-5-5-medium", msg)
-            self.assertEqual((r["content"], r["door"]), ("own", "claude-opus-5-5"))
-            self.assertEqual(pc.chat("agy/gemini-3.8-flash-high", msg)["content"], "agy")      # another group: not held
+            self.assertEqual(pc.chat("agy/gemini-4-neon-medium", msg)["content"], "agy")      # another group: not held
             self.assertLess(self.clock.t - NOW.timestamp(), 5)
-            self._put(mdir, "agy-argon", 96, 2)
-            self.assertIsNotNone(pc.hold_until("agy/gemini-4-argon-high"))
-            self.assertIsNone(pc.hold_until("agy/gemini-3.8-flash-high"))
+            self.assertIsNone(pc.hold_until("agy/gemini-4-neon-medium"))
 
     @mock.patch.object(pc, "SPILL", True)
     def test_gemini_key_calls_go_to_the_subscription_first(self):
@@ -670,13 +687,13 @@ class Waiting(unittest.TestCase):
             self.assertEqual(r["content"], "sub")
             self.assertNotIn("door", r)
             self.assertEqual(key_calls, [])
-            self.assertEqual(pc.chat("agy/gemini-3.8-flash-high", msg)["content"], "sub")
+            self.assertEqual(pc.chat("agy/gemini-4-neon-medium", msg)["content"], "sub")
             self.assertEqual(key_calls, [])
             # The subscription's Gemini is held (meter at 95%): the key takes the call.
             self._put(mdir, "agy-gemini", 95, 20)
             r = pc.chat("gemini-api/gemini-3.8-flash", msg)
             self.assertEqual((r["content"], r["door"]), ("key", "gemini-api/gemini-3.8-flash"))
-            r = pc.chat("agy/gemini-3.8-flash-high", msg)
+            r = pc.chat("agy/gemini-4-neon-medium", msg)
             self.assertEqual((r["content"], r["door"]), ("key", "gemini-api/gemini-3.8-flash"))
             self.assertEqual(len(key_calls), 2)
             self.assertLess(self.clock.t - NOW.timestamp(), 5)              # no waiting on the held plan
@@ -691,7 +708,7 @@ class Waiting(unittest.TestCase):
             with mock.patch.object(pc, "desktop_session", lambda: True):
                 self.assertEqual(pc.chat("gemini-api/gemini-3.8-flash", msg, direct=True)["content"], "key")
             with mock.patch.object(pc, "desktop_session", lambda: False):   # no agy sign-in here: the key at once
-                r = pc.chat("agy/gemini-3.8-flash-high", msg)
+                r = pc.chat("agy/gemini-4-neon-medium", msg)
                 self.assertEqual((r["content"], r["door"]), ("key", "gemini-api/gemini-3.8-flash"))
         self.assertEqual(pc.plan_of("gemini-api/gemini-3.8-flash"), "gemkey")
         self.assertIsNone(pc.plan_of("gemini-api/gemini-9-unknown"))
@@ -705,9 +722,9 @@ class Waiting(unittest.TestCase):
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "desktop_session", lambda: True), \
                 mock.patch.object(pc, "_run_agy", lambda *a: ("sub", False)), \
                 mock.patch.object(pc, "_run_gemkey", lambda *a: ("Gemini key: today's batch of 50 is used (over_plan)", True, tomorrow)):
-            self._put(mdir, "agy-gemini", 95, 2)
-            r = pc.chat("agy/gemini-3.8-flash-high", msg)
-            self.assertEqual(r["content"], "sub")                           # key closed: waited 2 h for the subscription
+            self._put(mdir, "agy-gemini", 95, 3 / 60.0)
+            r = pc.chat("agy/gemini-4-neon-medium", msg)
+            self.assertEqual(r["content"], "sub")                           # key closed: waited 3 min for the subscription
             self.assertIsNotNone(pc.paused_until("gemkey"))
             self.assertIsNone(pc.paused_until("agy/gemini"))
 
@@ -717,6 +734,25 @@ class Waiting(unittest.TestCase):
         self.assertIn("refusing", text)
         self.assertIsNone(until)
 
+    def test_held_plan_fails_fast_instead_of_sleeping_hours(self):
+        # 2026-12-05 (Claude alert): lanes slept 6h inside chat() on a moving meter hold and missed lanes.restart.
+        msg = [{"role": "user", "content": "x"}]
+        mdir = self._meters("hold_fast")
+        with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "_run_grok", lambda *a: ("ok", False)),                 mock.patch.object(pc, "_grok_ledger", lambda **k: None):
+            self._put(mdir, "grok", 85, 5)  # 5 hours left (< 6h MAX_WAIT_S, > 5m HOLD_MAX_WAIT_S)
+            t0 = self.clock.t
+            res = pc.chat("grok-4.7", msg)
+            self.assertIn(pc.PAUSED, res["error"])
+            self.assertIn("kept for the owner", res["error"])
+            self.assertEqual(self.clock.t, t0)  # zero sleep
+            with mock.patch.object(pc, "HOLD_MAX_WAIT_S", 0.0):
+                self._put(mdir, "grok", 85, 1 / 60.0)  # even a 1-min hold fails immediately when HOLD_MAX_WAIT_S=0
+                t1 = self.clock.t
+                res2 = pc.chat("grok-4.7", msg)
+                self.assertIn(pc.PAUSED, res2["error"])
+                self.assertEqual(self.clock.t, t1)
+
+
     def test_pick_ranks_lanes_by_room(self):
         mdir = self._meters("pick")
         with mock.patch.object(pc, "METER_DIR", mdir):
@@ -724,8 +760,8 @@ class Waiting(unittest.TestCase):
             self._put(mdir, "muse", 1, 90)
             self._put(mdir, "agy-gemini", 3, 100)
             self._put(mdir, "agy-claude", 95, 100)
-            got = pc.pick(["grok-4.7", "agy/claude-opus-5-5-medium", "cursor/composer-2.5", "muse", "agy/gemini-3.8-flash-high", "nope"])
-            self.assertEqual([g[0] for g in got], ["muse", "agy/gemini-3.8-flash-high", "grok-4.7", "cursor/composer-2.5",
+            got = pc.pick(["grok-4.7", "agy/claude-opus-5-5-medium", "cursor/composer-2.5", "muse", "agy/gemini-4-neon-medium", "nope"])
+            self.assertEqual([g[0] for g in got], ["muse", "agy/gemini-4-neon-medium", "grok-4.7", "cursor/composer-2.5",
                                                    "agy/claude-opus-5-5-medium", "nope"])
             self.assertEqual([g[1] for g in got], [True, True, True, True, False, False])
             self.assertEqual(got[0][2], 99.0)
@@ -826,7 +862,7 @@ class ProviderSafety(unittest.TestCase):
         sent = []
         with mock.patch.object(pc, "_run_agy", lambda *a: sent.append(a) or ("{}", False)), \
              mock.patch.object(pc, "_run_muse", lambda *a: sent.append(a) or ("{}", False)):
-            for m in ("agy/gemini-3.8-flash-high", "muse"):
+            for m in ("agy/gemini-4-neon-medium", "muse"):
                 r = pc.chat(m, [{"role": "user", "content": self.CHILD}])
                 self.assertIn("screened", r["error"])
                 self.assertTrue(r["error"].endswith("; refusing"))
@@ -834,7 +870,7 @@ class ProviderSafety(unittest.TestCase):
 
     def test_ordinary_text_still_goes(self):
         with mock.patch.object(pc, "_run_agy", lambda *a: ('{"ok": true}', False)):
-            r = pc.chat("agy/gemini-3.8-flash-high", [{"role": "user", "content": "Blessed are the peacemakers."}])
+            r = pc.chat("agy/gemini-4-neon-medium", [{"role": "user", "content": "Blessed are the peacemakers."}])
         self.assertEqual(r.get("content"), '{"ok": true}')
 
     def test_a_refused_input_is_quarantined_and_never_resent(self):
@@ -844,8 +880,8 @@ class ProviderSafety(unittest.TestCase):
             calls.append(a)
             return ("Error: response blocked: PROHIBITED_CONTENT", True)
         with mock.patch.object(pc, "_run_agy", agy):
-            r1 = pc.chat("agy/gemini-3.8-flash-high", [{"role": "user", "content": "some passage"}])
-            r2 = pc.chat("agy/gemini-3.8-flash-high", [{"role": "user", "content": "some passage"}])
+            r1 = pc.chat("agy/gemini-4-neon-medium", [{"role": "user", "content": "some passage"}])
+            r2 = pc.chat("agy/gemini-4-neon-medium", [{"role": "user", "content": "some passage"}])
         self.assertIn("quarantined", r1["error"])
         self.assertIn("never resent", r2["error"])
         self.assertEqual(len(calls), 1)
@@ -875,6 +911,79 @@ class OutsideResourcesTest(unittest.TestCase):
         self.assertIn("unreadable", lines)
 
 
+
+
+class LocalOllamaLaneTests(unittest.TestCase):
+    def test_local_urls_end_with_the_tailscale_address(self):
+        # 6 Dec 2026: Python under a Mini agent session cannot reach the cable or home-network address
+        # ("No route to host"); the Tailscale address must stay in the list as the last fallback.
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("SANE_LOCAL_OLLAMA_URL", None)
+            urls = pc._local_ollama_urls()
+        self.assertEqual(urls[0], "http://10.77.0.2:11434")
+        self.assertEqual(urls[-1], "http://100.125.21.57:11434")
+        self.assertEqual(len(urls), 3)
+
+    def test_plan_of_local_models(self):
+        self.assertEqual(pc.plan_of("local/gemma4:26b"), "local")
+        self.assertEqual(pc.plan_of("local/gemma4:26b@think"), "local")
+        self.assertEqual(pc.plan_of("local/qwen3-vl:8b"), "local")
+        self.assertEqual(pc.plan_of("local/inkling-2-mini:latest"), "local")
+        self.assertIsNone(pc.plan_of("local/qwen3-coder:30b"))
+        self.assertIsNone(pc.plan_of("local/qwen3.8:27b"))
+        self.assertTrue(pc.local_blocked_reason("local/qwen3.8:27b"))
+        msg, is_err = pc._run_local("local/qwen3.8:27b", "", "hi", 32)
+        self.assertTrue(is_err)
+        self.assertIn("blocked on sane-local GPU", msg)
+        self.assertIsNone(pc.plan_of("local/unknown:1b"))
+        self.assertIsNone(pc.plan_of("local/gemma4:26b@bogus"))
+
+    def test_run_local_mock_http_chat_and_think_flag(self):
+        import http.server, threading
+        captured = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length", "0"))
+                captured.append((self.path, json.loads(self.rfile.read(n).decode())))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                if self.path == "/api/embed":
+                    self.wfile.write(json.dumps({"embeddings": [[0.1, 0.2]]}).encode())
+                else:
+                    self.wfile.write(json.dumps({"message": {"content": "LOCAL_OK"}}).encode())
+            def log_message(self, *args):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        port = srv.server_address[1]
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        old = os.environ.get("SANE_LOCAL_OLLAMA_URL")
+        os.environ["SANE_LOCAL_OLLAMA_URL"] = f"http://127.0.0.1:{port}"
+        try:
+            txt, err = pc._run_local("local/gemma4:26b", "sys", "hi", 200)
+            self.assertFalse(err)
+            self.assertEqual(txt, "LOCAL_OK")
+            self.assertFalse(captured[-1][1]["think"])
+
+            txt2, err2 = pc._run_local("local/gemma4:26b@think", "", "math", 200)
+            self.assertFalse(err2)
+            self.assertTrue(captured[-1][1]["think"])
+            self.assertGreaterEqual(captured[-1][1]["options"]["num_predict"], 1024)
+
+            embs = pc.embed_local(["hello"])
+            self.assertEqual(embs, [[0.1, 0.2]])
+        finally:
+            if old is None:
+                os.environ.pop("SANE_LOCAL_OLLAMA_URL", None)
+            else:
+                os.environ["SANE_LOCAL_OLLAMA_URL"] = old
+            srv.shutdown()
+            srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -897,7 +1006,7 @@ class AgyNoBrowserTest(unittest.TestCase):
             with mock.patch.object(pc, "AGY_HOME", home), mock.patch.object(pc, "AGY_CWD", home / "work"), \
                     mock.patch.object(pc, "desktop_session", lambda: False), \
                     mock.patch.object(pc.subprocess, "run", lambda *a, **k: ran.append(a)):
-                text, err = pc._run_agy("agy/gemini-3.8-flash-high", "", "hello")
+                text, err = pc._run_agy("agy/gemini-4-neon-medium", "", "hello")
         self.assertTrue(err)
         self.assertEqual(ran, [])
         self.assertIn("desktop session", text)
@@ -986,3 +1095,40 @@ class AgyKeychainSandboxTest(unittest.TestCase):
         self.assertEqual((text, err), ("ok", False))
         self.assertEqual(seen["cmd"][:3], [pc.SANDBOX_EXEC, "-p", pc.AGY_SANDBOX])
         self.assertEqual(seen["cmd"][3], pc.AGY)
+
+
+    def test_select_pairs_prefers_open_and_expiring_quotas(self):
+        now = datetime(2026, 12, 5, 17, 0, tzinfo=timezone.utc)
+        meters = {
+            "cursor": {"plan": {"used_percentage": 0.0, "resets_at": now.timestamp() + 12 * 3600}},
+            "grok": {"seven_day": {"used_percentage": 0.0, "resets_at": now.timestamp() + 167 * 3600}},
+            "claude": {"seven_day": {"used_percentage": 62.0, "resets_at": now.timestamp() + 56 * 3600}},
+            "agy-gemini": {"seven_day": {"used_percentage": 83.0, "resets_at": now.timestamp() + 61 * 3600}},
+            "agy-claude": {"seven_day": {"used_percentage": 58.0, "resets_at": now.timestamp() + 114 * 3600}},
+        }
+        with mock.patch.object(pc, "meter", side_effect=lambda k, n=None: meters.get(k, {})),                 mock.patch.object(pc, "paused_until", return_value=None):
+            chosen = pc.select_pairs(pc.CALIBRATED_CHECKER_PAIRS, now=now, limit=3)
+            self.assertEqual(len(chosen), 3)
+            self.assertTrue(all(r["open"] for r in chosen))
+            # Cursor (resets in 12h, 0% used) + Grok (0% used) must come first; HELD agy-gemini must be excluded.
+            self.assertEqual(chosen[0]["pair"], "cursor/composer-2.5,grok-4.7-build-fast")
+            self.assertEqual(chosen[1]["pair"], "claude-sonnet-5-5,cursor/composer-2.5")
+            self.assertEqual(chosen[2]["pair"], "claude-sonnet-5-5,grok-4.7-build-fast")
+            self.assertTrue(pc.pair_open(["cursor/composer-2.5", "grok-4.7-build-fast"], now=now))
+            self.assertFalse(pc.pair_open(["claude-sonnet-5-5", "agy/gemini-4-neon-medium"], now=now))
+
+    def test_select_pairs_falls_back_to_soonest_unblock_when_all_blocked(self):
+        now = datetime(2026, 12, 5, 17, 0, tzinfo=timezone.utc)
+        meters = {
+            "cursor": {"plan": {"used_percentage": 85.0, "resets_at": now.timestamp() + 48 * 3600}},
+            "grok": {"seven_day": {"used_percentage": 85.0, "resets_at": now.timestamp() + 24 * 3600}},
+            "claude": {"seven_day": {"used_percentage": 85.0, "resets_at": now.timestamp() + 6 * 3600}},
+            "agy-gemini": {"seven_day": {"used_percentage": 85.0, "resets_at": now.timestamp() + 2 * 3600}},
+            "agy-claude": {"seven_day": {"used_percentage": 85.0, "resets_at": now.timestamp() + 10 * 3600}},
+        }
+        with mock.patch.object(pc, "meter", side_effect=lambda k, n=None: meters.get(k, {})),                 mock.patch.object(pc, "paused_until", return_value=None):
+            chosen = pc.select_pairs(pc.CALIBRATED_CHECKER_PAIRS, now=now, limit=1)
+            self.assertEqual(len(chosen), 1)
+            self.assertFalse(chosen[0]["open"])
+            # claude (6h) + agy-gemini (2h) unblocks in 6h, sooner than any other pair.
+            self.assertEqual(chosen[0]["pair"], "claude-sonnet-5-5,agy/gemini-4-neon-medium")

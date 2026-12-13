@@ -108,7 +108,7 @@ MUSE_MODEL = "muse"
 # program's default (Spark 1.3) at PLAN_MUSE_EFFORT. A named model is "muse/<id>" or "muse/<id>@<effort>" and goes
 # through muse_exec.py (same plan, same budgets, same topic screen). Until 20 Nov the router had no way to name one.
 MUSE_PREFIX = "muse/"
-MUSE_MODELS = {"muse-wonder-full-1.0", "muse-wonder-1.0", "muse-spark-1.3", "muse-ember-1.0"}
+MUSE_MODELS = {"muse-wonder-full-1.0", "muse-wonder-1.0", "muse-spark-1.3", "muse-ember-1.0", "muse-ember-1.1"}
 MUSE_EFFORTS = {"minimal", "low", "medium", "high", "xhigh", "max"}
 MUSE_NAMED_EFFORT = os.environ.get("PLAN_MUSE_NAMED_EFFORT", "high")   # Meta's own default for the Muse program
 # Grok on the owner's X subscription login, never XAI_API_KEY (per-use billing; owner
@@ -147,12 +147,15 @@ GROK_CONCURRENT = int(os.environ.get("PLAN_GROK_MAX_CONCURRENT", "2"))
 AGY = os.environ.get("AGY_BIN", "/opt/homebrew/bin/agy")
 AGY_PREFIX = "agy/"
 AGY_MODELS = {# Dropped from agy: claude-*-4-6 (19 Nov 2026); gemini-3.8-flash-*, gemini-4-argon-*,
-              # gpt-oss-120b-medium (model-watch 2 Dec 2026); claude-*-5-5 (9 Dec 2026: agy Claude drained the shared
-              # weekly pool; Claude goes to its own plan or the Cursor door). agy is Gemini-only:
+              # gpt-oss-120b-medium (model-watch 2 Dec 2026).
+              # 12 Dec 2026 (owner go): Dec 9 agy Claude/GPT block lifted; live `agy usage --json` proves
+              # `Claude and GPT models` (3p-weekly/3p-5h) is metered independently of Gemini Models (agy-claude vs agy-gemini).
               "gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-carbon-high",
               "gemini-4-neon-low", "gemini-4-neon-medium", "gemini-4-neon-high", "gemini-4-neon-xhigh",
               "gemini-4-hydrogen-low", "gemini-4-hydrogen-medium", "gemini-4-hydrogen-high",
-              "gemini-4-hydrogen-xhigh"}
+              "gemini-4-hydrogen-xhigh",
+              "claude-opus-5-5-low", "claude-opus-5-5-medium", "claude-opus-5-5-high",
+              "claude-sonnet-5-5-low", "claude-sonnet-5-5-medium", "claude-sonnet-5-5-high"}
 AGY_CONCURRENT = int(os.environ.get("PLAN_AGY_MAX_CONCURRENT", "3"))
 AGY_PROMPT_MAX = int(os.environ.get("PLAN_AGY_PROMPT_MAX", "180000"))   # bytes; agy silently cuts at about 192,000 (19 Nov 2026)
 
@@ -386,11 +389,13 @@ def _screen(model: str, system: str, user: str) -> str | None:
 
 
 # The same model on another plan. Own subscription first; see "Second doors" at the top.
-# 9 Dec 2026: no second door for Claude. agy is Gemini-only now, and the Cursor plan does not include Claude
-# ("Claude Opus 5.5 is not included in your weekly usage. Buy credits or switch to a Grok model", sane-local run
-# 3:36 AM ET), so a held Claude plan waits. Bulk and draft work goes to free and Grok lanes through sane-route.
-DOORS = {}
+# 12 Dec 2026 (owner go): Dec 9 block lifted. agy Claude/GPT (`agy-claude`) is an independent weekly/5h pool
+# separate from Gemini (`agy-gemini`), bounded by PLAN_HOLD_PCT and PLAN_PACE_MARGIN.
+DOORS = {"claude-opus-5-5": ("agy/claude-opus-5-5-medium",),
+         "claude-sonnet-5-5": ("agy/claude-sonnet-5-5-medium",)}
 for _lvl in ("low", "medium", "high"):
+    DOORS[f"agy/claude-opus-5-5-{_lvl}"] = ("claude-opus-5-5",)
+    DOORS[f"agy/claude-sonnet-5-5-{_lvl}"] = ("claude-sonnet-5-5",)
     DOORS[f"agy/gemini-4-neon-{_lvl}"] = ("gemini-api/gemini-3.8-flash",)   # the key: overflow only
 SPILL = os.environ.get("PLAN_SPILL", "1") != "0"
 SPILL_AFTER_S = float(os.environ.get("PLAN_SPILL_AFTER_S", "300"))
@@ -537,7 +542,9 @@ CALIBRATED_CHECKER_PAIRS = (
     ("claude-sonnet-5-5", GROK_LANE_MODEL),
     ("agy/gemini-4-neon-medium", "cursor/composer-2.5"),
     ("agy/gemini-4-neon-medium", GROK_LANE_MODEL),
+    ("agy/claude-opus-5-5-medium", "cursor/composer-2.5"),
     ("claude-sonnet-5-5", "agy/gemini-4-neon-medium"),
+    ("agy/claude-opus-5-5-medium", "agy/gemini-4-neon-medium"),
 )
 
 CALIBRATED_READER_PAIRS = (
