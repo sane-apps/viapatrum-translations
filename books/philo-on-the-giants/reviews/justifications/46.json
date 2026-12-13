@@ -1,0 +1,149 @@
+{
+ "excerpt_id": "philo-on-the-giants:46",
+ "section": "46",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-the-giants/translations/potg_source.json"
+ },
+ "source_text": "οὔτε δὲ ὑπηκόοις παρόντων ἡγεμόνων οὔτε δούλοις δεσποτῶν ἀδικεῖν ἀσφαλές· ἐγγὺς γὰρ ὅταν ὦσιν οἱ κολασταί, φόβῳ σωφρονίζονται οἱ ἐξ ἑαυτῶν μὴ πεφυκότες νουθετεῖσθαι.",
+ "thought_title": "Wrongdoing is unsafe when rulers are present",
+ "orientation": "Philo is explaining what it means to hear God's 'I am Lord' as ruler and king and master.",
+ "pass_a_gloss": "And neither for subjects when rulers are present nor for slaves when masters are present is it safe to do wrong. For whenever the punishers are near, those who from themselves have not by nature grown to be admonished are made temperate by fear.",
+ "lemmas": [
+  {
+   "form": "ὑπηκόοις",
+   "lemma": "ὑπήκοος",
+   "gloss": "subjects"
+  },
+  {
+   "form": "παρόντων",
+   "lemma": "πάρειμι",
+   "gloss": "being present"
+  },
+  {
+   "form": "ἡγεμόνων",
+   "lemma": "ἡγεμών",
+   "gloss": "rulers"
+  },
+  {
+   "form": "δούλοις",
+   "lemma": "δοῦλος",
+   "gloss": "slaves"
+  },
+  {
+   "form": "δεσποτῶν",
+   "lemma": "δεσπότης",
+   "gloss": "masters"
+  },
+  {
+   "form": "ἀδικεῖν",
+   "lemma": "ἀδικέω",
+   "gloss": "to do wrong"
+  },
+  {
+   "form": "ἀσφαλές",
+   "lemma": "ἀσφαλής",
+   "gloss": "safe"
+  },
+  {
+   "form": "ἐγγὺς",
+   "lemma": "ἐγγύς",
+   "gloss": "near"
+  },
+  {
+   "form": "κολασταί",
+   "lemma": "κολαστής",
+   "gloss": "punishers"
+  },
+  {
+   "form": "φόβῳ",
+   "lemma": "φόβος",
+   "gloss": "by fear"
+  },
+  {
+   "form": "σωφρονίζονται",
+   "lemma": "σωφρονίζω",
+   "gloss": "are made temperate"
+  },
+  {
+   "form": "νουθετεῖσθαι",
+   "lemma": "νουθετέω",
+   "gloss": "to be admonished"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ἀδικεῖν",
+   "english": "to do wrong",
+   "why": "keeps the general verb for unjust action without adding a specific crime",
+   "rejected": [
+    "to sin",
+    "to commit injustice"
+   ]
+  },
+  {
+   "term": "κολασταί",
+   "english": "punishers",
+   "why": "keeps the agent noun for those who punish, matching the next section's punishing power",
+   "rejected": [
+    "avengers",
+    "chasteners"
+   ]
+  },
+  {
+   "term": "σωφρονίζονται",
+   "english": "are made temperate",
+   "why": "keeps the passive discipline by fear rather than inward wisdom",
+   "rejected": [
+    "become wise",
+    "learn sense"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "Subjects cannot do wrong safely when their rulers are present, nor can slaves when their masters are present. When the punishers stand near, those who by nature will not take advice are made temperate by fear."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "751a88db4ef950457001fdc94c5e61ea1f358d54e11fe82da972c7a7fb63c39e",
+ "source_sha256": "e5e7e1ee04b9e12dc9802a622d7a89267ce80719bd84ad3a5ce7740e32da68de",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "omission",
+    "severity": "major",
+    "quote": "those who by nature will not take advice",
+    "source_quote": "οἱ ἐξ ἑαυτῶν μὴ πεφυκότες νουθετεῖσθαι",
+    "why": "The English loses the distinction between correcting oneself and being corrected through external fear. The Greek specifies that these people cannot admonish themselves unaided.",
+    "fix": "those who by nature cannot bring themselves to their senses on their own",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "\"ἐξ ἑαυτῶν μὴ πεφυκότες νουθετεῖσθαι\" means those not naturally disposed to be admonished by themselves; \"by nature will not take advice\" captures the sense; the nuance is minor."
+   }
+  ]
+ }
+}

@@ -1,0 +1,164 @@
+{
+ "excerpt_id": "philo-on-the-giants:9",
+ "section": "9",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-the-giants/translations/potg_source.json"
+ },
+ "source_text": "ἀλλ’ οὐ παρόσον ἀδύνατος ἡ ὄψις ψυχῶν φαντασιωθῆναι τύπους, διὰ τοῦτ’ οὔκ εἰσιν ἐν ἀέρι ψυχαί, καταλαμβάνεσθαι δ’ αὐτὰς ἀναγκαῖον ὑπὸ νοῦ, ἵνα πρὸς τῶν ὁμοίων τὸ ὅμοιον θεωρῆται. ἐπεὶ καὶ τί φήσομεν;",
+ "thought_title": "Invisible souls grasped by mind",
+ "orientation": "Philo is defending that souls fill the air even though sight cannot see them.",
+ "pass_a_gloss": "But not because sight is unable to imagine impressions of souls, for this reason souls are not in the air, but it is necessary for them to be grasped by mind, in order that the like may be beheld by likes. For indeed what shall we say?",
+ "lemmas": [
+  {
+   "form": "ὄψις",
+   "lemma": "ὄψις",
+   "gloss": "sight as faculty"
+  },
+  {
+   "form": "ψυχῶν",
+   "lemma": "ψυχή",
+   "gloss": "souls"
+  },
+  {
+   "form": "φαντασιωθῆναι",
+   "lemma": "φαντασιόω",
+   "gloss": "to form mental images here"
+  },
+  {
+   "form": "τύπους",
+   "lemma": "τύπος",
+   "gloss": "impressions"
+  },
+  {
+   "form": "ἀέρι",
+   "lemma": "ἀήρ",
+   "gloss": "air"
+  },
+  {
+   "form": "καταλαμβάνεσθαι",
+   "lemma": "καταλαμβάνω",
+   "gloss": "to be grasped"
+  },
+  {
+   "form": "νοῦ",
+   "lemma": "νοῦς",
+   "gloss": "mind"
+  },
+  {
+   "form": "ὁμοίων",
+   "lemma": "ὅμοιος",
+   "gloss": "like things"
+  },
+  {
+   "form": "ὅμοιον",
+   "lemma": "ὅμοιος",
+   "gloss": "like thing"
+  },
+  {
+   "form": "θεωρῆται",
+   "lemma": "θεωρέω",
+   "gloss": "to be beheld"
+  },
+  {
+   "form": "φήσομεν",
+   "lemma": "φημί",
+   "gloss": "we shall say"
+  },
+  {
+   "form": "ἀδύνατος",
+   "lemma": "ἀδύνατος",
+   "gloss": "unable"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ἡ ὄψις",
+   "english": "sight",
+   "why": "faculty of seeing, not a vision or appearance, because it is contrasted with mind as means of grasping",
+   "rejected": [
+    "vision",
+    "eye"
+   ]
+  },
+  {
+   "term": "φαντασιωθῆναι τύπους",
+   "english": "to imagine impressions",
+   "why": "keeps passive infinitive force of forming images, not seeing directly",
+   "rejected": [
+    "to picture forms"
+   ]
+  },
+  {
+   "term": "ψυχαί",
+   "english": "souls",
+   "why": "locked glossary rendering for bodiless minds in the air",
+   "rejected": [
+    "ghosts",
+    "psyches"
+   ]
+  },
+  {
+   "term": "ὑπὸ νοῦ",
+   "english": "by mind",
+   "why": "locked glossary rendering for the heavenly part that grasps like by like",
+   "rejected": [
+    "by intellect-spirit"
+   ]
+  },
+  {
+   "term": "πρὸς τῶν ὁμοίων τὸ ὅμοιον",
+   "english": "the like by likes",
+   "why": "preserves plural agent and singular object and reciprocity of knowing",
+   "rejected": [
+    "like by like"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "But sight cannot form images of souls. That does not mean no souls live in the air. Mind must grasp them, so that likes perceive what is like them. What then shall we say?"
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "751a88db4ef950457001fdc94c5e61ea1f358d54e11fe82da972c7a7fb63c39e",
+ "source_sha256": "5609fed49d1cde4696adc4232f0fabc80e091c47d65f34f30dd5bc734f0a3e76",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "modality",
+    "severity": "major",
+    "quote": "But sight cannot form images of souls. That does not mean no souls live in the air.",
+    "source_quote": "ἀλλ’ οὐ παρόσον ἀδύνατος ἡ ὄψις ψυχῶν φαντασιωθῆναι τύπους, διὰ τοῦτ’ οὔκ εἰσιν ἐν ἀέρι ψυχαί",
+    "why": "The source is one objection: 'but it is not the case that, because sight cannot..., souls are not in the air.' The English splits it into a plain statement plus a denial, which loses the 'but' connection. The sense survives, so this is a small flaw.",
+    "fix": "But it does not follow that, because sight cannot form images of souls, there are no souls in the air.",
+    "model": "claude-sonnet-5-5",
+    "rejected_by": "codex",
+    "ruling": "“But” preserves ἀλλ’, and “That does not mean” conveys οὐ παρόσον … διὰ τοῦτ’ οὔκ. Splitting the sentence preserves the reasoning."
+   }
+  ]
+ }
+}

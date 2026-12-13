@@ -1,0 +1,168 @@
+{
+ "excerpt_id": "philo-on-the-giants:8",
+ "section": "8",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-the-giants/translations/potg_source.json"
+ },
+ "source_text": "καὶ γὰρ οὗτοι ψυχαὶ ὅλαι δι’ ὅλων ἀκήρατοί τε καὶ θεῖαι, παρὸ καὶ κύκλῳ κινοῦνται τὴν συγγενεστάτην νῷ κίνησιν· νοῦς γὰρ ἕκαστος αὐτῶν ἀκραιφνέστατος. ἔστιν οὖν ἀναγκαῖον καὶ τὸν ἀέρα ζῴων πεπληρῶσθαι· ταῦτα δὲ ἡμῖν ἐστιν ἀόρατα, ὅτιπερ καὶ αὐτὸς οὐχ ὁρατὸς αἰσθήσει.",
+ "thought_title": "Stars as pure souls and air full of unseen life",
+ "orientation": "Philo is arguing that every part of the world holds living creatures that belong to it as he moves from the stars to the air.",
+ "pass_a_gloss": "For these too are souls, whole throughout, unmixed and divine, for which reason also they move in a circle, the movement most akin to mind; for each of them is mind most pure. Therefore it is necessary for the air also to have been filled with living creatures; but these are unseen by us, because also the air itself is not visible to sense perception.",
+ "lemmas": [
+  {
+   "form": "ψυχαὶ",
+   "lemma": "ψυχή",
+   "gloss": "souls"
+  },
+  {
+   "form": "ὅλαι",
+   "lemma": "ὅλος",
+   "gloss": "whole"
+  },
+  {
+   "form": "ἀκήρατοί",
+   "lemma": "ἀκήρατος",
+   "gloss": "unmixed"
+  },
+  {
+   "form": "θεῖαι",
+   "lemma": "θεῖος",
+   "gloss": "divine"
+  },
+  {
+   "form": "κινοῦνται",
+   "lemma": "κινέω",
+   "gloss": "they move"
+  },
+  {
+   "form": "συγγενεστάτην",
+   "lemma": "συγγενής",
+   "gloss": "most akin"
+  },
+  {
+   "form": "νῷ",
+   "lemma": "νοῦς",
+   "gloss": "mind"
+  },
+  {
+   "form": "ἀκραιφνέστατος",
+   "lemma": "ἀκραιφνής",
+   "gloss": "most pure"
+  },
+  {
+   "form": "ἀέρα",
+   "lemma": "ἀήρ",
+   "gloss": "air"
+  },
+  {
+   "form": "ζῴων",
+   "lemma": "ζῷον",
+   "gloss": "living creatures"
+  },
+  {
+   "form": "πεπληρῶσθαι",
+   "lemma": "πληρόω",
+   "gloss": "to have been filled"
+  },
+  {
+   "form": "ἀόρατα",
+   "lemma": "ἀόρατος",
+   "gloss": "unseen"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ψυχαὶ",
+   "english": "souls",
+   "why": "required by brief glossary for bodiless minds",
+   "rejected": [
+    "psyches",
+    "inner selves"
+   ]
+  },
+  {
+   "term": "νῷ, νοῦς",
+   "english": "mind",
+   "why": "required by brief glossary for the heavenly part in a human and here in stars",
+   "rejected": [
+    "intellect",
+    "nous"
+   ]
+  },
+  {
+   "term": "ζῴων",
+   "english": "living creatures",
+   "why": "keeps literal sense for inhabitants of an elemental region",
+   "rejected": [
+    "animals",
+    "beasts"
+   ]
+  },
+  {
+   "term": "οὐχ ὁρατὸς αἰσθήσει",
+   "english": "not visible to sense perception",
+   "why": "keeps negation and dative force that invisibility is relative to sense",
+   "rejected": [
+    "invisible"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "For the stars themselves are souls, whole through and through, unmixed and divine. So they circle in the motion most akin to mind. Each star is purest mind. Then the air too must be filled with living creatures. We cannot see them, for air itself is not visible to sense perception."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "751a88db4ef950457001fdc94c5e61ea1f358d54e11fe82da972c7a7fb63c39e",
+ "source_sha256": "6b0fcc2b17633e8b5e90868669f76aba854d558bbe425d0e7a84e11b9d7ed115",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 2,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 2,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "For the stars themselves are souls",
+    "source_quote": "καὶ γὰρ οὗτοι ψυχαὶ ὅλαι δι’ ὅλων ἀκήρατοί τε καὶ θεῖαι",
+    "why": "Source says 'these' (οὗτοι), referring to the souls just discussed. 'Stars' is not in this clause. It is a false referent and changes the claim.",
+    "fix": "For these too are souls, whole through and through, unmixed and divine, and so they move in a circle, the motion most akin to mind.",
+    "model": "claude-sonnet-5-5",
+    "rejected_by": "codex",
+    "ruling": "Masculine οὗτοι cannot directly refer to feminine ψυχαί. The circular motion κύκλῳ κινοῦνται supports identifying the referents as stars."
+   },
+   {
+    "class": "addition",
+    "severity": "major",
+    "quote": "Each star is purest mind.",
+    "source_quote": "νοῦς γὰρ ἕκαστος αὐτῶν ἀκραιφνέστατος",
+    "why": "Source says each of them is purest mind, with no 'star'. The English also drops the explanatory γάρ, which makes this the reason for the circular motion.",
+    "fix": "for each of them is purest mind.",
+    "model": "claude-sonnet-5-5",
+    "rejected_by": "codex",
+    "ruling": "ἕκαστος αὐτῶν continues the same referent. The explanatory force of γάρ remains readily inferable from the adjacent sentences."
+   }
+  ]
+ }
+}
