@@ -439,12 +439,12 @@ class Waiting(unittest.TestCase):
                 mock.patch.object(pc, "_run_cursor", lambda *a: ("second", False)):
             t = self.clock.t
             (mdir / "claude.json").write_text(json.dumps({"at": t, "windows": {"five_hour": {"used_percentage": 40, "resets_at": t + 3600},
-                                                                                "seven_day": {"used_percentage": 91, "resets_at": t + 86400}}}))
+                                                                                "seven_day": {"used_percentage": 100, "resets_at": t + 86400}}}))
             self.assertTrue(pc.tight("claude"))
             self.assertEqual(pc.chat("claude-opus-5-5", msg)["door"], "cursor/claude-opus-5-5-high")
             pc.pause("cursor", self.clock.now() + pc.timedelta(hours=1), "quota")
             self.assertEqual(pc.route("cursor/claude-opus-5-5-high")[0], "cursor/claude-opus-5-5-high")   # never onto a plan whose meter is high
-            (mdir / "claude.json").write_text(json.dumps({"at": t, "windows": {"seven_day": {"used_percentage": 91, "resets_at": t - 5}}}))
+            (mdir / "claude.json").write_text(json.dumps({"at": t, "windows": {"seven_day": {"used_percentage": 100, "resets_at": t - 5}}}))
             self.assertFalse(pc.tight("claude"))                                    # the window has reset: the reading is dead
             (mdir / "claude.json").write_text("not json")
             self.assertEqual(pc.meter("claude"), {})
@@ -510,13 +510,25 @@ class Waiting(unittest.TestCase):
         pro = agy + "Gemini 4 Argon\tGemini 4 Argon Weekly Limit\t24%\t2026-11-17T21:30:51Z\n"
         self.assertEqual(pc.parse_agy_usage(pro)["agy-argon"]["seven_day"]["used_percentage"], 76.0)
 
+    def test_shared_binary_reads_each_cli_meter_and_preserves_last_good_value(self):
+        mdir = self._meters("weekly-cli")
+        def reply(used):
+            return mock.Mock(stdout=json.dumps({"status": "ok", "period": "weekly", "usedPercent": used,
+                                                "resetsAt": "2030-01-01T00:00:00Z"}))
+        with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "CURSOR", pc.GROK), \
+                mock.patch.object(pc.subprocess, "run", side_effect=[reply(4), reply(7), reply(101), reply(None)]):
+            pc._grok_usage_note()
+            pc._grok_usage_note()
+            self.assertEqual(pc.meter("grok")["seven_day"]["used_percentage"], 4)
+            self.assertEqual(pc.meter("cursor")["seven_day"]["used_percentage"], 7)
+
     def test_fresh_panel_with_room_clears_a_stale_agy_pause(self):
         far = (pc._now() + timedelta(days=5)).isoformat()
         with pc._state() as s:
             s["agy/claude"] = {"paused_until": far, "why": "Individual quota reached"}
             s["agy/gemini"] = {"paused_until": far, "why": "Individual quota reached"}
         room = {"seven_day": {"used_percentage": 0.0, "resets_at": 0}, "five_hour": {"used_percentage": 0.0, "resets_at": 0}}
-        full = {"seven_day": {"used_percentage": 95.0, "resets_at": 0}}
+        full = {"seven_day": {"used_percentage": 100.0, "resets_at": 0}}
         self.assertEqual(pc._clear_agy_pauses_with_room({"agy-claude": room, "agy-gemini": full}), ["agy/claude"])
         self.assertIsNone(pc.paused_until("agy/claude"))
         self.assertIsNotNone(pc.paused_until("agy/gemini"))      # still over the hold line: the pause stands
@@ -536,9 +548,9 @@ class Waiting(unittest.TestCase):
             self.assertFalse(pc.tight("claude-opus-5-5"))
             self.assertEqual(pc.route("claude-opus-5-5")[0], "claude-opus-5-5")
             pc.pause("claude", self.clock.now() + pc.timedelta(hours=2), "limit")
-            self.assertEqual(pc.route("claude-opus-5-5")[0], "claude-opus-5-5")              # no second door since 9 Dec 2026: it waits
+            self.assertEqual(pc.route("claude-opus-5-5")[0], "agy/claude-opus-5-5-medium")
             self.assertIn("agy-claude", pc.status()["agy"]["group_meters"])
-            self.assertIn("HELD", pc.table())                       # 92% and 95% used: past the hold line
+            self.assertTrue(pc.door_open("agy/claude-opus-5-5-medium"))
             self.assertEqual(pc.refresh_meters(), {})                       # off in tests unless forced
         with mock.patch.object(pc, "_grok_usage_note", lambda: "no meter yet"), mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "_read_muse_usage", side_effect=OSError("no muse")), \
                 mock.patch.object(pc, "_read_agy_usage", lambda: ""):
@@ -600,8 +612,8 @@ class Waiting(unittest.TestCase):
             st = pc.status()["claude"]
             self.assertIsNone(st["held_until"])
             self.assertEqual(st["budget_wait_s"], 0)
-            self.assertEqual(st["hold_pct"], 80.0)
-            self._put(mdir, "claude", 82, 3)
+            self.assertEqual(st["hold_pct"], 100.0)
+            self._put(mdir, "claude", 100, 3)
             held = datetime.fromisoformat(pc.status()["claude"]["held_until"])
             self.assertLess(abs(held.timestamp() - (self.clock.t + 3 * 3600)), 2)
 
@@ -611,57 +623,51 @@ class Waiting(unittest.TestCase):
                 pc.chat("muse", [{"role": "user", "content": "x"}])
         self.assertGreater(pc.status()["muse"]["budget_wait_s"], 3600)
 
-    def test_nearly_full_meter_holds_background_calls_until_the_window_resets(self):
+    def test_full_meter_holds_background_calls_until_the_window_resets(self):
         msg = [{"role": "user", "content": "x"}]
         mdir = self._meters("hold1")
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "_run_grok", lambda *a: ("ok", False)), \
                 mock.patch.object(pc, "_grok_ledger", lambda **k: None):
-            self._put(mdir, "grok", 79, 3)
+            self._put(mdir, "grok", 99, 3)
             self.assertIsNone(pc.hold_until("grok-4.7"))
             self.assertEqual(pc.chat("grok-4.7", msg)["content"], "ok")
-            self.assertLess(self.clock.t - NOW.timestamp(), 5)             # under 80%: no wait
-            self._put(mdir, "grok", 82, 2 / 60.0)                          # short 2-min hold: waits cleanly
+            self.assertLess(self.clock.t - NOW.timestamp(), 5)             # capacity available
+            self._put(mdir, "grok", 100, 2 / 60.0)                          # short 2-min hold: waits cleanly
             self.assertIn("HELD", pc.table())
             self.assertIn("own plan", pc.route("grok-4.7")[1])             # Grok has no second door
             self.assertEqual(pc.chat("grok-4.7", msg)["content"], "ok")
             self.assertGreaterEqual(self.clock.t - NOW.timestamp(), 120)
             self.assertLess(self.clock.t - NOW.timestamp(), 300)
-            self._put(mdir, "grok", 82, 3)                                 # 3-hour hold: fails fast, never sleeps hours
+            self._put(mdir, "grok", 100, 3)                                 # 3-hour hold: fails fast, never sleeps hours
             t_before = self.clock.t
             self.assertIn(pc.PAUSED, pc.chat("grok-4.7", msg)["error"])
             self.assertLess(self.clock.t - t_before, 5)
-            self._put(mdir, "grok", 97, 9)                                 # past the longest wait: the caller is told why
+            self._put(mdir, "grok", 100, 9)                                 # past the longest wait: the caller is told why
             r = pc.chat("grok-4.7", msg)
             self.assertIn(pc.PAUSED, r["error"])
-            self.assertIn("kept for the owner", r["error"])
+            self.assertIn("meter at 100%", r["error"])
             with mock.patch.object(pc, "HOLD", False):                     # a run the owner asked for
                 self.assertEqual(pc.chat("grok-4.7", msg)["content"], "ok")
-            self._put(mdir, "grok", 95, 0)                                 # no reset time given: read again later, never forever
+            self._put(mdir, "grok", 100, 0)                                 # no reset time given: read again later, never forever
             with mock.patch.object(pc, "MAX_WAIT_S", 3 * 3600):
                 self.assertIn(pc.PAUSED, pc.chat("grok-4.7", msg)["error"])
 
-    def test_weekly_meter_far_ahead_of_pace_holds_until_the_clock_catches_up(self):
-        # 19 Nov 2026: agy Claude/GPT week at 52% used about 3 hours after its weekly reset.
+    def test_fresh_capacity_beats_local_call_counts_and_weekly_pacing(self):
         mdir = self._meters("pace")
-        with mock.patch.object(pc, "METER_DIR", mdir):
-            week = 7 * 24
-            self._put(mdir, "grok", 52, week - 3)                 # 3 h into the week, 52% used
-            held = pc.hold_until("grok-4.7")
-            self.assertIsNotNone(held)
-            start = self.clock.t - 3 * 3600
-            self.assertLess(abs(held.timestamp() - (start + 0.37 * week * 3600)), 2)   # 52 - 15 = 37% of the week
-            self.assertIsNone(pc.hold_until("agy/gemini-4-neon-medium"))             # other group untouched
-            self._put(mdir, "grok", 30, week - 48)               # 2 days in (28.6%), 30% used: on pace
-            self.assertIsNone(pc.hold_until("grok-4.7"))
-            self._put(mdir, "grok", 20, week - 1)                # early but under PLAN_PACE_MIN_USED
-            self.assertIsNone(pc.hold_until("grok-4.7"))
-            self._put(mdir, "grok", 60, 3, window="five_hour")   # five-hour windows: only the 90% rule
-            self.assertIsNone(pc.hold_until("grok-4.7"))
-            self._put(mdir, "grok", 52, week - 3)
-            self.assertIn("plan meter seven day 52% used, resets Mon 9:00 AM", pc.table())
-            self.assertIn("grok    HELD until", pc.table())
-            with mock.patch.object(pc, "HOLD", False):                 # the owner's own run is never held
-                self.assertIsNone(pc.hold_until("grok-4.7"))
+        with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "budgets", return_value=(1, 1)):
+            for key, model, plan in [("agy-gemini", "agy/gemini-4-carbon-high", "agy"),
+                                     ("claude", "claude-sonnet-5-5", "claude"), ("codex", "codex", "codex")]:
+                pc._record_call(plan, self.clock.now())
+                self.assertFalse(pc.door_open(model))
+                self._put(mdir, key, 32, 162)
+                self.assertTrue(pc.door_open(model))
+                self._put(mdir, key, 99, 162)
+                self.assertTrue(pc.door_open(model))
+                self._put(mdir, key, 100, 3, window="five_hour")
+                self.assertFalse(pc.door_open(model))
+            self._put(mdir, "codex", 28, 162)
+            self.clock.t += 7 * 3600
+            self.assertFalse(pc.door_open("codex"))
 
     @mock.patch.object(pc, "SPILL", True)
     def test_hold_takes_a_second_door_first_and_group_meters_hold_only_their_models(self):
@@ -669,7 +675,7 @@ class Waiting(unittest.TestCase):
         mdir = self._meters("hold2")
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "_run_claude", lambda *a: ("own", False)), \
                 mock.patch.object(pc, "_run_agy", lambda *a: ("agy", False)):
-            self._put(mdir, "agy-claude", 93, 40)
+            self._put(mdir, "agy-claude", 100, 40)
             self.assertEqual(pc.chat("agy/gemini-4-neon-medium", msg)["content"], "agy")      # another group: not held
             self.assertLess(self.clock.t - NOW.timestamp(), 5)
             self.assertIsNone(pc.hold_until("agy/gemini-4-neon-medium"))
@@ -689,8 +695,8 @@ class Waiting(unittest.TestCase):
             self.assertEqual(key_calls, [])
             self.assertEqual(pc.chat("agy/gemini-4-neon-medium", msg)["content"], "sub")
             self.assertEqual(key_calls, [])
-            # The subscription's Gemini is held (meter at 95%): the key takes the call.
-            self._put(mdir, "agy-gemini", 95, 20)
+            # The subscription's Gemini is held (meter at 100%): the key takes the call.
+            self._put(mdir, "agy-gemini", 100, 20)
             r = pc.chat("gemini-api/gemini-3.8-flash", msg)
             self.assertEqual((r["content"], r["door"]), ("key", "gemini-api/gemini-3.8-flash"))
             r = pc.chat("agy/gemini-4-neon-medium", msg)
@@ -722,7 +728,7 @@ class Waiting(unittest.TestCase):
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "desktop_session", lambda: True), \
                 mock.patch.object(pc, "_run_agy", lambda *a: ("sub", False)), \
                 mock.patch.object(pc, "_run_gemkey", lambda *a: ("Gemini key: today's batch of 50 is used (over_plan)", True, tomorrow)):
-            self._put(mdir, "agy-gemini", 95, 3 / 60.0)
+            self._put(mdir, "agy-gemini", 100, 3 / 60.0)
             r = pc.chat("agy/gemini-4-neon-medium", msg)
             self.assertEqual(r["content"], "sub")                           # key closed: waited 3 min for the subscription
             self.assertIsNotNone(pc.paused_until("gemkey"))
@@ -739,14 +745,14 @@ class Waiting(unittest.TestCase):
         msg = [{"role": "user", "content": "x"}]
         mdir = self._meters("hold_fast")
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "_run_grok", lambda *a: ("ok", False)),                 mock.patch.object(pc, "_grok_ledger", lambda **k: None):
-            self._put(mdir, "grok", 85, 5)  # 5 hours left (< 6h MAX_WAIT_S, > 5m HOLD_MAX_WAIT_S)
+            self._put(mdir, "grok", 100, 5)  # 5 hours left (< 6h MAX_WAIT_S, > 5m HOLD_MAX_WAIT_S)
             t0 = self.clock.t
             res = pc.chat("grok-4.7", msg)
             self.assertIn(pc.PAUSED, res["error"])
-            self.assertIn("kept for the owner", res["error"])
+            self.assertIn("meter at 100%", res["error"])
             self.assertEqual(self.clock.t, t0)  # zero sleep
             with mock.patch.object(pc, "HOLD_MAX_WAIT_S", 0.0):
-                self._put(mdir, "grok", 85, 1 / 60.0)  # even a 1-min hold fails immediately when HOLD_MAX_WAIT_S=0
+                self._put(mdir, "grok", 100, 1 / 60.0)  # even a 1-min hold fails immediately when HOLD_MAX_WAIT_S=0
                 t1 = self.clock.t
                 res2 = pc.chat("grok-4.7", msg)
                 self.assertIn(pc.PAUSED, res2["error"])
@@ -759,7 +765,7 @@ class Waiting(unittest.TestCase):
             self._put(mdir, "grok", 31, 60)
             self._put(mdir, "muse", 1, 90)
             self._put(mdir, "agy-gemini", 3, 100)
-            self._put(mdir, "agy-claude", 95, 100)
+            self._put(mdir, "agy-claude", 100, 100)
             got = pc.pick(["grok-4.7", "agy/claude-opus-5-5-medium", "cursor/composer-2.5", "muse", "agy/gemini-4-neon-medium", "nope"])
             self.assertEqual([g[0] for g in got], ["muse", "agy/gemini-4-neon-medium", "grok-4.7", "cursor/composer-2.5",
                                                    "agy/claude-opus-5-5-medium", "nope"])
@@ -786,7 +792,7 @@ class CursorLane(unittest.TestCase):
     """The lane folder: outside HOME, private, every tool denied (tested against the real CLI 2026-11-11)."""
 
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(dir=os.confstr(65537))  # per-user temp, outside HOME like the real lane
+        self.tmp = tempfile.mkdtemp(dir=os.confstr(65537) if sys.platform == "darwin" else "/var/tmp")  # per-user temp, outside HOME like the real lane
         self.dir = Path(self.tmp) / "lane"
         self.p = mock.patch.object(pc, "CURSOR_DIR", self.dir)
         self.p.start()
@@ -973,7 +979,7 @@ class LocalOllamaLaneTests(unittest.TestCase):
             self.assertTrue(captured[-1][1]["think"])
             self.assertGreaterEqual(captured[-1][1]["options"]["num_predict"], 1024)
 
-            embs = pc.embed_local(["hello"])
+            embs = pc.embed_local(["hello"], model="mock-ollama")
             self.assertEqual(embs, [[0.1, 0.2]])
         finally:
             if old is None:

@@ -55,14 +55,10 @@ from the Claude Code status line (infra/SaneProcess/scripts/plan_usage_statuslin
 owner's own sessions too. Muse's comes from `muse usage --json` and Antigravity's from `agy -p "/usage"`
 (both found 2026-11-11; neither runs a model turn), read at most every PLAN_METER_REFRESH_S (10 min) by
 whichever process calls next; Antigravity has one meter per model group (agy-gemini, agy-claude, agy-gpt-oss,
-agy-argon). Grok and Cursor have no usage command that works headless here (`grok usage` answers only on
-Grok's daemon route, which this account is not on; cursor-agent has none), so scripts/tui_usage.py opens each
-app in a pseudo-terminal, types /usage and reads the panel (owner 2026-11-11: "upgrade the service modes or
-whatever is needed"); no model turn; at most every PLAN_TUI_METER_REFRESH_S (30 min); PLAN_TUI_METERS=0 turns
-it off. Both need the login keychain, so they read inside launchd lanes or gui-run.sh, not plain ssh. The two
-panels show one shared allowance (both 31% used, reset 14 Nov, on 2026-11-11). A meter at or over PLAN_TIGHT_PCT (85) sends background calls to a second door;
-a fresh meter well under an even pace (spare()) raises that plan's background budget. The other plans publish no meter: for them the signals are the plan's own "limit
-reached" message and our call counts.
+agy-argon). On Linux, Grok and Cursor support usage --json on the shared agent-host
+binary. Read each CLI separately when its terminal panel is missing. A fresh plan
+meter takes precedence over estimated hourly and daily call counts. If the meter
+is missing or stale, keep the call-count fallback and provider pauses.
 
   python3 scripts/plan_calls.py status          # pauses + budget, one JSON line
   python3 scripts/plan_calls.py table           # the same in plain English, with meters and second doors
@@ -70,13 +66,8 @@ reached" message and our call counts.
   python3 scripts/plan_calls.py meters          # read every plan's meter now
   python3 scripts/plan_calls.py pick <model> <model> ...   # the given lanes, most room first
 
-Hold (owner 2026-11-11: "build whats needed ... so you can coordinate properly"): once a meter that governs a
-model reaches PLAN_HOLD_PCT (90), background calls for it stop until that window resets, so the last tenth of
-every plan stays for the owner's own use. A second door is tried first. PLAN_HOLD=0 turns the hold off for a
-run the owner asked for.
-Pace hold (19 Nov 2026: agy's Claude/GPT week went 52% used in its first 3 hours): a weekly meter more than
-PLAN_PACE_MARGIN (15) points ahead of the share of the week that has passed (and at least PLAN_PACE_MIN_USED, 25%,
-used) also holds background calls, until the clock catches up. The week then lasts the week. Same off switch.
+Use available subscription capacity immediately. At exhaustion, try another included
+route before waiting for the provider reset. Keep explicit pauses and safety checks.
   python3 scripts/plan_calls.py smoke [model]   # one tiny call per plan
 """
 from __future__ import annotations
@@ -390,7 +381,7 @@ def _screen(model: str, system: str, user: str) -> str | None:
 
 # The same model on another plan. Own subscription first; see "Second doors" at the top.
 # 12 Dec 2026 (owner go): Dec 9 block lifted. agy Claude/GPT (`agy-claude`) is an independent weekly/5h pool
-# separate from Gemini (`agy-gemini`), bounded by PLAN_HOLD_PCT and PLAN_PACE_MARGIN.
+# separate from Gemini (`agy-gemini`), bounded by PLAN_HOLD_PCT.
 DOORS = {"claude-opus-5-5": ("agy/claude-opus-5-5-medium",),
          "claude-sonnet-5-5": ("agy/claude-sonnet-5-5-medium",)}
 for _lvl in ("low", "medium", "high"):
@@ -400,7 +391,7 @@ for _lvl in ("low", "medium", "high"):
 SPILL = os.environ.get("PLAN_SPILL", "1") != "0"
 SPILL_AFTER_S = float(os.environ.get("PLAN_SPILL_AFTER_S", "300"))
 METER_DIR = Path(os.environ.get("PLAN_METER_DIR") or Path.home() / ".sane" / "plan-usage")
-TIGHT_PCT = float(os.environ.get("PLAN_TIGHT_PCT", "85"))
+TIGHT_PCT = float(os.environ.get("PLAN_TIGHT_PCT", "100"))
 
 
 def meter(plan: str, now: datetime | None = None) -> dict:
@@ -463,30 +454,13 @@ def tight(name: str, now: datetime | None = None) -> bool:
 
 
 HOLD = os.environ.get("PLAN_HOLD", "1") != "0"
-HOLD_PCT = float(os.environ.get("PLAN_HOLD_PCT", "80"))
+HOLD_PCT = float(os.environ.get("PLAN_HOLD_PCT", "100"))
 HOLD_RECHECK_S = 1800.0   # a nearly full window that names no reset time is read again after this long
 HOLD_MAX_WAIT_S = float(os.environ.get("PLAN_HOLD_MAX_WAIT_S", "300"))  # never sleep hours on a moving meter hold
 
 
-PACE_MARGIN = float(os.environ.get("PLAN_PACE_MARGIN", "15"))     # points a weekly meter may run ahead of the clock
-PACE_MIN_USED = float(os.environ.get("PLAN_PACE_MIN_USED", "25"))
-
-
-def pace_until(used: float, resets_at: float, window: str, now_ts: float) -> float | None:
-    """When a weekly window that is ahead of an even pace is back within PLAN_PACE_MARGIN points of it (a time),
-    or None when it is not ahead. Only seven-day windows with a reset time; five-hour windows just use the 90% hold."""
-    if window != "seven_day" or not resets_at or used < PACE_MIN_USED:
-        return None
-    span = WINDOW_S[window]
-    passed = 100.0 * (1 - (resets_at - now_ts) / span)
-    if used <= passed + PACE_MARGIN:
-        return None
-    return resets_at - span * (1 - (used - PACE_MARGIN) / 100.0)
-
-
 def hold_until(name: str, now: datetime | None = None) -> datetime | None:
-    """When background calls for this model (or plan) may start again: the latest of the resets of meter windows
-    at or over PLAN_HOLD_PCT and the times weekly windows ahead of pace catch up (pace_until), or None."""
+    """Latest reset of a full window or an explicit background reservation."""
     if not HOLD:
         return None
     now = now or _now()
@@ -497,10 +471,6 @@ def hold_until(name: str, now: datetime | None = None) -> datetime | None:
                 continue
             if w["used_percentage"] >= HOLD_PCT:
                 resets.append(w["resets_at"] or now.timestamp() + HOLD_RECHECK_S)
-            else:
-                t = pace_until(w["used_percentage"], w["resets_at"], k, now.timestamp())
-                if t:
-                    resets.append(t)
     if os.environ.get("PLAN_RESPECT_BG_HOLD") == "1" and "agy-gemini" in meter_keys(name):
         bg_path = Path(os.environ.get("PLAN_AGY_GEMINI_BG_HOLD_FILE") or (Path.home() / ".sane" / "agy-gemini-bg-hold.json"))
         try:
@@ -537,7 +507,7 @@ def pick(models: list, now: datetime | None = None) -> list:
         if plan is None:
             rows.append((m, False, None, "not a plan model", i))
             continue
-        until, over, room = blocked_until(m, now), _budget_wait(plan, now), headroom(m, now)
+        until, over, room = blocked_until(m, now), _budget_wait(plan, now, m), headroom(m, now)
         note = ("waits until " + _clock(until.timestamp())) if until else ("our own limit, %d min" % (over // 60 + 1)) if over else "room now"
         rows.append((m, not until and not over, room, note, i))
     rows.sort(key=lambda r: (r[3] == "not a plan model", not r[1], -(50.0 if r[2] is None else r[2]), r[4]))
@@ -587,7 +557,7 @@ def _effective_block(model: str, now: datetime) -> datetime | None:
     if plan is None:
         return None
     b = blocked_until(model, now)
-    bw = 0.0 if plan == "local" else _budget_wait(plan, now)
+    bw = 0.0 if plan == "local" else _budget_wait(plan, now, model)
     if bw > 0:
         bu = now + timedelta(seconds=bw)
         return bu if b is None or bu > b else b
@@ -595,7 +565,7 @@ def _effective_block(model: str, now: datetime) -> datetime | None:
 
 
 def pair_open(pair: tuple[str, str] | list[str], now: datetime | None = None) -> bool:
-    """True when every model in pair has its own plan open right now (not paused, held, over budget, or ahead of weekly pace)."""
+    """True when every model in pair has its own plan open right now (not paused, held, over budget)."""
     now = now or _now()
     return all(plan_of(m) is not None and _effective_block(m, now) is None for m in pair)
 
@@ -841,7 +811,7 @@ def refresh_meters(force: bool = False) -> dict:
                 for key, windows in found.items():
                     _put_meter(key, windows, now)
                 done[src] = sorted(found)
-            if not done.get("grok"):
+            if not done.get("grok") or not done.get("cursor"):
                 done["grok_json"] = _grok_usage_note()
     _share_meters([k for src in ("muse", "agy", "grok", "cursor") for k in done.get(src, [])])
     return done
@@ -886,24 +856,36 @@ def _share_meters(keys: list) -> None:
 
 
 def _grok_usage_note() -> str:
-    """`grok usage --json` prints the plan limit only on Grok daemon route, which this account was not on when this
-    was written (2026-11-11). Tried on every refresh: the day it answers, the raw JSON is kept as grok.raw.json so
-    a parser can be written from a real sample (none is guessed here)."""
-    try:
-        r = subprocess.run([GROK, "usage", "--json"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
-    except Exception as e:  # noqa: BLE001
-        return f"not read: {type(e).__name__}"
-    if r.returncode == 0 and r.stdout.strip().startswith("{"):
-        (METER_DIR / "grok.raw.json").write_text(r.stdout)
-        return "ANSWERED: raw JSON saved as grok.raw.json; write parse_grok_usage from it"
-    return "no meter yet: " + (r.stderr or r.stdout).strip().splitlines()[0][:140] if (r.stderr or r.stdout).strip() else "no meter yet"
+    """Read each CLI's own weekly meter. On Linux cursor-agent also supports usage --json."""
+    updated = []
+    for key, exe in (("grok", GROK), ("cursor", CURSOR)):
+        if key == "cursor" and Path(CURSOR).resolve() != Path(GROK).resolve():
+            continue
+        try:
+            r = subprocess.run([exe, "usage", "--json"], stdin=subprocess.DEVNULL,
+                               capture_output=True, text=True, timeout=30, check=True)
+            data = json.loads(r.stdout)
+            if data.get("status") != "ok" or data.get("period") != "weekly" or data.get("partialFailure"):
+                continue
+            used = float(data["usedPercent"])
+            reset = datetime.fromisoformat(data["resetsAt"].replace("Z", "+00:00")).timestamp()
+            now = time.time()
+            if not 0 <= used <= 100 or reset <= now:
+                continue
+            _put_meter(key, {"seven_day": {"used_percentage": used, "resets_at": reset}}, now)
+            if key == "grok":
+                (METER_DIR / "grok.raw.json").write_text(r.stdout)
+            updated.append(key)
+        except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError):
+            continue
+    return "weekly meter updated: " + ", ".join(updated) if updated else "no meter yet"
 
 
 def door_open(model: str, now: datetime | None = None) -> bool:
     """A door that would answer now: known, not paused, inside its soft budget, meter not high."""
     now = now or _now()
     plan = plan_of(model)
-    return bool(plan) and not blocked_until(model, now) and not _budget_wait(plan, now) and not tight(model, now)
+    return bool(plan) and not blocked_until(model, now) and not _budget_wait(plan, now, model) and not tight(model, now)
 
 
 def route(model: str, now: datetime | None = None) -> tuple[str, str]:
@@ -912,7 +894,7 @@ def route(model: str, now: datetime | None = None) -> tuple[str, str]:
     plan = plan_of(model)
     if plan is None:
         return model, "not a plan model"
-    until, over = blocked_until(model, now), _budget_wait(plan, now)
+    until, over = blocked_until(model, now), _budget_wait(plan, now, model)
     wait = ((until - now).total_seconds() if until else 0) or over
     if not (SPILL and (wait >= SPILL_AFTER_S or tight(model, now))):
         return model, "own plan" + (f", after a wait of {wait:.0f} s" if wait else "")
@@ -1137,8 +1119,12 @@ def _with_spare(per_hour: int, per_day: int, spare_now: bool) -> tuple[int, int]
     return (per_hour, int(per_day * SPARE_DAY_FACTOR)) if spare_now else (per_hour, per_day)
 
 
-def _budget_wait(plan: str, now: datetime) -> float:
-    """Seconds until the plan's soft hourly and daily budgets both have room (0 = go)."""
+def _budget_wait(plan: str, now: datetime, model: str | None = None) -> float:
+    """For metered subscriptions, fall back to call counts without a fresh reading."""
+    if plan in ("claude", "codex", "cursor", "agy", "grok"):
+        keys = meter_keys(model or plan)
+        if all(0 <= now.timestamp() - meter(key, now).get("_at", 0) <= METER_FRESH_S for key in keys):
+            return 0.0
     per_hour, per_day = budgets(plan, now)
     t = now.timestamp()
     with _state() as s:
@@ -1159,7 +1145,8 @@ def _record_call(plan: str, now: datetime) -> None:
     (2026-10-19: 120 'runner not alive' failures used up Muse's hour)."""
     with _state() as s:
         c = s.setdefault(plan, {})
-        c.setdefault("calls", []).append(now.timestamp())
+        t = now.timestamp()
+        c["calls"] = [x for x in c.get("calls", []) if x > t - 86400] + [t]
         c["calls_total"] = int(c.get("calls_total", 0)) + 1
 
 
@@ -1865,8 +1852,8 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
     """vendor_call-shaped result: {"content", "ms"} or {"error", "ms"}; "door" names another plan's
     door when that one answered.
 
-    Waits out a spent usage window (and the soft Claude budget) instead of failing, unless a second
-    door to the same model has room (see "Second doors" at the top)."""
+    Try another eligible route to the same model before waiting. Return PAUSED
+    if the wait exceeds the configured deadline."""
     plan = plan_of(model)
     if plan is None:
         return {"error": f"not a plan model: {model}", "ms": 0}
@@ -1887,7 +1874,7 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
         r = _second_door(model, messages, max_tokens, float("inf"), tried)
         if r:
             return r
-    if _spill and tight(model):  # the plan's own meter is high: leave what is left to the owner
+    if _spill and tight(model):  # try an alternate route before waiting
         r = _second_door(model, messages, max_tokens, 0.0, tried)
         if r:
             return r
@@ -1901,11 +1888,11 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
                 return r
             is_hold = not paused_until(key, now)
             if (is_hold and wait > HOLD_MAX_WAIT_S) or time.time() + wait > deadline:
-                why = "" if not is_hold else f" (meter at {HOLD_PCT:.0f}% or more, or a weekly meter ahead of an even pace: the rest is kept for the owner)"
+                why = "" if not is_hold else f" (meter at {HOLD_PCT:.0f}% or more, or active reservation)"
                 return {"error": f"{PAUSED}: {key} until {until.isoformat()}{why}", "ms": int((time.time() - t0) * 1000)}
             _sleep(wait)
             continue
-        wait = _budget_wait(plan, now)
+        wait = _budget_wait(plan, now, model)
         if wait:
             r = _second_door(model, messages, max_tokens, wait, tried) if _spill else None
             if r:
@@ -2043,7 +2030,7 @@ def table() -> str:
         if p["paused_until"]:
             state = "spent until " + _clock(datetime.fromisoformat(p["paused_until"]).timestamp())
         elif held:
-            state = f"HELD until {_clock(held.timestamp())} (meter at {HOLD_PCT:.0f}% or more, or the week used faster than it passes; the rest is kept for you)"
+            state = f"HELD until {_clock(held.timestamp())} (meter at {HOLD_PCT:.0f}% or more, or active reservation)"
         elif over:
             state = "at our own limit until " + _clock(now.timestamp() + over)
         else:
