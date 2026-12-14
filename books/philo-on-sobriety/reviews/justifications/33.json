@@ -1,0 +1,146 @@
+{
+ "excerpt_id": "philo-on-sobriety:33",
+ "section": "33",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "ἀλλ’ ἐσκέψαντο μὲν ἐφ’ ἑαυτῶν ἴσως οἷς ἔθος ἀκριβοῦν τὰς ῥητὰς καὶ προχείρους ἀποδόσεις ἐν τοῖς νόμοις· ἡμεῖς δὲ πειθόμενοι τῷ ὑποβάλλοντι ὀρθῷ λόγῳ τὴν ἐγκειμένην ἀπόδοσιν διερμηνεύσωμεν ἐκεῖνα ἀναγκαίως",
+ "thought_title": "Seeking the meaning inside the laws",
+ "orientation": "Philo is starting his commentary and states how he will handle the text of the Law.",
+ "pass_a_gloss": "But perhaps those whose custom it is to make precise the stated and ready at hand renderings in the laws examined them by themselves; but we, obeying the right reason that puts it forward, let us explain the rendering that lies within, after first stating those things as necessary",
+ "lemmas": [
+  {
+   "form": "ἐσκέψαντο",
+   "lemma": "σκέπτομαι",
+   "gloss": "examined"
+  },
+  {
+   "form": "ἀκριβοῦν",
+   "lemma": "ἀκριβόω",
+   "gloss": "to make precise"
+  },
+  {
+   "form": "ῥητὰς",
+   "lemma": "ῥητός",
+   "gloss": "stated expressly"
+  },
+  {
+   "form": "προχείρους",
+   "lemma": "πρόχειρος",
+   "gloss": "ready at hand"
+  },
+  {
+   "form": "ἀποδόσεις",
+   "lemma": "ἀπόδοσις",
+   "gloss": "rendering"
+  },
+  {
+   "form": "πειθόμενοι",
+   "lemma": "πείθω",
+   "gloss": "obeying"
+  },
+  {
+   "form": "ὑποβάλλοντι",
+   "lemma": "ὑποβάλλω",
+   "gloss": "putting forward"
+  },
+  {
+   "form": "ὀρθῷ",
+   "lemma": "ὀρθός",
+   "gloss": "right"
+  },
+  {
+   "form": "λόγῳ",
+   "lemma": "λόγος",
+   "gloss": "reason here"
+  },
+  {
+   "form": "ἐγκειμένην",
+   "lemma": "ἔγκειμαι",
+   "gloss": "lying within"
+  },
+  {
+   "form": "διερμηνεύσωμεν",
+   "lemma": "διερμηνεύω",
+   "gloss": "interpret"
+  },
+  {
+   "form": "ἀναγκαίως",
+   "lemma": "ἀναγκαίως",
+   "gloss": "as necessary"
+  }
+ ],
+ "choices": [
+  {
+   "term": "τὰς ῥητὰς καὶ προχείρους ἀποδόσεις",
+   "english": "the stated and ready at hand renderings",
+   "why": "keeps both adjectives literal and keeps ἀπόδοσις as neutral rendering, in contrast to the underlying one below",
+   "rejected": [
+    "the literal and obvious interpretations"
+   ]
+  },
+  {
+   "term": "τὴν ἐγκειμένην ἀπόδοσιν",
+   "english": "the rendering that lies within",
+   "why": "renders the participle literally as what lies in the text, not yet allegory",
+   "rejected": [
+    "the hidden allegorical sense"
+   ]
+  },
+  {
+   "term": "τῷ ὑποβάλλοντι ὀρθῷ λόγῳ",
+   "english": "the right reason that puts it forward",
+   "why": "keeps dative of obedience and participial cause, with ὀρθός as right",
+   "rejected": [
+    "sound reason suggesting"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "Perhaps others have examined these matters by themselves already, those whose habit is to make precise the plain meanings stated and ready to hand in the laws. But we obey the right reason that sets the question before us. Let us unfold, as we must, the meaning that lies within them."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "b0d51f34363a3110081699e7f9e95143326a1d30fbb70bc28cda197845ee7399",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "the right reason that sets the question before us",
+    "source_quote": "τῷ ὑποβάλλοντι ὀρθῷ λόγῳ τὴν ἐγκειμένην ἀπόδοσιν",
+    "why": "Right reason suggests the underlying explanation, whereas the English makes it pose the question. This changes its role in Philo’s interpretation.",
+    "fix": "Let us follow right reason, which suggests the underlying explanation, and interpret these matters as we must.",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ὑποβάλλοντι means 'suggesting/putting forward'; 'sets before us' is within range, and ἀπόδοσιν is rendered separately as 'meaning'. Role of right reason is not materially changed."
+   }
+  ]
+ }
+}

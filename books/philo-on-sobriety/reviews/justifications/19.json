@@ -1,0 +1,144 @@
+{
+ "excerpt_id": "philo-on-sobriety:19",
+ "section": "19",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "οὕτως καὶ τοὺς συνέδρους τοῦ θεοφιλοῦς τὸν δέκα ἑβδομάδων ἀριθμὸν εἰληχότας πρεσβυτέρους ὀνομάζειν ἔθος· λέγεται γάρ· „συνάγαγέ μοι ἑβδομήκοντα ἄνδρας ἀπὸ τῶν πρεσβυτέρων Ἰσραήλ, οὓς αὐτὸς σὺ οἶδας ὅτι οὗτοί εἰσι πρεσβύτεροι„ (Num. 11, 16).",
+ "thought_title": "The seventy counselors called respected elders",
+ "orientation": "Philo is still proving that respected elder in the Law means moral fitness, not old age, and now turns to the seventy men around Moses.",
+ "pass_a_gloss": "In this same way also it is a custom to call respected elders the fellow counselors of the one beloved by God who have obtained the number of ten sevens. For it is said: Gather for me seventy men from the respected elders of Israel, whom you yourself know that these are respected elders.",
+ "lemmas": [
+  {
+   "form": "οὕτως",
+   "lemma": "οὕτως",
+   "gloss": "in this way"
+  },
+  {
+   "form": "συνέδρους",
+   "lemma": "σύνεδρος",
+   "gloss": "fellow counselor"
+  },
+  {
+   "form": "θεοφιλοῦς",
+   "lemma": "θεοφιλής",
+   "gloss": "beloved by God"
+  },
+  {
+   "form": "ἑβδομάδων",
+   "lemma": "ἑβδομάς",
+   "gloss": "group of seven"
+  },
+  {
+   "form": "εἰληχότας",
+   "lemma": "λαγχάνω",
+   "gloss": "have obtained"
+  },
+  {
+   "form": "πρεσβυτέρους",
+   "lemma": "πρεσβύτερος",
+   "gloss": "respected elder"
+  },
+  {
+   "form": "ὀνομάζειν",
+   "lemma": "ὀνομάζω",
+   "gloss": "to call by name"
+  },
+  {
+   "form": "ἔθος",
+   "lemma": "ἔθος",
+   "gloss": "custom"
+  },
+  {
+   "form": "συνάγαγέ",
+   "lemma": "συνάγω",
+   "gloss": "gather"
+  },
+  {
+   "form": "οἶδας",
+   "lemma": "οἶδα",
+   "gloss": "know"
+  }
+ ],
+ "choices": [
+  {
+   "term": "πρεσβυτέρους",
+   "english": "respected elders",
+   "why": "locked brief glossary for moral maturity, not age",
+   "rejected": [
+    "elders",
+    "old men",
+    "presbyters"
+   ]
+  },
+  {
+   "term": "συνέδρους τοῦ θεοφιλοῦς",
+   "english": "fellow counselors of the one beloved by God",
+   "why": "keeps distinct offices and avoids hyphen compound while naming Moses by description",
+   "rejected": [
+    "council of the God-beloved"
+   ]
+  },
+  {
+   "term": "τὸν δέκα ἑβδομάδων ἀριθμὸν",
+   "english": "the number of ten sevens",
+   "why": "literal for seventy, preserving source arithmetic phrasing",
+   "rejected": [
+    "seventy"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Numbers 11:16",
+   "method": "quotation",
+   "note": "συνάγαγέ μοι ἑβδομήκοντα ἄνδρας ἀπὸ τῶν πρεσβυτέρων Ἰσραήλ, οὓς αὐτὸς σὺ οἶδας ὅτι οὗτοί εἰσι πρεσβύτεροι"
+  }
+ ],
+ "pass_b_english": [
+  "So too it is customary to call the fellow counselors of the one beloved by God respected elders, for they received the number of ten sevens. Scripture says, \"Gather to me seventy men from the respected elders of Israel, men you yourself know to be respected elders\" (Numbers 11:16)."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "adab70f505d74535d363120bb7c27f0fd9382c87d492f94ae3523fd70e55c257",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "addition",
+    "severity": "major",
+    "quote": "for they received the number of ten sevens",
+    "source_quote": "τὸν δέκα ἑβδομάδων ἀριθμὸν εἰληχότας",
+    "why": "The Greek describes the counselors as numbering seventy. The English makes their number the reason they are called elders, introducing an unsupported causal claim.",
+    "fix": "who numbered ten times seven",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "εἰληχότας 'having obtained the number of ten sevens' is participial description; 'for they received the number' is a mild causal reading, not changing meaning materially."
+   }
+  ]
+ }
+}

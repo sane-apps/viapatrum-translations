@@ -1,0 +1,192 @@
+{
+ "excerpt_id": "philo-on-sobriety:60",
+ "section": "60",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "τοῦ ἀγαθὸν ἡγουμένου τὸ καλὸν μόνον ἔσταλται καὶ συνῆκται τὸ τέλος — ἑνὶ γὰρ μυρίων ὄντων τῶν περὶ ἡμᾶς τῷ ἡγεμόνι νῷ συνέζευκται —, τοῦ δὲ τρισὶν ἐφαρμόζοντος αὐτὸ γένεσιν, τῷ περὶ ψυχήν, τῷ περὶ σῶμα, τῷ περὶ τὰ ἐκτός, ἅτ’ εἰς πολλὰ καὶ ἀνόμοια κατακερματιζόμενον εὐρύνεται.",
+ "thought_title": "One narrowed end and one broad divided end",
+ "orientation": "Philo turns from Shem, expounded as the honored good, to explain why breadth fits Japheth, expounded as breadth over soul, body, and externals.",
+ "pass_a_gloss": "For the one who holds the noble alone to be the good, the end has been narrowed and gathered together — for although the things around us are ten thousand in number, it has been yoked together to the ruling mind into one —, but for the one who fits it to three kinds, the kind concerning soul, the kind concerning body, the kind concerning the external things, inasmuch as it is cut up into many and unlike pieces, it is made broad.",
+ "lemmas": [
+  {
+   "form": "ἀγαθὸν",
+   "lemma": "ἀγαθός",
+   "gloss": "the good here"
+  },
+  {
+   "form": "ἡγουμένου",
+   "lemma": "ἡγέομαι",
+   "gloss": "holding, considering"
+  },
+  {
+   "form": "ἔσταλται",
+   "lemma": "στέλλω",
+   "gloss": "has been narrowed"
+  },
+  {
+   "form": "συνῆκται",
+   "lemma": "συνάγω",
+   "gloss": "has been gathered together"
+  },
+  {
+   "form": "συνέζευκται",
+   "lemma": "συζεύγνυμι",
+   "gloss": "has been yoked together"
+  },
+  {
+   "form": "ἡγεμόνι",
+   "lemma": "ἡγεμών",
+   "gloss": "ruling"
+  },
+  {
+   "form": "νῷ",
+   "lemma": "νοῦς",
+   "gloss": "mind"
+  },
+  {
+   "form": "ἐφαρμόζοντος",
+   "lemma": "ἐφαρμόζω",
+   "gloss": "fitting, adapting"
+  },
+  {
+   "form": "κατακερματιζόμενον",
+   "lemma": "κατακερματίζω",
+   "gloss": "cut up into small pieces"
+  },
+  {
+   "form": "εὐρύνεται",
+   "lemma": "εὐρύνω",
+   "gloss": "is made broad"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ἀγαθὸν",
+   "english": "the good",
+   "why": "fixed glossary rendering for Shem as the good",
+   "rejected": [
+    "goods",
+    "righteousness"
+   ]
+  },
+  {
+   "term": "τὸ καλὸν μόνον",
+   "english": "the noble alone",
+   "why": "keeps exclusive force of μόνον and moral sense required by contrast with lower goods",
+   "rejected": [
+    "only beauty",
+    "virtue alone"
+   ]
+  },
+  {
+   "term": "τῷ ἡγεμόνι νῷ",
+   "english": "the ruling mind",
+   "why": "preserves dative of union and leadership sense, not a soul part in general",
+   "rejected": [
+    "the leading spirit",
+    "reason"
+   ]
+  },
+  {
+   "term": "εὐρύνεται",
+   "english": "is made broad",
+   "why": "literal passive pointing to breadth expounded of Japheth, avoiding the banned broad mindedness sense",
+   "rejected": [
+    "is broad minded",
+    "spreads"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "Whoever holds that the good is the noble alone has a narrowed and gathered end. For among the countless things that surround us, that end is yoked to one alone, the ruling mind. Whoever fits the good to three kinds, to soul and to body and to things outside us, has an end that is broadened, because it is cut up into many unlike pieces."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "387ae466e45f1089918ca8fb2b9a34a989487019eec7b3c2457da31cf1e23174",
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "agency",
+     "severity": "major",
+     "quote": "yet he is yoked to one thing alone, the ruling mind",
+     "source_quote": "ἑνὶ γὰρ μυρίων ὄντων τῶν περὶ ἡμᾶς τῷ ἡγεμόνι νῷ συνέζευκται",
+     "why": "The subject of συνέζευκται is the end (τὸ τέλος), not the person. It explains why the end is narrowed.",
+     "fix": "For of the countless things that surround us, that end is yoked to one alone, the ruling mind.",
+     "model": "claude-sonnet-5-5",
+     "agreed_by": [
+      "claude-sonnet-5-5",
+      "agy/gemini-4-neon-medium"
+     ]
+    },
+    {
+     "class": "agency",
+     "severity": "major",
+     "quote": "finds it cut into many unlike pieces, and so it is made broad",
+     "source_quote": "ἅτ’ εἰς πολλὰ καὶ ἀνόμοια κατακερματιζόμενον εὐρύνεται",
+     "why": "What is split and broadened is the person's end, contrasted with the narrowed end. In English, \"it\" points to the good.",
+     "fix": "has an end that is broadened, because it is cut up into many unlike pieces.",
+     "model": "claude-sonnet-5-5",
+     "upheld_by": "agy/gemini-4-neon-medium",
+     "ruling": "Subject of κατακερματιζόμενον εὐρύνεται is τὸ τέλος (contrasting with ἔσταλται ... τὸ τέλος), not ἀγαθὸν; English 'it' misrefers to 'the good'."
+    }
+   ],
+   "edits": [
+    {
+     "old": "Countless things surround us, yet he is yoked to one thing alone, the ruling mind.",
+     "new": "For among the countless things that surround us, that end is yoked to one alone, the ruling mind."
+    },
+    {
+     "old": "finds it cut into many unlike pieces, and so it is made broad",
+     "new": "has an end that is broadened, because it is cut up into many unlike pieces"
+    }
+   ],
+   "fixed": [
+    "agency 1: fixed — subject of συνέζευκται is τὸ τέλος, so the end, not the person, is yoked to the ruling mind.",
+    "agency 2: fixed — subject of κατακερματιζόμενον / εὐρύνεται is the end, so changed dangling 'it (=the good)' to 'an end ... it'."
+   ]
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-4-neon-medium"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 2,
+    "rejected": 0,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 2,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+gemini",
+ "confidence": "source_verified"
+}

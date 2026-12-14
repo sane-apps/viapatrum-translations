@@ -1,0 +1,150 @@
+{
+ "excerpt_id": "philo-on-sobriety:51",
+ "section": "51",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "Ταῦτα μὲν οὖν ἱκανῶς γε, οἶμαι, προείρηται. τὰς δ’ ἀρὰς [ἔχοντα], ὃν ἔχουσι λόγον, ἴδωμεν· „ἐπικατάρατος“ φησί „Χαναάν· παῖς οἰκέτης ἔσται τοῖς ἀδελφοῖς αὐτοῦ“· καὶ „εὐλογητὸς κύριος ὁ θεὸς Σήμ, καὶ ἔσται Χαναὰν δοῦλος αὐτοῖς“ (Gen. 9, 25. 26).",
+ "thought_title": "Looking at what the curses mean",
+ "orientation": "Philo has argued that law punishes vice in activity and not vice at rest, and now he turns to examine Noah curses on Canaan and blessing of Shem.",
+ "pass_a_gloss": "These things then, I think, have been said beforehand sufficiently. But let us see what account the curses have: he says Cursed is Canaan; a child household servant he will be to his brothers; and Blessed is Lord the God of Shem, and Canaan will be a slave to them.",
+ "lemmas": [
+  {
+   "form": "Ταῦτα",
+   "lemma": "οὗτος",
+   "gloss": "these things"
+  },
+  {
+   "form": "προείρηται",
+   "lemma": "προλέγω",
+   "gloss": "has been said beforehand"
+  },
+  {
+   "form": "ἀρὰς",
+   "lemma": "ἀρά",
+   "gloss": "curses"
+  },
+  {
+   "form": "ἴδωμεν",
+   "lemma": "ὁράω",
+   "gloss": "let us see"
+  },
+  {
+   "form": "ἐπικατάρατος",
+   "lemma": "ἐπικατάρατος",
+   "gloss": "cursed"
+  },
+  {
+   "form": "παῖς",
+   "lemma": "παῖς",
+   "gloss": "child servant here"
+  },
+  {
+   "form": "οἰκέτης",
+   "lemma": "οἰκέτης",
+   "gloss": "household servant"
+  },
+  {
+   "form": "ἀδελφοῖς",
+   "lemma": "ἀδελφός",
+   "gloss": "brothers"
+  },
+  {
+   "form": "εὐλογητὸς",
+   "lemma": "εὐλογητός",
+   "gloss": "blessed"
+  },
+  {
+   "form": "δοῦλος",
+   "lemma": "δοῦλος",
+   "gloss": "slave"
+  }
+ ],
+ "choices": [
+  {
+   "term": "παῖς οἰκέτης",
+   "english": "a child household servant",
+   "why": "keeps both Greek nouns and keeps this status distinct from δοῦλος in the next curse",
+   "rejected": [
+    "a servant of servants",
+    "a slave"
+   ]
+  },
+  {
+   "term": "ἐπικατάρατος",
+   "english": "Cursed",
+   "why": "literal predicative adjective matching the quoted curse formula",
+   "rejected": [
+    "Accursed"
+   ]
+  },
+  {
+   "term": "εὐλογητὸς κύριος ὁ θεὸς Σήμ",
+   "english": "Blessed is Lord the God of Shem",
+   "why": "preserves the Greek word order and the ambiguous genitive of Shem without smoothing",
+   "rejected": [
+    "Blessed be the Lord God of Shem"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Genesis 9:25",
+   "method": "wording",
+   "note": "ἐπικατάρατος Χαναάν· παῖς οἰκέτης ἔσται τοῖς ἀδελφοῖς αὐτοῦ"
+  },
+  {
+   "display": "Genesis 9:26",
+   "method": "wording",
+   "note": "εὐλογητὸς κύριος ὁ θεὸς Σήμ, καὶ ἔσται Χαναὰν δοῦλος αὐτοῖς"
+  }
+ ],
+ "pass_b_english": [
+  "I think I have said enough about these matters. Let us now examine the curses and what they mean. Noah says, “Cursed is Canaan; he will be a child household servant to his brothers” (Genesis 9:25). He also says, “Blessed is the Lord, the God of Shem, and Canaan will be their slave” (Genesis 9:26)."
+ ],
+ "notes": [
+  "[ἔχοντα] is bracketed in the source and does not agree with τὰς ἀρὰς in gender and number, so its construction is uncertain; glossed what is certain without building on it"
+ ],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "593caf247e1231cecda121ebdd379458f354245ae1f392f35e389f8cda75de10",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "a child household servant",
+    "source_quote": "παῖς οἰκέτης",
+    "why": "Here παῖς denotes a servant. The English introduces an age distinction absent from the curse.",
+    "fix": "a household slave",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "παῖς οἰκέτης: παῖς here means servant/slave; 'child household servant' is awkward and slightly misleading, but the sense of servitude is preserved, so a minor wording issue."
+   }
+  ]
+ }
+}

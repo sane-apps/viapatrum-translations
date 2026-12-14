@@ -1,0 +1,158 @@
+{
+ "excerpt_id": "philo-on-sobriety:45",
+ "section": "45",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "θέρμη δὲ ἐν μὲν σώματι πυρετὸν ἐμφαίνει, κακίαν δὲ ἐν ψυχαῖς· ὡς γάρ, οἶμαι, καταβολὴ πυρετοῦ νόσος ἐστὶν οὐ μέρους ἀλλ’ ὅλου σώματος, οὕτως ὅλης τῆς ψυχῆς ἀρρώστημά ἐστι κακία.",
+ "thought_title": "Vice as sickness of the whole soul",
+ "orientation": "Philo is expounding Ham as vice at rest before turning to Canaan as that same vice set in activity.",
+ "pass_a_gloss": "And fever in a body shows fever, but in souls it shows vice. For as, I think, a settling of fever is a sickness not of a part but of a whole body, so vice is a sickness of a whole soul.",
+ "lemmas": [
+  {
+   "form": "θέρμη",
+   "lemma": "θέρμη",
+   "gloss": "fever here"
+  },
+  {
+   "form": "σώματι",
+   "lemma": "σῶμα",
+   "gloss": "body"
+  },
+  {
+   "form": "πυρετὸν",
+   "lemma": "πυρετός",
+   "gloss": "fever"
+  },
+  {
+   "form": "ἐμφαίνει",
+   "lemma": "ἐμφαίνω",
+   "gloss": "shows"
+  },
+  {
+   "form": "κακίαν",
+   "lemma": "κακία",
+   "gloss": "vice"
+  },
+  {
+   "form": "ψυχαῖς",
+   "lemma": "ψυχή",
+   "gloss": "souls"
+  },
+  {
+   "form": "καταβολὴ",
+   "lemma": "καταβολή",
+   "gloss": "settling here"
+  },
+  {
+   "form": "νόσος",
+   "lemma": "νόσος",
+   "gloss": "sickness"
+  },
+  {
+   "form": "μέρους",
+   "lemma": "μέρος",
+   "gloss": "part"
+  },
+  {
+   "form": "ὅλου",
+   "lemma": "ὅλος",
+   "gloss": "whole"
+  },
+  {
+   "form": "ὅλης",
+   "lemma": "ὅλος",
+   "gloss": "whole"
+  },
+  {
+   "form": "ἀρρώστημά",
+   "lemma": "ἀρρώστημα",
+   "gloss": "sickness"
+  }
+ ],
+ "choices": [
+  {
+   "term": "θέρμη",
+   "english": "fever",
+   "why": "fixed glossary English for Ham as latent fever of vice",
+   "rejected": [
+    "heat",
+    "warmth"
+   ]
+  },
+  {
+   "term": "ἐμφαίνει",
+   "english": "shows",
+   "why": "literal indication, not symbolic indwelling stated in next section",
+   "rejected": [
+    "manifests",
+    "reveals"
+   ]
+  },
+  {
+   "term": "καταβολὴ πυρετοῦ",
+   "english": "settling of fever",
+   "why": "keeps literal laying down sense before generalizing to whole body sickness",
+   "rejected": [
+    "attack of fever",
+    "foundation"
+   ]
+  },
+  {
+   "term": "ἀρρώστημά",
+   "english": "sickness",
+   "why": "matches parallel νόσος and keeps ugly literal force",
+   "rejected": [
+    "infirmity",
+    "disease"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "Fever in the body shows fever, and in souls it shows vice. The settling of fever is a sickness of the whole body, I think, not of one part. So vice is a sickness of the whole soul."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "0cc826704c8afdf9769ed852a4a63262843d16c914dc1f9440da2fba25556894",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "The settling of fever",
+    "source_quote": "καταβολὴ πυρετοῦ",
+    "why": "The Greek means the onset or attack of fever. The English suggests that the fever is subsiding.",
+    "fix": "An attack of fever",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "καταβολή can mean a 'laying down/foundation/onset' of fever; 'settling' is odd but within range and doesn't clearly mislead about the sickness of whole body."
+   }
+  ]
+ }
+}

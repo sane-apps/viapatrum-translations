@@ -1,0 +1,156 @@
+{
+ "excerpt_id": "philo-on-sobriety:7",
+ "section": "7",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "πολλαχοῦ μέντοι τῆς νομοθεσίας καὶ τοὺς ἡλικίᾳ προήκοντας νέους καὶ τοὺς μηδέπω γεγηρακότας ἔμπαλιν ὀνομάζει πρεσβυτέρους, οὐκ εἰς πολυετίαν ἀφορῶν ἢ βραχὺν καὶ μήκιστον χρόνον, ἀλλ’ εἰς ψυχῆς δυνάμεις κινουμένης εὖ τε καὶ χεῖρον·",
+ "thought_title": "The Law names moral condition not age",
+ "orientation": "Philo is arguing that reckless and respected elder in the Law denote moral condition, not age.",
+ "pass_a_gloss": "Yet in many places of the legislation he both calls those advanced in age reckless and conversely those not yet grown old respected elders, since he is looking not to length of years or to short and very long time, but to powers of soul moved both well and worse.",
+ "lemmas": [
+  {
+   "form": "πολλαχοῦ",
+   "lemma": "πολλαχοῦ",
+   "gloss": "in many places"
+  },
+  {
+   "form": "νομοθεσίας",
+   "lemma": "νομοθεσία",
+   "gloss": "legislation"
+  },
+  {
+   "form": "ἡλικίᾳ",
+   "lemma": "ἡλικία",
+   "gloss": "age"
+  },
+  {
+   "form": "προήκοντας",
+   "lemma": "προήκω",
+   "gloss": "advanced"
+  },
+  {
+   "form": "νέους",
+   "lemma": "νέος",
+   "gloss": "reckless here"
+  },
+  {
+   "form": "γεγηρακότας",
+   "lemma": "γηράσκω",
+   "gloss": "grown old"
+  },
+  {
+   "form": "ὀνομάζει",
+   "lemma": "ὀνομάζω",
+   "gloss": "he calls"
+  },
+  {
+   "form": "πρεσβυτέρους",
+   "lemma": "πρεσβύτερος",
+   "gloss": "respected elder here"
+  },
+  {
+   "form": "πολυετίαν",
+   "lemma": "πολυετία",
+   "gloss": "length of years"
+  },
+  {
+   "form": "ἀφορῶν",
+   "lemma": "ἀφοράω",
+   "gloss": "looking to"
+  },
+  {
+   "form": "δυνάμεις",
+   "lemma": "δύναμις",
+   "gloss": "powers"
+  },
+  {
+   "form": "κινουμένης",
+   "lemma": "κινέω",
+   "gloss": "being moved"
+  }
+ ],
+ "choices": [
+  {
+   "term": "νέους",
+   "english": "reckless",
+   "why": "fixed glossary for morally reckless lover of novelty regardless of age, required here because the contrast is moral not chronological",
+   "rejected": [
+    "young",
+    "youthful"
+   ]
+  },
+  {
+   "term": "πρεσβυτέρους",
+   "english": "respected elders",
+   "why": "fixed glossary for morally mature person worthy of honor regardless of age",
+   "rejected": [
+    "old men",
+    "elders"
+   ]
+  },
+  {
+   "term": "ἡλικίᾳ προήκοντας",
+   "english": "those advanced in age",
+   "why": "keeps literal age advancement distinct from the moral title respected elder",
+   "rejected": [
+    "elders by age"
+   ]
+  },
+  {
+   "term": "ψυχῆς δυνάμεις κινουμένης εὖ τε καὶ χεῖρον",
+   "english": "powers of soul moved both well and worse",
+   "why": "preserves the soul as subject and the good or bad direction of its movement",
+   "rejected": [
+    "faculties acting good or bad"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "Yet in many passages the Law calls those advanced in age reckless, and those not yet old it calls, conversely, respected elders. It looks not to length of years, whether long or very short, but to the powers of the soul and whether they move for good or for ill."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "36bce65c24e07ad27c62dcaa2a6e01c0c6376150e438fe2e93c89eea2ae1788e",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "agency",
+    "severity": "major",
+    "quote": "the powers of the soul and whether they move for good or for ill",
+    "source_quote": "ψυχῆς δυνάμεις κινουμένης εὖ τε καὶ χεῖρον",
+    "why": "The participle agrees with the soul. The Greek describes the soul as moving well or badly, while the English assigns that movement to its powers.",
+    "fix": "the powers of the soul as it moves for good or for ill",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "κινουμένης is genitive singular feminine agreeing with ψυχῆς, but 'powers of the soul moving well or ill' is a trivial, meaning-preserving rendering; soul's movement is expressed via its powers."
+   }
+  ]
+ }
+}

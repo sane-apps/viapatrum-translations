@@ -1,0 +1,192 @@
+{
+ "excerpt_id": "philo-on-sobriety:52",
+ "section": "52",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "ἔφαμεν πάλαι, ὅτι Σὴμ ἐπώνυμός ἐστιν ἀγαθοῦ, καλούμενος οὐκ ὀνόματος εἴδει, ἀλλ’ ὅλον τὸ γένος αὐτοῦ ὄνομα, παρόσον τὸ ἀγαθὸν ὀνομαστὸν μόνον καὶ εὐφημίας καὶ εὐκλείας ἄξιον, ὡς ἔμπαλιν ἀνώνυμον καὶ δυσώνυμον τὸ κακόν. τίνος οὖν τὸν τῆς φύσεως τἀγαθοῦ μεμοιραμένον εὐχῆς ἀξιοῖ;",
+ "thought_title": "What blessing belongs to one who shares the good",
+ "orientation": "Noah has cursed Canaan and blessed the Lord as the God of Shem, and Philo now asks what blessing fits Shem as the honored good.",
+ "pass_a_gloss": "We said long ago that Shem is named after the good, being called not by form of a name, but his whole kind is a name, inasmuch as the good alone is to be named and worthy of good speech and good fame, while on the contrary the evil is without name and of bad name. Of what blessing then does he judge worthy the one who has obtained by portion the nature of the good?",
+ "lemmas": [
+  {
+   "form": "ἔφαμεν",
+   "lemma": "φημί",
+   "gloss": "we said"
+  },
+  {
+   "form": "πάλαι",
+   "lemma": "πάλαι",
+   "gloss": "long ago"
+  },
+  {
+   "form": "ἐπώνυμός",
+   "lemma": "ἐπώνυμος",
+   "gloss": "named after"
+  },
+  {
+   "form": "γένος",
+   "lemma": "γένος",
+   "gloss": "kind"
+  },
+  {
+   "form": "ὀνομαστὸν",
+   "lemma": "ὀνομαστός",
+   "gloss": "to be named"
+  },
+  {
+   "form": "εὐφημίας",
+   "lemma": "εὐφημία",
+   "gloss": "good speech"
+  },
+  {
+   "form": "εὐκλείας",
+   "lemma": "εὐκλεία",
+   "gloss": "good fame"
+  },
+  {
+   "form": "ἀνώνυμον",
+   "lemma": "ἀνώνυμος",
+   "gloss": "without name"
+  },
+  {
+   "form": "δυσώνυμον",
+   "lemma": "δυσώνυμος",
+   "gloss": "of bad name"
+  },
+  {
+   "form": "μεμοιραμένον",
+   "lemma": "μείρομαι",
+   "gloss": "having obtained by portion"
+  },
+  {
+   "form": "εὐχῆς",
+   "lemma": "εὐχή",
+   "gloss": "blessing wish here"
+  },
+  {
+   "form": "ἀξιοῖ",
+   "lemma": "ἀξιόω",
+   "gloss": "judges worthy"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ἐπώνυμός ἐστιν ἀγαθοῦ",
+   "english": "is named after the good",
+   "why": "keeps brief glossary the good and states derivation, not identity",
+   "rejected": [
+    "is surnamed Good"
+   ]
+  },
+  {
+   "term": "τὸ ἀγαθὸν ὀνομαστὸν μόνον",
+   "english": "the good alone is to be named",
+   "why": "preserves exclusive μόνον and verbal sense of fame through naming",
+   "rejected": [
+    "only the good is famous"
+   ]
+  },
+  {
+   "term": "εὐχῆς ἀξιοῖ",
+   "english": "judges worthy of blessing",
+   "why": "εὐχή here is Noah's blessing act, and ἀξιοῖ marks judging fit, not merely praying",
+   "rejected": [
+    "prays for"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "We said long ago that Shem is named after the good. He is called not by some particular species of name, but his name is the whole genus itself, \"Name,\" because the good alone is to be named and deserves praise and fame, while evil by contrast is nameless and ill named. What blessing, then, does Noah judge the man worthy of, when he has received the nature of the good as his portion?"
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "6f3c86884b3a4ae5fb5c2bebb7d7a4dad2aaedb4c3c2c762ac426688bb87c0a6",
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "mistranslation",
+     "severity": "major",
+     "quote": "His name is not a mere label. His whole kind is a name",
+     "source_quote": "καλούμενος οὐκ ὀνόματος εἴδει, ἀλλ’ ὅλον τὸ γένος αὐτοῦ ὄνομα",
+     "why": "Species versus genus contrast: Shem is called not by a particular kind of name but by the whole genus \"name\". \"His whole kind is a name\" is unintelligible.",
+     "fix": "He is called not by some particular species of name, but his name is the whole genus itself, \"Name\",",
+     "model": "claude-sonnet-5-5",
+     "agreed_by": [
+      "claude-sonnet-5-5",
+      "agy/gemini-4-neon-medium"
+     ]
+    },
+    {
+     "class": "mistranslation",
+     "severity": "major",
+     "quote": "when he has received the good of nature as his portion",
+     "source_quote": "τὸν τῆς φύσεως τἀγαθοῦ μεμοιραμένον",
+     "why": "The genitives are reversed: he shares in the nature of the good, not in \"the good of nature\".",
+     "fix": "the man who has received the nature of the good as his portion",
+     "model": "claude-sonnet-5-5",
+     "agreed_by": [
+      "claude-sonnet-5-5",
+      "agy/gemini-4-neon-medium"
+     ]
+    }
+   ],
+   "edits": [
+    {
+     "old": "His name is not a mere label. His whole kind is a name,",
+     "new": "He is called not by some particular species of name, but his name is the whole genus itself, \"Name,\""
+    },
+    {
+     "old": "when he has received the good of nature as his portion",
+     "new": "when he has received the nature of the good as his portion"
+    }
+   ],
+   "fixed": [
+    "Fixed species/genus contrast: καλούμενος οὐκ ὀνόματος εἴδει ... τὸ γένος means not a species of name but the whole genus Name itself, not 'mere label' / 'whole kind is a name'.",
+    "Fixed reversed genitives: τὸν τῆς φύσεως τἀγαθοῦ μεμοιραμένον means the one portioned in the nature of the good, not 'the good of nature'."
+   ]
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "agy/gemini-4-neon-medium"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 2,
+    "rejected": 0,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 2,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+gemini",
+ "confidence": "source_verified"
+}

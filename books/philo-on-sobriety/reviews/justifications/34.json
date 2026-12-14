@@ -1,0 +1,144 @@
+{
+ "excerpt_id": "philo-on-sobriety:34",
+ "section": "34",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "προειπόντες· σχέσις καὶ κίνησις διαφέρουσιν ἀλλήλων· ἡ μὲν γάρ ἐστιν ἠρεμία, φορὰ δὲ ἡ κίνησις· ἧς εἴδη δύο, τὸ μὲν μεταβατικόν, τὸ δὲ περὶ τὸν αὐτὸν τόπον εἰλούμενον. σχέσει μὲν οὖν | ἀδελφὸν ἕξις, κινήσει δ’ ἐνέργεια.",
+ "thought_title": "Habit at Rest and Activity in Motion",
+ "orientation": "Philo pauses his reading of Noah to define habit as quiet disposition and activity as putting it into motion in order to explain why Noah curses Canaan and not Ham.",
+ "pass_a_gloss": "Having stated this beforehand: habit and activity differ from each other; for the one is rest, but activity is onward carrying; of this carrying there are two forms, the one passing across, and the other coiling round about the same place. To habit therefore stable possession is kin, and to activity active working is kin.",
+ "lemmas": [
+  {
+   "form": "προειπόντες",
+   "lemma": "προλέγω",
+   "gloss": "having stated beforehand"
+  },
+  {
+   "form": "σχέσις",
+   "lemma": "σχέσις",
+   "gloss": "habit"
+  },
+  {
+   "form": "κίνησις",
+   "lemma": "κίνησις",
+   "gloss": "activity"
+  },
+  {
+   "form": "διαφέρουσιν",
+   "lemma": "διαφέρω",
+   "gloss": "differ"
+  },
+  {
+   "form": "ἠρεμία",
+   "lemma": "ἠρεμία",
+   "gloss": "rest"
+  },
+  {
+   "form": "φορὰ",
+   "lemma": "φορά",
+   "gloss": "onward carrying"
+  },
+  {
+   "form": "μεταβατικόν",
+   "lemma": "μεταβατικός",
+   "gloss": "passing across"
+  },
+  {
+   "form": "εἰλούμενον",
+   "lemma": "εἰλέω",
+   "gloss": "coiling round"
+  },
+  {
+   "form": "ἕξις",
+   "lemma": "ἕξις",
+   "gloss": "stable possession"
+  },
+  {
+   "form": "ἐνέργεια",
+   "lemma": "ἐνέργεια",
+   "gloss": "active working"
+  }
+ ],
+ "choices": [
+  {
+   "term": "σχέσις",
+   "english": "habit",
+   "why": "fixed glossary for settled disposition held quietly without acting",
+   "rejected": [
+    "relation"
+   ]
+  },
+  {
+   "term": "κίνησις",
+   "english": "activity",
+   "why": "fixed glossary for putting a disposition into action",
+   "rejected": [
+    "motion"
+   ]
+  },
+  {
+   "term": "φορὰ",
+   "english": "onward carrying",
+   "why": "keeps literal sense of being borne along, distinct from the two forms that follow",
+   "rejected": [
+    "impulse"
+   ]
+  },
+  {
+   "term": "ἕξις",
+   "english": "stable possession",
+   "why": "keeps it kin to but distinct from habit, as an acquired hold on skill or knowledge",
+   "rejected": [
+    "habit"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "We said this earlier. Habit and activity differ. Habit is rest. Activity is onward carrying. Activity takes two forms. One passes across. The other coils round in the same place. Stable possession is kin to habit. Active working is kin to activity."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "f28beb1e50ebcd98a4f20f4564b4aec57b33cf79a8a7a3f2a01ad5c718c84dba",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "Activity is onward carrying.",
+    "source_quote": "φορὰ δὲ ἡ κίνησις",
+    "why": "The Greek describes movement generally. “Onward” restricts it to progression, contradicting the subsequent distinction between movement across space and movement in place.",
+    "fix": "Activity is movement.",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "φορά means carrying/motion generally; \"onward carrying\" is a slightly loaded but acceptable gloss, and the two forms (across/coiling) are still presented as kinds of it."
+   }
+  ]
+ }
+}

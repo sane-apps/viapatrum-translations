@@ -1,0 +1,157 @@
+{
+ "excerpt_id": "philo-on-sobriety:39",
+ "section": "39",
+ "edition": {
+  "language": "grc",
+  "path": "books/philo-on-sobriety/translations/pos_source.json"
+ },
+ "source_text": "οὐκοῦν οὗτοι μὲν ὥσπερ δεδεμένα καὶ καθειργμένα ἐκτήσαντο ἀγαθά, ἕτεροι δ’ εἰσὶν οἳ λελυμένοις καὶ ἀφέτοις καὶ ἐλευθέροις ἐχρήσαντο πᾶσι τὰς εἰς ἐπίδειξιν ὕλας ἀφθονωτάτας προσλαβόντες·",
+ "thought_title": "Goods kept bound and goods put on display",
+ "orientation": "Philo is contrasting virtuous people who could not display their character because of poverty and obscurity with others who received abundant means.",
+ "pass_a_gloss": "So then these on the one hand acquired the good as bound and shut up, and there are others who, having received most abundant materials for display, made use of all things as loosed and let go and free.",
+ "lemmas": [
+  {
+   "form": "οὐκοῦν",
+   "lemma": "οὐκοῦν",
+   "gloss": "so then, therefore"
+  },
+  {
+   "form": "οὗτοι",
+   "lemma": "οὗτος",
+   "gloss": "these"
+  },
+  {
+   "form": "ὥσπερ",
+   "lemma": "ὥσπερ",
+   "gloss": "as, as if"
+  },
+  {
+   "form": "δεδεμένα",
+   "lemma": "δέω",
+   "gloss": "bound"
+  },
+  {
+   "form": "καθειργμένα",
+   "lemma": "καθείργω",
+   "gloss": "shut up, locked up"
+  },
+  {
+   "form": "ἐκτήσαντο",
+   "lemma": "κτάομαι",
+   "gloss": "acquired"
+  },
+  {
+   "form": "ἕτεροι",
+   "lemma": "ἕτερος",
+   "gloss": "others"
+  },
+  {
+   "form": "ἐχρήσαντο",
+   "lemma": "χράομαι",
+   "gloss": "made use of"
+  },
+  {
+   "form": "ἀφέτοις",
+   "lemma": "ἄφετος",
+   "gloss": "let go, released"
+  },
+  {
+   "form": "ὕλας",
+   "lemma": "ὕλη",
+   "gloss": "materials"
+  },
+  {
+   "form": "ἐπίδειξιν",
+   "lemma": "ἐπίδειξις",
+   "gloss": "display"
+  },
+  {
+   "form": "ἀφθονωτάτας",
+   "lemma": "ἄφθονος",
+   "gloss": "most abundant"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ἀγαθά",
+   "english": "the good",
+   "why": "brief glossary fixes this term to the good",
+   "rejected": [
+    "goods",
+    "good things"
+   ]
+  },
+  {
+   "term": "δεδεμένα καὶ καθειργμένα",
+   "english": "bound and shut up",
+   "why": "keeps two distinct perfect participles and their confining force",
+   "rejected": [
+    "imprisoned",
+    "restrained"
+   ]
+  },
+  {
+   "term": "λελυμένοις καὶ ἀφέτοις καὶ ἐλευθέροις",
+   "english": "loosed and let go and free",
+   "why": "preserves three separate dative adjectives describing unhindered use",
+   "rejected": [
+    "free and unbound"
+   ]
+  },
+  {
+   "term": "ὕλας εἰς ἐπίδειξιν",
+   "english": "materials for display",
+   "why": "literal sense of means received for showing virtue openly",
+   "rejected": [
+    "resources for exhibition",
+    "examples"
+   ]
+  }
+ ],
+ "bible_refs": [],
+ "pass_b_english": [
+  "So these men acquired the good as though bound and shut up. Others use it loosed and let go and free, for they have received the most abundant materials for display."
+ ],
+ "notes": [],
+ "drafter": "muse",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "12904f04caec215d95004b0dc390b7835e71dc07a3f003344c44088463b0ad16",
+ "source_sha256": "b8e774d14d4c4b3e6f942f5dd35643ee2cd9330dd4edf694bb5cf14c8098be01",
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "the good as though bound and shut up. Others use it",
+    "source_quote": "δεδεμένα καὶ καθειργμένα ἐκτήσαντο ἀγαθά, ἕτεροι δ’ εἰσὶν οἳ λελυμένοις καὶ ἀφέτοις καὶ ἐλευθέροις ἐχρήσαντο πᾶσι",
+    "why": "The Greek speaks of multiple good things and explicitly says the others used them all. The singular abstract “the good” obscures that distinction and loses the full scope.",
+    "fix": "good things as though bound and shut up. Others have used them all",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ἀγαθά is plural, but 'the good' is a normal English generic for 'goods'; ἐχρήσαντο πᾶσι 'use all' is a minor nuance, meaning not materially changed."
+   }
+  ]
+ }
+}
