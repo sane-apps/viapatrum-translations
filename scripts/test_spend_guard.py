@@ -12,6 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _testenv  # noqa: E402,F401  finds llm_vendor_gate under any HOME
 import spend_guard as G  # noqa: E402
 
+# The shared monthly neuron cap (workers_ai_cap.py) reads live Cloudflare usage; these tests cover the daily
+# guard, so it is stubbed open here. MonthlyCap tests in test_spend_guard.py cover it.
+REAL_MONTHLY_CAP = G.monthly_cap
+G.monthly_cap = lambda caller="", est_neurons=0, reserve=False: (True, "stubbed")
+
 
 def state_patches(d: Path) -> list:
     """Every file the guard reads or writes, and its reservation list, under d. The owner's real
@@ -491,6 +496,59 @@ class UsageReadRetries(unittest.TestCase):
         self.assertEqual(r.call_count, 1)
         sl.assert_not_called()
 
+
+
+class MonthlyCap(unittest.TestCase):
+    """The shared monthly Workers AI neuron cap (15 Dec 2026) refuses every gate, named callers included."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        self.saved = (G.monthly_cap, G.CF_AI_OFF, G.CF_AI_ALLOW, G.HOLD)
+        G.CF_AI_OFF, G.CF_AI_ALLOW, G.HOLD = d / "OFF", d / "ALLOW", d / "hold"
+        self.calls = []
+
+        def refuse(caller="", est_neurons=0, reserve=False):
+            self.calls.append((caller, est_neurons, reserve))
+            return False, "workers ai monthly cap refused (%s): over 200,000" % caller
+        G.monthly_cap = refuse
+
+    def tearDown(self):
+        G.monthly_cap, G.CF_AI_OFF, G.CF_AI_ALLOW, G.HOLD = self.saved
+        self.tmp.cleanup()
+
+    def test_hold_reason_and_allow_refuse_over_the_monthly_cap(self):
+        self.assertIn("monthly cap refused", G.hold_reason("cf_tts"))
+        ok, why = G.allow("cf_tts")
+        self.assertFalse(ok)
+        self.assertIn("monthly cap refused", why)
+
+    def test_owner_allow_star_does_not_lift_the_monthly_cap(self):
+        G.CF_AI_OFF.write_text("off")
+        G.CF_AI_ALLOW.write_text("*\tpermission granted\t2026-11-04\n")
+        self.assertIn("monthly cap refused", G.hold_reason("cf_tts"))
+
+    def test_gate_raises_spend_refused(self):
+        with self.assertRaises(G.SpendRefused):
+            G.gate("broker", 0.011)
+
+    def test_reserve_passes_the_call_estimate_in_neurons(self):
+        G.monthly_cap = lambda caller="", est_neurons=0, reserve=False: (
+            self.calls.append((caller, est_neurons, reserve)) or (est_neurons < 500, "cap"))
+        with mock.patch.object(G, "_status", return_value={"ok": True, "why": "", "day": 0, "hour": 0,
+                                                           "cap": 150.0}):
+            ok, _ = G.reserve("broker", 0.011)   # 1,000 neurons
+            self.assertFalse(ok)
+            ok, _ = G.reserve("broker", 0.0011)  # 100 neurons
+            self.assertTrue(ok)
+        self.assertIn(("broker", 1000.0, True), [(c, round(n, 3), r) for c, n, r in self.calls])
+
+    def test_cap_module_unavailable_fails_closed(self):
+        G.monthly_cap = REAL_MONTHLY_CAP
+        with mock.patch.dict("sys.modules", {"workers_ai_cap": None}):
+            ok, why = G.monthly_cap("x")
+        self.assertFalse(ok)
+        self.assertIn("unavailable", why)
 
 if __name__ == "__main__":
     unittest.main()

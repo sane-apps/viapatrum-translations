@@ -167,6 +167,19 @@ def cf_ai_allowed(caller: str) -> bool:
     return False
 
 
+def monthly_cap(caller: str = "", est_neurons: float = 0, reserve: bool = False) -> tuple[bool, str]:
+    """The shared monthly Workers AI neuron cap (infra/SaneProcess/scripts/workers_ai_cap.py, owner 15 Dec 2026).
+    No CLOUDFLARE_AI_ALLOW line, owner phrase or daily cap lifts it. Fails closed when it cannot be loaded."""
+    try:
+        infra = str(Path.home() / "SaneApps" / "infra" / "SaneProcess" / "scripts")
+        if infra not in sys.path:
+            sys.path.insert(0, infra)
+        import workers_ai_cap
+        return workers_ai_cap.check(caller, est_neurons, reserve=reserve)
+    except Exception as e:  # noqa: BLE001  fail closed
+        return False, f"workers ai monthly cap unavailable ({type(e).__name__}: {e})"[:300]
+
+
 def hold_reason(caller: str = "") -> str:
     # Global Cloudflare AI switch (2026-10-23). While the file exists, every gated call refuses, except a caller
     # the owner named in CF_AI_ALLOW.
@@ -175,7 +188,10 @@ def hold_reason(caller: str = "") -> str:
     try:
         return "owner hold (outputs/spend/hold): " + (HOLD.read_text(errors="replace").strip()[:200] or "set")
     except OSError:
-        return ""
+        pass
+    # Monthly neuron cap (15 Dec 2026): applies to every caller, named or not.
+    ok, why = monthly_cap(caller)
+    return "" if ok else why
 
 
 def _status(caller: str = "") -> dict:
@@ -234,6 +250,9 @@ def reserve(caller: str, usd: float, now: float | None = None) -> tuple[bool, st
     c = _status(caller)
     if not c.get("ok"):
         return False, str(c.get("why"))
+    ok, why = monthly_cap(caller, usd * 1000 / USD_PER_1K_NEURONS, reserve=True)
+    if not ok:
+        return False, why
     now = time.time() if now is None else now
     lock = globals().setdefault("_RES_LOCK", threading.Lock())
     with lock:

@@ -11,6 +11,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import spend_guard as G  # noqa: E402
 
+# The shared monthly neuron cap (workers_ai_cap.py) reads live Cloudflare usage; these tests cover the daily
+# guard, so it is stubbed open here. MonthlyCap tests in test_spend_guard.py cover it.
+G.monthly_cap = lambda caller="", est_neurons=0, reserve=False: (True, "stubbed")
+
 
 class Allow(unittest.TestCase):
     def setUp(self):
