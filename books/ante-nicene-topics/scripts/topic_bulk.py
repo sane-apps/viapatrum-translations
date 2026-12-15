@@ -1,29 +1,34 @@
 #!/usr/bin/env python3
 """Bulk from-source re-translation of ANF-seeded topic excerpts on free
-Cloudflare Workers AI + NVIDIA NIM models (no Grok: owner 2026-10-02).
+subscription plan / local routes (no Cloudflare Workers AI; no Grok:
+owner 2026-10-02).
 
 Stages (each resumable; state lives in the justification files):
   locate   excerpt -> chapter in a locked TEI source (book from the newadvent
            page id, chapter from the locus)
-  align    NV Nemotron Ultra picks the sentence span when the chapter is much
-           longer than the excerpt (translation-qa)
-  draft    Pass A (literal gloss, lemmas, choices, refs): CF Llama 3.3 70B.
-           Pass B (reading English): NV Nemotron Ultra, a separate call, since
-           Llama alone writes Pass B as a near-copy of its gloss (gate fail).
+  align    WRITER picks the sentence span when the chapter is much longer than
+           the excerpt
+  draft    Pass A (literal gloss, lemmas, choices, refs): DRAFTER
+           (default agy/gemini-4-neon-medium on Google AI Ultra plan).
+           Pass B (reading English): WRITER (separate call so Pass B recasts
+           rather than echoing the gloss).
            Then output_guard_errors + pipeline/check_pass_ab.py.
-  check    two families that differ from both drafters: CF Gemma 4 26B
-           (enable_thinking false) + CF Qwen3 30B (/no_think), with
+  check    two independent families that differ from both drafters: CHECK_A
+           (default claude-sonnet-5-5 on Claude Max plan) + CHECK_B
+           (default codex on ChatGPT Pro plan), matching the plans-free
+           checker pair in scripts/plan_calls.py, with
            ai_promote.CHECK_SYS + validate_semantic_review unchanged
   repair   up to N rounds: drafter re-renders with both checkers' reasons,
            then gate + check again
 
-Every model is called through llm_bakeoff.vendor_call (researched SOP
-kwargs, thinking off) and gated by its own smoked receipt:
-  SANE_RECEIPT_DRAFT  -> @cf/meta/llama-3.3-70b-instruct-fp8-fast (translate)
-  SANE_RECEIPT_PASSB  -> nvidia/nemotron-3-ultra-550b-a55b (translate)
-  SANE_RECEIPT_ALIGN  -> nvidia/nemotron-3-ultra-550b-a55b (translation-qa)
-  SANE_RECEIPT_GEMMA  -> @cf/google/gemma-4-26b-a4b-it (translation-qa)
-  SANE_RECEIPT_QWEN   -> @cf/qwen/qwen3-30b-a3b-fp8 (translation-qa)
+Every model is called through llm_bakeoff.vendor_call (which routes plan and
+local/ models through scripts/plan_calls.py with zero Workers AI calls).
+Override any role with TOPIC_BULK_DRAFTER, TOPIC_BULK_WRITER,
+TOPIC_BULK_WRITERS (comma-separated), TOPIC_BULK_CHECK_A, TOPIC_BULK_CHECK_B
+(e.g. local/gemma4:26b when sane-local has >18 GB RAM free; never pull
+qwen3.8:27b locally — it deadlocks AMD 780M amdgpu).
+Vendor receipts (SANE_RECEIPT_*) and CF/NV keys are only required if an
+override selects a @cf/ or nvidia/ vendor model.
 
   python3 books/ante-nicene-topics/scripts/topic_bulk.py run --author "Justin Martyr" [--limit N]
   python3 books/ante-nicene-topics/scripts/topic_bulk.py status
@@ -51,19 +56,19 @@ SRC = BOOK / "sources"
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, os.path.join(os.path.expanduser("~"), "SaneApps/infra/SaneProcess/scripts"))
-from llm_bakeoff import extract_json, vendor_call  # noqa: E402
+from llm_bakeoff import extract_json, is_nvidia_model, vendor_call  # noqa: E402
+from plan_calls import is_plan_model  # noqa: E402
 from ai_promote import CHECK_SYS  # noqa: E402
 from pipeline.verify_translation_qa import validate_semantic_review  # noqa: E402
 from pipeline.check_pass_ab import output_guard_errors  # noqa: E402
 from llm_vendor_gate import require_llm_receipt  # noqa: E402
 
-DRAFTER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"   # Pass A
-WRITER = "nvidia/nemotron-3-ultra-550b-a55b"           # Pass B (+ span alignment)
-# Pass B writers rotate across repair attempts so one model's habit (e.g.
-# echoing the gloss) does not sink a passage. All differ from both checkers.
-WRITERS = [WRITER, "@cf/zai-org/glm-4.7-flash", DRAFTER]
-CHECK_A = "@cf/google/gemma-4-26b-a4b-it"
-CHECK_B = "@cf/qwen/qwen3-30b-a3b-fp8"
+DRAFTER = os.environ.get("TOPIC_BULK_DRAFTER", "agy/gemini-4-neon-medium")    # Pass A (Google AI Ultra plan)
+WRITER = os.environ.get("TOPIC_BULK_WRITER", "agy/gemini-4-neon-medium")      # Pass B (+ span alignment)
+# Pass B writers rotate across repair attempts; override with comma-separated TOPIC_BULK_WRITERS.
+WRITERS = [m.strip() for m in os.environ.get("TOPIC_BULK_WRITERS", "").split(",") if m.strip()] or [WRITER]
+CHECK_A = os.environ.get("TOPIC_BULK_CHECK_A", "claude-sonnet-5-5")           # Claude Max plan
+CHECK_B = os.environ.get("TOPIC_BULK_CHECK_B", "codex")                       # ChatGPT Pro plan (plans-free pair)
 T = "{http://www.tei-c.org/ns/1.0}"
 
 VOICE = {
@@ -128,12 +133,34 @@ def secret(*names):
     raise SystemExit(f"missing secret: {names[0]}")
 
 
-CF = NV = None
+CF = NV = ""
+
+
+def setup_vendor_access() -> None:
+    """Require smoked receipts and API keys only for non-plan vendor models (@cf/ or nvidia/)."""
+    global CF, NV
+    checks = [
+        (DRAFTER, "SANE_RECEIPT_DRAFT", "translate"),
+        (WRITER, "SANE_RECEIPT_PASSB", "translate"),
+        (WRITER, "SANE_RECEIPT_ALIGN", "translation-qa"),
+        (CHECK_A, "SANE_RECEIPT_GEMMA", "translation-qa"),
+        (CHECK_B, "SANE_RECEIPT_QWEN", "translation-qa"),
+    ]
+    for extra in WRITERS:
+        if extra not in (DRAFTER, WRITER):
+            checks.append((extra, "SANE_RECEIPT_GLM", "translate"))
+    active = []
+    for model, env_key, purpose in checks:
+        active.append(model)
+        if not is_plan_model(model):
+            require_llm_receipt([model], receipt_path=os.environ.get(env_key), purpose=purpose)
+    vendor = [m for m in active if not is_plan_model(m)]
+    CF = secret("CLOUDFLARE_API_TOKEN", "CF_TOKEN") if any(m.startswith("@cf/") for m in vendor) else ""
+    NV = secret("NV_API_KEY", "NVIDIA_API_KEY", "NGC_API_KEY") if any(is_nvidia_model(m) for m in vendor) else ""
 
 
 def call(model: str, messages: list, max_tokens: int | None = None) -> str:
-    if "qwen3" in model:  # SOP: Qwen3 has no thinking flag; /no_think in the user turn
-        messages = messages[:-1] + [{**messages[-1], "content": messages[-1]["content"] + " /no_think"}]
+    # Thinking is off through llm_bakeoff.cf_profile (chat_template_kwargs.enable_thinking false).
     import time
     for attempt in range(5):
         r = vendor_call(model, messages, cf_token=CF, nv_token=NV, max_tokens=max_tokens)
@@ -581,15 +608,7 @@ def main() -> int:
             c["verified" if cc.get("pass") and cc.get("content_sha256") == h(j) else "drafted/failed"] += 1
         print(dict(c))
         return 0
-    global CF, NV
-    require_llm_receipt([DRAFTER], receipt_path=os.environ.get("SANE_RECEIPT_DRAFT"), purpose="translate")
-    require_llm_receipt([WRITER], receipt_path=os.environ.get("SANE_RECEIPT_PASSB"), purpose="translate")
-    require_llm_receipt([WRITERS[1]], receipt_path=os.environ.get("SANE_RECEIPT_GLM"), purpose="translate")
-    require_llm_receipt([WRITER], receipt_path=os.environ.get("SANE_RECEIPT_ALIGN"), purpose="translation-qa")
-    require_llm_receipt([CHECK_A], receipt_path=os.environ.get("SANE_RECEIPT_GEMMA"), purpose="translation-qa")
-    require_llm_receipt([CHECK_B], receipt_path=os.environ.get("SANE_RECEIPT_QWEN"), purpose="translation-qa")
-    CF = secret("CLOUDFLARE_API_TOKEN", "CF_TOKEN")
-    NV = secret("NV_API_KEY", "NVIDIA_API_KEY", "NGC_API_KEY")
+    setup_vendor_access()
     chapter_maps()  # preload before the worker threads start
     for path, *_ in WORKS.values():
         if (SRC / path).exists() and path.endswith(".xml"):
