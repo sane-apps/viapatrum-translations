@@ -1,0 +1,173 @@
+{
+ "excerpt_id": "pseudo-clement-virginity:2.11",
+ "section": "2.11",
+ "edition": {
+  "language": "grc",
+  "path": "books/pseudo-clement-virginity/translations/virg_letter2_source.json"
+ },
+ "source_text": "Ὁμοίως καὶ ὁ Ἀμνὼν διὰ τῆς ἀδελφῆς αὐτοῦ Θήμαρ ἀνῃρέθη κακῶς.",
+ "thought_title": "Amnon killed because of Tamar",
+ "orientation": "The author is listing biblical men destroyed through desire for women, continuing from David and Bathsheba.",
+ "pass_a_gloss": "Likewise also Amnon through his sister Tamar was killed wickedly.",
+ "lemmas": [
+  {
+   "form": "Ὁμοίως",
+   "lemma": "ὁμοίως",
+   "gloss": "likewise"
+  },
+  {
+   "form": "καὶ",
+   "lemma": "καί",
+   "gloss": "also"
+  },
+  {
+   "form": "ὁ",
+   "lemma": "ὁ",
+   "gloss": "the"
+  },
+  {
+   "form": "Ἀμνὼν",
+   "lemma": "Ἀμνών",
+   "gloss": "Amnon"
+  },
+  {
+   "form": "διὰ",
+   "lemma": "διά",
+   "gloss": "through"
+  },
+  {
+   "form": "τῆς",
+   "lemma": "ὁ",
+   "gloss": "the"
+  },
+  {
+   "form": "ἀδελφῆς",
+   "lemma": "ἀδελφή",
+   "gloss": "sister"
+  },
+  {
+   "form": "αὐτοῦ",
+   "lemma": "αὐτός",
+   "gloss": "his"
+  },
+  {
+   "form": "Θήμαρ",
+   "lemma": "Θήμαρ",
+   "gloss": "Tamar"
+  },
+  {
+   "form": "ἀνῃρέθη",
+   "lemma": "ἀναιρέω",
+   "gloss": "was killed"
+  },
+  {
+   "form": "κακῶς",
+   "lemma": "κακῶς",
+   "gloss": "wickedly"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ἀνῃρέθη",
+   "english": "was killed",
+   "why": "The passive aorist of ἀναιρέω means to be taken up, destroyed, or killed; here it refers to Amnon's murder by Absalom's servants.",
+   "rejected": [
+    "was taken away",
+    "was destroyed"
+   ]
+  },
+  {
+   "term": "κακῶς",
+   "english": "wickedly",
+   "why": "The adverb modifies the killing, indicating the manner of death as evil or wrongful, matching the author's moral framing.",
+   "rejected": [
+    "badly",
+    "miserably"
+   ]
+  },
+  {
+   "term": "διὰ τῆς ἀδελφῆς αὐτοῦ Θήμαρ",
+   "english": "through his sister Tamar",
+   "why": "The preposition διά with genitive expresses the means or cause; Tamar is the occasion through which Amnon's death came about.",
+   "rejected": [
+    "because of his sister Tamar",
+    "on account of his sister Tamar"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "2 Samuel 13:28-29",
+   "method": "allusion",
+   "note": "Amnon was killed by Absalom's servants because of his rape of Tamar"
+  }
+ ],
+ "pass_b_english": [
+  "Likewise, Amnon too was wickedly killed through his sister Tamar."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "5643fbd0b0e95a7f38e184c0564bb05a89629c3649b47804de8d37929930cf17",
+ "source_sha256": "16920fed625200a8b3b2f21952c93eb671015fa63b282c606b492290bd9766a1",
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "@cf/openai/gpt-oss-120b",
+   "@cf/zai-org/glm-5.2"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "through his sister Tamar",
+    "source_quote": "διὰ τῆς ἀδελφῆς αὐτοῦ Θήμαρ",
+    "why": "Greek ἀδελφή is 'sister', but Amnon's relation to Tamar was half-sister; 'through' (διά + gen.) means 'because of', not agency. 'Through' could imply Tamar killed him.",
+    "fix": "Likewise, Amnon too was wickedly killed because of his sister Tamar.",
+    "model": "claude-sonnet-5-5",
+    "rejected_by": "codex",
+    "ruling": "ἀδελφῆς means “sister,” including a half-sister. διά with the genitive permits “through” without necessarily implying direct agency."
+   }
+  ]
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ]
+}

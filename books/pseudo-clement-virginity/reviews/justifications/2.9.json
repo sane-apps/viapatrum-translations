@@ -1,0 +1,184 @@
+{
+ "excerpt_id": "pseudo-clement-virginity:2.9",
+ "section": "2.9",
+ "edition": {
+  "language": "grc",
+  "path": "books/pseudo-clement-virginity/translations/virg_letter2_source.json"
+ },
+ "source_text": "Οὐκ ἤκουσας περὶ τοῦ Σαμψὼν τοῦ Ναζιραίου, μεθ’ οὗ πνεῦμα κυρίου ἐπορεύετο; καὶ τὸν τοιοῦτον ἅγιον γυνὴ ἀπώλεσε διὰ τῆς μοχθηρᾶς σαρκὸς καὶ ἀθεμίτου ἐπιθυμίας.\nδιὰ τοῦτο οὐδ’ ὅλως ἐπιτρεπόμεθα μετὰ γυναικὸς καθίσαι ἢ ἔχειν συντυχίας τὸ σύνολον.",
+ "thought_title": "Samson destroyed by a woman",
+ "orientation": "The author is warning ascetics to avoid all contact with women, and now cites Samson as a biblical example of a holy man destroyed through a woman's wicked flesh and lawless desire.",
+ "pass_a_gloss": "Did you not hear about Samson the Nazirite, with whom [the] spirit of [the] Lord went? And such a holy [man] a woman destroyed through the wicked flesh and lawless desire. Because of this, not at all are we permitted with a woman to sit or to have meetings at all.",
+ "lemmas": [
+  {
+   "form": "ἤκουσας",
+   "lemma": "ἀκούω",
+   "gloss": "you heard"
+  },
+  {
+   "form": "Ναζιραίου",
+   "lemma": "Ναζιραῖος",
+   "gloss": "Nazirite"
+  },
+  {
+   "form": "ἐπορεύετο",
+   "lemma": "πορεύομαι",
+   "gloss": "went"
+  },
+  {
+   "form": "ἀπώλεσε",
+   "lemma": "ἀπόλλυμι",
+   "gloss": "destroyed"
+  },
+  {
+   "form": "μοχθηρᾶς",
+   "lemma": "μοχθηρός",
+   "gloss": "wicked"
+  },
+  {
+   "form": "ἀθεμίτου",
+   "lemma": "ἀθέμιτος",
+   "gloss": "lawless"
+  },
+  {
+   "form": "ἐπιθυμίας",
+   "lemma": "ἐπιθυμία",
+   "gloss": "desire"
+  },
+  {
+   "form": "ἐπιτρεπόμεθα",
+   "lemma": "ἐπιτρέπω",
+   "gloss": "we are permitted"
+  },
+  {
+   "form": "καθίσαι",
+   "lemma": "καθίζω",
+   "gloss": "to sit"
+  },
+  {
+   "form": "συντυχίας",
+   "lemma": "συντυχία",
+   "gloss": "meetings"
+  }
+ ],
+ "choices": [
+  {
+   "term": "πνεῦμα κυρίου",
+   "english": "the spirit of the Lord",
+   "why": "Standard rendering of the divine spirit in biblical Greek; 'Lord' matches the glossary's use of 'Lord' for Christ and God.",
+   "rejected": [
+    "the Lord's spirit",
+    "a spirit of the Lord"
+   ]
+  },
+  {
+   "term": "ἀθεμίτου ἐπιθυμίας",
+   "english": "lawless desire",
+   "why": "ἀθέμιτος means 'unlawful, forbidden'; 'lawless desire' preserves the moral-legal force of the adjective.",
+   "rejected": [
+    "unlawful lust",
+    "forbidden passion"
+   ]
+  },
+  {
+   "term": "συντυχίας",
+   "english": "meetings",
+   "why": "συντυχία means 'conversation, meeting, encounter'; 'meetings' captures the sense of social contact the author forbids.",
+   "rejected": [
+    "conversations",
+    "encounters",
+    "interviews"
+   ]
+  },
+  {
+   "term": "οὐδ’ ὅλως",
+   "english": "not at all",
+   "why": "The emphatic negative idiom is rendered literally to preserve the absolute prohibition.",
+   "rejected": [
+    "by no means",
+    "in no way"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Judges 13:5",
+   "method": "allusion",
+   "note": "Samson as Nazirite; the source refers to Samson the Nazirite with whom the spirit of the Lord went."
+  },
+  {
+   "display": "Judges 16:4-21",
+   "method": "allusion",
+   "note": "Samson destroyed through a woman; the source refers to a woman destroying Samson through wicked flesh and lawless desire."
+  }
+ ],
+ "pass_b_english": [
+  "Have you not heard about Samson the Nazirite, the man with whom the spirit of the Lord went? A woman destroyed even this holy man through wicked flesh and lawless desire.",
+  "That is why we are not permitted to sit with a woman or to have any meetings with one at all."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "5643fbd0b0e95a7f38e184c0564bb05a89629c3649b47804de8d37929930cf17",
+ "source_sha256": "dc55015ef1fa22d54eed749da75f929cb4acaae069cffa4473329275ed0df792",
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "@cf/openai/gpt-oss-120b",
+   "@cf/zai-org/glm-5.2"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "omission",
+    "severity": "major",
+    "quote": "to sit with a woman or to have any meetings with one at all",
+    "source_quote": "μετὰ γυναικὸς καθίσαι ἢ ἔχειν συντυχίας τὸ σύνολον",
+    "why": "Greek forbids sexual intercourse (συντυχία) with a woman; English renders it as neutral “meetings”, losing the sexual prohibition.",
+    "fix": "that we are not permitted to sit with a woman or to have any sexual intercourse with her at all",
+    "model": "@cf/openai/gpt-oss-120b",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "συντυχία means meeting/encounter; context is sitting with women, not intercourse. 'Meetings' is within normal range."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}

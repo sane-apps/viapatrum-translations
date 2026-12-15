@@ -1,0 +1,184 @@
+{
+ "excerpt_id": "pseudo-clement-virginity:1.10",
+ "section": "1.10",
+ "edition": {
+  "language": "grc",
+  "path": "books/pseudo-clement-virginity/translations/virg_letter1_source.json"
+ },
+ "source_text": "ἐν γὰρ χερσὶ τοῦ ἀεργοῦ ἄκανθαι φύονται, καί· ὁδοὶ ἀεργῶν ἐστρωμέναι ἀκάνθαις.",
+ "thought_title": "Thorns grow in the hands of the idle",
+ "orientation": "The author is opening the first letter by contrasting true virginity with idleness, quoting Scripture to show that the idle person's ways are thorny.",
+ "pass_a_gloss": "For in the hands of the idle person thorns grow, and: the ways of idle persons are strewn with thorns.",
+ "lemmas": [
+  {
+   "form": "χερσὶ",
+   "lemma": "χείρ",
+   "gloss": "hands"
+  },
+  {
+   "form": "ἀεργοῦ",
+   "lemma": "ἀεργός",
+   "gloss": "idle person"
+  },
+  {
+   "form": "ἄκανθαι",
+   "lemma": "ἄκανθα",
+   "gloss": "thorns"
+  },
+  {
+   "form": "φύονται",
+   "lemma": "φύω",
+   "gloss": "grow"
+  },
+  {
+   "form": "ὁδοὶ",
+   "lemma": "ὁδός",
+   "gloss": "ways"
+  },
+  {
+   "form": "ἀεργῶν",
+   "lemma": "ἀεργός",
+   "gloss": "of idle persons"
+  },
+  {
+   "form": "ἐστρωμέναι",
+   "lemma": "στρώννυμι",
+   "gloss": "strewn"
+  },
+  {
+   "form": "ἀκάνθαις",
+   "lemma": "ἄκανθα",
+   "gloss": "with thorns"
+  }
+ ],
+ "choices": [
+  {
+   "term": "ἀεργοῦ / ἀεργῶν",
+   "english": "idle person / idle persons",
+   "why": "The adjective means 'not working'; 'idle' keeps the negative force of the alpha-privative and matches the context of condemning idleness.",
+   "rejected": [
+    "lazy person",
+    "unemployed person"
+   ]
+  },
+  {
+   "term": "ἐστρωμέναι",
+   "english": "strewn",
+   "why": "The perfect passive participle of στρώννυμι means 'spread' or 'strewn'; 'strewn' preserves the image of a path covered with thorns.",
+   "rejected": [
+    "paved",
+    "covered"
+   ]
+  },
+  {
+   "term": "φύονται",
+   "english": "grow",
+   "why": "The middle/passive present of φύω means 'grow' or 'spring up'; 'grow' is the plain literal sense.",
+   "rejected": [
+    "spring up",
+    "are produced"
+   ]
+  }
+ ],
+ "bible_refs": [
+  {
+   "display": "Proverbs 15:19",
+   "method": "wording",
+   "note": "ὁδοὶ ἀεργῶν ἐστρωμέναι ἀκάνθαις"
+  }
+ ],
+ "pass_b_english": [
+  "For thorns grow in the hands of an idle person, and \"the ways of idle persons are strewn with thorns\" (Proverbs 15:19)."
+ ],
+ "notes": [],
+ "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+ "pipeline": "work_pipeline",
+ "brief_sha256": "5643fbd0b0e95a7f38e184c0564bb05a89629c3649b47804de8d37929930cf17",
+ "source_sha256": "613a70b20682b34568eb124f4849a855f8be2cfea6bdf497483dcae598547cdd",
+ "reviewer": "work_pipeline:claude+codex",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "@cf/openai/gpt-oss-120b",
+   "@cf/zai-org/glm-5.2"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "wrong_scripture",
+     "severity": "major",
+     "quote": "For thorns grow in the hands of an idle person, and the ways of idle persons are strewn with thorns (Proverbs 15:19).",
+     "source_quote": "ἐν γὰρ χερσὶ τοῦ ἀεργοῦ ἄκανθαι φύονται, καί· ὁδοὶ ἀεργῶν ἐστρωμέναι ἀκάνθαις.",
+     "why": "Proverbs 15:19 matches only the second quotation. The first clause is not in 15:19 (it resembles Prov 26:9). The single citation covers both, and the source gives none.",
+     "fix": "For thorns grow in the hands of an idle person; and, \"The ways of idle persons are strewn with thorns\" (Proverbs 15:19).",
+     "model": "claude-sonnet-5-5",
+     "upheld_by": "codex",
+     "ruling": "καί· separates two quotations. The single citation misleadingly attributes both to Proverbs 15:19, which corresponds only to ὁδοὶ ἀεργῶν ἐστρωμέναι ἀκάνθαις."
+    }
+   ],
+   "edits": [
+    {
+     "old": "and the ways of idle persons are strewn with thorns (Proverbs 15:19).",
+     "new": "and \"the ways of idle persons are strewn with thorns\" (Proverbs 15:19)."
+    }
+   ],
+   "fixed": [
+    "Quoted only the second clause (καί· ὁδοὶ ἀεργῶν ἐστρωμέναι ἀκάνθαις) so that (Proverbs 15:19) applies solely to that quotation and not to the first clause."
+   ]
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 0,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
+}
