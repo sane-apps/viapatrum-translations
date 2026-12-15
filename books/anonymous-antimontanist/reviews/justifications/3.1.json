@@ -133,38 +133,7 @@
  "pipeline": "work_pipeline",
  "brief_sha256": "9a0a8b307e4a35fec2d72da05e804995a5a1a200a080f74d6188c9bbc947cb53",
  "source_sha256": "dec05d5777dd792ef391d40b910d35545c6c0cc36dab6b20d2b1908423379b32",
- "checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 0,
-    "rejected": 0,
-    "error": null
-   }
-  ],
-  "last_rejected": []
- },
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 0,
-   "rejected": 0,
-   "error": null
-  },
-  {
-   "round": "read1",
-   "confirmed": 0
-  },
-  {
-   "round": "polish1",
-   "confirmed": 0
-  }
- ],
- "reviewer": "work_pipeline:gpt-oss+kimi",
+ "reviewer": "work_pipeline:claude+grok",
  "confidence": "source_verified",
  "repairs": [
   {
@@ -380,6 +349,64 @@
      "model": "@cf/zai-org/glm-5.2"
     }
    ]
+  }
+ ],
+ "previous_checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "omission",
+    "severity": "major",
+    "quote": "in the case of Gaius and Alexander from Eumeneia, who bore witness",
+    "source_quote": "ἐν τοῖς περὶ Γάϊον καὶ Ἀλέξανδρον ἀπὸ Εὐμενείας μαρτυρήσασι",
+    "why": "The Greek refers to the group of martyrs associated with Gaius and Alexander. The English restricts the example to the two named men.",
+    "fix": "in the case of those who suffered martyrdom with Gaius and Alexander from Eumeneia",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "οἱ περὶ Γάϊον καὶ Ἀλέξανδρον is a common idiom often meaning just Gaius and Alexander; naming the two as the example is within normal range."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "grok-4.7"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
   }
  ]
 }

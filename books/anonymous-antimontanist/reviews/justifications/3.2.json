@@ -101,41 +101,14 @@
  ],
  "bible_refs": [],
  "pass_b_english": [
-  "I found these words in a writing of theirs, in which they oppose the writing of Miltiades, a fellow Christian. In that writing Miltiades demonstrates that a prophet must not speak in ecstasy. I excerpted these words from it."
+  "I found these words in a writing of theirs, in which they oppose the writing of Miltiades, a fellow Christian. In that writing Miltiades demonstrates that a prophet must not speak in ecstasy. I excerpted these words from their writing."
  ],
  "notes": [],
  "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
  "pipeline": "work_pipeline",
  "brief_sha256": "9a0a8b307e4a35fec2d72da05e804995a5a1a200a080f74d6188c9bbc947cb53",
  "source_sha256": "e6fcf289c814eaf495d953e59b856b68f0cf867003648b0703f414df7d10fde3",
- "checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 0,
-    "rejected": 0,
-    "error": null
-   }
-  ],
-  "last_rejected": []
- },
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 0,
-   "rejected": 0,
-   "error": null
-  },
-  {
-   "round": "polish1",
-   "confirmed": 0
-  }
- ],
- "reviewer": "work_pipeline:gpt-oss+kimi",
+ "reviewer": "work_pipeline:claude+grok",
  "confidence": "source_verified",
  "polish": [
   {
@@ -166,6 +139,102 @@
      "model": "@cf/zai-org/glm-5.2"
     }
    ]
+  }
+ ],
+ "previous_checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "agency",
+    "severity": "major",
+    "quote": "I excerpted these words from it.",
+    "source_quote": "Ταῦτα (λέξεις τινὰς) εὑρὼν ἔν τινι συγγράμματι αὐτῶν",
+    "why": "The nearest antecedent of “it” is Miltiades’ writing, but the author took the words from his opponents’ work.",
+    "fix": "I excerpted these words from their reply to Miltiades.",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "English says \"in that writing\" of Miltiades' work, but \"from it\" is ambiguous at most; source ἔν τινι συγγράμματι αὐτῶν is clear from the first sentence. Minor pronoun ambiguity."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "speaker",
+     "severity": "major",
+     "quote": "I excerpted these words from it.",
+     "source_quote": "Ταῦτα (λέξεις τινὰς) εὑρὼν ἔν τινι συγγράμματι αὐτῶν ... ἐπετεμόμην.",
+     "why": "“From it” takes the words from Miltiades’ book. He found and excerpted them from the opponents’ writing against Miltiades.",
+     "fix": "I excerpted these words from their writing.",
+     "model": "grok-4.7",
+     "upheld_by": "claude-sonnet-5-5",
+     "ruling": "ἐπετεμόμην follows εὑρὼν ἔν τινι συγγράμματι αὐτῶν (opponents' writing); 'from it' after Miltiades' demonstration wrongly points to Miltiades' book, misleading the reader."
+    }
+   ],
+   "edits": [
+    {
+     "old": "I excerpted these words from it.",
+     "new": "I excerpted these words from their writing."
+    }
+   ],
+   "fixed": [
+    "Replaced 'from it' with 'from their writing' so the excerpted words clearly come from the opponents' writing (ἔν τινι συγγράμματι αὐτῶν ... ἐπετεμόμην) rather than Miltiades's."
+   ]
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "grok-4.7"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 0,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
   }
  ]
 }

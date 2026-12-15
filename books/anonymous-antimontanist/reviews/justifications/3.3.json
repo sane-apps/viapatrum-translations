@@ -129,38 +129,7 @@
  "pipeline": "work_pipeline",
  "brief_sha256": "9a0a8b307e4a35fec2d72da05e804995a5a1a200a080f74d6188c9bbc947cb53",
  "source_sha256": "308a887bb77d9e7bca1c85637766603f1c2a98b236894016647743bc26936a7d",
- "checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 0,
-    "rejected": 0,
-    "error": null
-   }
-  ],
-  "last_rejected": []
- },
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 0,
-   "rejected": 0,
-   "error": null
-  },
-  {
-   "round": "read0",
-   "confirmed": 0
-  },
-  {
-   "round": "polish0",
-   "confirmed": 0
-  }
- ],
- "reviewer": "work_pipeline:gpt-oss+kimi",
+ "reviewer": "work_pipeline:claude+grok",
  "confidence": "source_verified",
  "repairs": [
   {
@@ -298,6 +267,64 @@
      "model": "@cf/zai-org/glm-5.2"
     }
    ]
+  }
+ ],
+ "previous_checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "codex"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "unreadable",
+    "severity": "major",
+    "quote": "let them show who among them succeeded to those from Montanus and the women",
+    "source_quote": "τοὺς ἀπὸ Μοντανοῦ καὶ τῶν γυναικῶν τίνες παρ’ αὐτοῖς διεδέξαντο, δειξάτωσαν",
+    "why": "The phrase “succeeded to those from” obscures the challenge to identify who succeeded the followers of Montanus and the women in the prophetic gift.",
+    "fix": "let them show who among them succeeded the followers of Montanus and the women in that gift",
+    "model": "codex",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "English 'succeeded to those from Montanus and the women' is awkward but faithfully tracks τοὺς ἀπὸ Μοντανοῦ καὶ τῶν γυναικῶν τίνες διεδέξαντο; meaning preserved, only stylistic."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "grok-4.7"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
   }
  ]
 }
