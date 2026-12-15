@@ -1868,6 +1868,10 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
     t0 = time.time()
     deadline = t0 + (MAX_WAIT_S if _max_wait is None else _max_wait)
     tried: set = set()
+    # One blank from Claude, Grok, Cursor, agy or a local model is usually a dropped stream, not a refusal
+    # (provider-refusal-claude-64e2ca8c, 15 Dec 2026: a plain Gregory of Nazianzus brief). Muse blanks stay
+    # one-strike: its account was restricted after a blanked input was resent (5 Nov 2026).
+    blank_retries = 0 if plan == "muse" else 1
     refresh_meters()
     if (_spill and plan == "agy" and any(a.startswith(GEMKEY_PREFIX) for a in DOORS.get(model, ()))
             and not desktop_session()):  # the owner's agy sign-in is out of reach here: Gemini goes to the key
@@ -1947,7 +1951,12 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
                   f"{reset.isoformat()}", file=sys.stderr, flush=True)
             continue
         ms = int((time.time() - t0) * 1000)
-        if (is_err and REFUSAL.search(text or "")) or (not is_err and not (text or "").strip()):
+        blank = not is_err and not (text or "").strip()
+        if blank and blank_retries > 0:  # retry once before treating a blank as a refusal
+            blank_retries -= 1
+            print(f"plan_calls: {model} returned an empty reply; retrying once before quarantine", file=sys.stderr, flush=True)
+            continue
+        if (is_err and REFUSAL.search(text or "")) or blank:
             _quarantine(_family(model), _input_hash(system, user), model, text or "empty reply", user)
             return {"error": f"{plan} refused or blanked this input; quarantined, never resent: {(text or 'empty reply')[:200]}; refusing", "ms": ms}
         if is_err:

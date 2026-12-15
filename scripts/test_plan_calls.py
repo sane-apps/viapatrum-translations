@@ -898,7 +898,25 @@ class ProviderSafety(unittest.TestCase):
             pc.chat("muse", [{"role": "user", "content": "a paper"}])
             r = pc.chat("muse", [{"role": "user", "content": "a paper"}])
         self.assertIn("never resent", r["error"])
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls), 1)  # Muse: one strike, no retry (5 Nov 2026 account restriction)
+
+    def test_two_claude_blanks_are_quarantined_after_one_retry(self):
+        calls = []
+        with mock.patch.object(pc, "_run_claude", lambda *a: calls.append(a) or ("", False)):
+            r1 = pc.chat("claude-sonnet-5-5", [{"role": "user", "content": "a brief"}])
+            r = pc.chat("claude-sonnet-5-5", [{"role": "user", "content": "a brief"}])
+        self.assertIn("quarantined", r1["error"])
+        self.assertIn("never resent", r["error"])
+        self.assertEqual(len(calls), 2)
+
+    def test_one_blank_then_a_real_reply_is_not_quarantined(self):
+        # provider-refusal-claude-64e2ca8c (11 Dec 2026): one empty Sonnet reply on Gregory of Nazianzus,
+        # Oration 29, quarantined a plain theology brief for good. A single blank is a dropped stream.
+        replies = iter([("", False), ("{\"ok\": true}", False)])
+        with mock.patch.object(pc, "_run_claude", lambda *a: next(replies)):
+            r = pc.chat("claude-sonnet-5-5", [{"role": "user", "content": "On the Son"}])
+        self.assertEqual(r.get("content"), "{\"ok\": true}")
+        self.assertIsNone(pc._quarantined(pc._family("claude-sonnet-5-5"), pc._input_hash("", "On the Son")))
 
 
 class OutsideResourcesTest(unittest.TestCase):
