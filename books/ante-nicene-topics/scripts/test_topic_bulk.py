@@ -136,6 +136,52 @@ class TopicBulkFreeRouteTest(unittest.TestCase):
         self.assertEqual(saved["reviewer"], "ai-crosscheck:claude-sonnet-5-5+codex")
         self.assertEqual(calls, [self.tb.DRAFTER, self.tb.WRITER, self.tb.CHECK_A, self.tb.CHECK_B])
 
+    def test_locate_accepts_greek_units_and_strips_embedded_german_paragraph(self):
+        # Real Methodius Part 3: 88k Greek chars + 2 stray OCR tokens ('Und', 'ü')
+        loc_m, why_m = self.tb.locate({"id": "dionysius_methodius__fragments_part_3_scripture-in"})
+        self.assertIsNone(why_m)
+        self.assertIsNotNone(loc_m)
+        self.assertEqual(loc_m["lang"], "grc")
+        self.assertIn("δεσμὸν καὶ πέδας", loc_m["text"])
+
+        # Real Hippolytus On Daniel: 47k Greek chars + 1 embedded German Bonwetsch I.1 paragraph
+        loc_h, why_h = self.tb.locate({"id": "cyprian_of_carthage_epistles_on_daniel_hermeneutics"})
+        self.assertIsNone(why_h)
+        self.assertIsNotNone(loc_h)
+        self.assertEqual(loc_h["lang"], "grc")
+        self.assertNotIn("Die wahren Zeiten", loc_h["text"])
+        self.assertIn("Λέαιναν εἰπὼν", loc_h["text"])
+
+        # Real Arabic unit still requires specialist pass
+        loc_a, why_a = self.tb.locate({"id": "cyprian_of_carthage_epistles_doubtful_fragments_lxx-and-form"})
+        self.assertIsNone(loc_a)
+        self.assertIn("language ara", why_a)
+
+        # Pure modern German unit is still rejected
+        self.assertTrue(self.tb._is_german_text(
+            "Die wahren Zeiten der geschehenen Gefangenschaft der Söhne Israels und das ist nicht ein Buch."
+        ))
+
+    def test_write_pass_b_includes_rejected_choices(self):
+        seen_prompts = []
+
+        def fake_call(model, messages, **kwargs):
+            seen_prompts.append(messages[1]["content"])
+            return {"content": json.dumps({"pass_b_english": ["That good soldier waits for what is to be enjoyed."]}), "ms": 1}
+
+        obj = {
+            "pass_a_gloss": "That good soldier, always wait for the things to be enjoyed.",
+            "bible_refs": [],
+            "choices": [
+                {"term": "Ille bonus miles", "english": "That good soldier", "rejected": ["As that good soldier"]},
+            ],
+        }
+        with mock.patch.object(self.tb, "vendor_call", side_effect=fake_call):
+            out = self.tb.write_pass_b({"author": "Commodian"}, "Ille bonus miles.", "lat", obj)
+        self.assertEqual(out, ["That good soldier waits for what is to be enjoyed."])
+        self.assertIn("As that good soldier", seen_prompts[0])
+        self.assertIn("Disallowed renderings", seen_prompts[0])
+
 
 if __name__ == "__main__":
     unittest.main()

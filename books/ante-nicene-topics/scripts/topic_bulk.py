@@ -259,6 +259,18 @@ def chapter_maps() -> dict:
     return _chapter_maps
 
 
+_DE_STOPWORDS = frozenset(("und", "der", "die", "das", "nicht", "ist", "ein", "zu"))
+
+
+def _is_german_text(text: str) -> bool:
+    greek_chars = len(re.findall(r"[\u0370-\u03ff\u1f00-\u1fff]", text))
+    latin_chars = len(re.findall(r"[A-Za-zäöüßÄÖÜ]", text))
+    if greek_chars > latin_chars:
+        return False
+    words = re.findall(r"[A-Za-zäöüß]+", text.lower())
+    return len(words) >= 10 and sum(w in _DE_STOPWORDS for w in words) > 0.06 * len(words)
+
+
 def locate(e: dict):
     hit = chapter_maps().get(e["id"])
     if hit:
@@ -266,12 +278,17 @@ def locate(e: dict):
         text = d["units"][unit]
         if d.get("language") not in (None, "grc", "lat"):
             return None, f"language {d.get('language')} needs a specialist pass (free models not trusted)"
-        words = re.findall(r"[A-Za-zäöüß]+", text.lower())
-        if words and sum(w in ("und", "der", "die", "das", "nicht", "ist", "ein", "zu") for w in words) > 0.06 * len(words):
+        if _is_german_text(text):
             return None, "unit is a modern German rendering, not the original language"
         greek = len(re.findall(r"[\u0370-\u03ff\u1f00-\u1fff]", text)) > 0.3 * max(1, len(re.findall(r"[^\W\d_]", text)))
+        if greek:
+            # Drop embedded German editorial/secondary-rendering paragraphs (e.g. Bonwetsch I.1 from Slavonic)
+            # so align/draft never translate a modern German rendering as original Greek.
+            kept = [p for p in re.split(r"\n\s*\n", text) if p.strip() and not _is_german_text(p)]
+            if kept:
+                text = "\n\n".join(kept)
         return {"path": f"chapters/{f.name}", "lang": "grc" if greek else "lat", "book": None, "chapter": unit,
-                "text": re.sub(r"\s+", " ", re.sub(r"\[\s*[A-Z][A-Za-z.]{0,12}\.?,?\s*[IVXLCDM\d][^\]]{0,30}\]", "", d["units"][unit])).strip(),
+                "text": re.sub(r"\s+", " ", re.sub(r"\[\s*[A-Z][A-Za-z.]{0,12}\.?,?\s*[IVXLCDM\d][^\]]{0,30}\]", "", text)).strip(),
                 "edition_name": (d.get("edition") or {}).get("name")}, None
     key = (e.get("author"), e.get("work"))
     if key not in WORKS:
@@ -408,8 +425,15 @@ def write_pass_b(e: dict, source_text: str, lang: str, obj: dict, feedback: str 
     langname = "Greek" if lang == "grc" else "Latin"
     sys_p = PASSB_SYS.format(langname=langname, voice=VOICE.get(e.get("author"), "the author's own voice"))
     refs = ", ".join(r.get("display", "") for r in (obj.get("bible_refs") or []) if isinstance(r, dict))
+    rejected = [
+        f"{c.get('term')}: use {c.get('english')!r}, avoid {', '.join(repr(x) for x in c.get('rejected') or [])}"
+        for c in (obj.get("choices") or [])
+        if isinstance(c, dict) and c.get("rejected")
+    ]
     user = (f"{langname}:\n{source_text}\n\nLiteral gloss:\n{obj['pass_a_gloss']}\n\n"
             f"Scripture references to place inline: {refs or 'none'}\n\n"
+            + ("Disallowed renderings from Pass A choices (do NOT use these):\n- "
+               + "\n- ".join(rejected) + "\n\n" if rejected else "")
             + (f"The previous version failed review. Fix exactly these points:\n{feedback}\n\n" if feedback else "")
             + "JSON now.")
     raw = call(writer, [{"role": "system", "content": sys_p}, {"role": "user", "content": user}], max_tokens=2500)
