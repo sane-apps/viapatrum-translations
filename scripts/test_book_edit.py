@@ -81,6 +81,26 @@ class BookEditTest(unittest.TestCase):
         CA.record(self.books / SLUG, "1", OLD, fixed, tool="test", why="test")
         self.assertEqual(W.book_edit(SLUG, self.sec(fixed), self.staged(OLD)), "amended")
 
+    def held_book_check(self, english, book_edit=True):
+        h = {"section": "1", "_status": "hold", "_why": "repair failed", "pass_b_english": english,
+             **({"book_edit": "English corrected in the book after the pipeline applied it"} if book_edit else {})}
+        (self.stage / SLUG / "sections" / "1.hold1.json").write_text(json.dumps(h))
+
+    def test_redraft_after_failed_book_correction_applies(self):
+        # 2026-12-15 Theodorus u01-rem-mid: the correction was checked and held, then a redraft passed.
+        self.receipt(OLD)
+        self.held_book_check(NEW)
+        j = self.staged(DRAFT)
+        self.assertEqual(W.book_edit(SLUG, self.sec(NEW), j), "")
+        self.assertEqual(W.staged_sections(SLUG, [self.sec(NEW)])[0]["_j"]["_status"], "pass")
+
+    def test_unchecked_correction_still_blocks(self):
+        self.receipt(OLD)
+        self.held_book_check(NEW, book_edit=False)  # a hold of some other draft, not of the book text
+        self.assertEqual(W.book_edit(SLUG, self.sec(NEW), self.staged(DRAFT)), "edited")
+        self.held_book_check(OLD)  # a held check of different English does not count either
+        self.assertEqual(W.book_edit(SLUG, self.sec(NEW), self.staged(DRAFT)), "edited")
+
     # staged_sections (what apply and finish_ready read) ---------------------------------------
     def test_staged_sections_marks_correction_stale(self):
         self.receipt(OLD)

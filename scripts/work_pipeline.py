@@ -1653,7 +1653,30 @@ def book_edit(slug: str, sec: dict, j: dict, applied: dict[str, str] | None = No
     if not want or cur == want:
         return ""
     import citation_amendments as _ca
-    return "amended" if _ca.chain_ok(_ca.load(BOOKS / slug), sec["id"], want, cur) else "edited"
+    if _ca.chain_ok(_ca.load(BOOKS / slug), sec["id"], want, cur):
+        return "amended"
+    # The corrected book English was already checked and held (an archived .holdN record marked
+    # book_edit carries exactly this English), so the pass that came after it is a redraft that
+    # replaces the correction, not old English that would undo it (2026-12-15, Theodorus
+    # u01-rem-mid: the Savior spelling fix failed its check, the redraft passed, and "edited"
+    # kept the redraft from ever applying while each run re-checked the failed text).
+    if book_english_checked_and_held(slug, sec["id"], cur):
+        return ""
+    return "edited"
+
+
+def book_english_checked_and_held(slug: str, section: str, cur_sha: str) -> bool:
+    """True when an archived hold of this section checked the book's corrected English (cur_sha)."""
+    d = STAGE / slug / "sections"
+    for f in d.glob(f"{re.sub(r'[^A-Za-z0-9_.-]', '_', str(section))}.hold*.json"):
+        try:
+            h = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if (h.get("book_edit") and h.get("_status") == "hold"
+                and sha("\n".join(h.get("pass_b_english") or [])) == cur_sha):
+            return True
+    return False
 
 
 def adopt_book_english(slug: str, sec: dict, j: dict) -> dict:
