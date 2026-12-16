@@ -1158,10 +1158,19 @@ def _sleep(seconds: float) -> None:
     time.sleep(seconds)
 
 
+SLOT_NOTICE_S = 10.0
+
+
+class _SlotTimeout(TimeoutError):
+    """Raised by _slot() when all slots stay busy past the caller's deadline."""
+
+
 @contextmanager
-def _slot(name: str, n: int):
+def _slot(name: str, n: int, deadline: float | None = None):
     """At most n calls of this plan in flight across every lane (file-lock slots)."""
     SLOTS.mkdir(parents=True, exist_ok=True)
+    start = time.time()
+    noticed = False
     while True:
         for i in range(n):
             fh = open(SLOTS / f"{name}-{i}.lock", "w")
@@ -1176,7 +1185,14 @@ def _slot(name: str, n: int):
                 fcntl.flock(fh, fcntl.LOCK_UN)
                 fh.close()
             return
-        _sleep(2)
+        now = time.time()
+        if deadline is not None and now >= deadline:
+            raise _SlotTimeout(f"{name} slot busy ({n}/{n})")
+        if not noticed and now - start >= SLOT_NOTICE_S:
+            print(f"plan_calls: waiting for {name} slot, {n}/{n} busy", file=sys.stderr, flush=True)
+            noticed = True
+        step = 2.0 if deadline is None else min(2.0, deadline - now)
+        _sleep(step)
 
 
 # ---------------------------------------------------------------- calls
@@ -1792,14 +1808,14 @@ def embed_local(texts: list[str], model: str = LOCAL_EMBED_MODEL, timeout: float
     raise RuntimeError(f"embed_local failed: {last_err}")
 
 
-def _run_muse(prompt: str) -> tuple[str, bool]:
+def _run_muse(prompt: str, deadline: float | None = None) -> tuple[str, bool]:
     """One Muse job through the runner queue. A busy runner is waited on, never failed:
     the call waits up to an hour for its queued job (MUSE_WORKERS run at once)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from muse_client import submit, wait
     if _runner_heartbeat_age() > RUNNER_DOWN_S:
         return f"{RUNNER_DOWN}: heartbeat silent over {RUNNER_DOWN_S}s", True
-    with _slot("muse", MUSE_CONCURRENT):
+    with _slot("muse", MUSE_CONCURRENT, deadline):
         jid = submit(prompt, effort=MUSE_EFFORT, timeout=CALL_TIMEOUT_S, tag="plan")
         res = wait(jid, timeout=CALL_TIMEOUT_S + 3600, require_runner=False)
     err = str(res.get("error") or "")
@@ -1815,14 +1831,16 @@ def _undouble(text: str) -> str:
     return undouble(text)
 
 
-def _run_muse_named(model: str, prompt: str) -> tuple[str, bool]:
+def _run_muse_named(model: str, prompt: str, deadline: float | None = None) -> tuple[str, bool]:
     """(text, is_error) from one call to a named Muse model ("muse/<id>[@effort]") through muse_exec.py."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import muse_exec
     name, _, effort = model[len(MUSE_PREFIX):].partition("@")
     try:
-        with _slot("muse", MUSE_CONCURRENT):
+        with _slot("muse", MUSE_CONCURRENT, deadline):
             return muse_exec.ask_muse(name, effort or MUSE_NAMED_EFFORT, timeout_s=CALL_TIMEOUT_S, screen=False)(prompt), False
+    except _SlotTimeout:
+        raise
     except Exception as e:  # noqa: BLE001  muse_exec raises on every failure; the router reports it as an error reply
         return str(e)[:2000], True
 
@@ -1905,40 +1923,44 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
                 return {"error": f"{PAUSED}: {plan} budget", "ms": int((time.time() - t0) * 1000)}
             _sleep(wait)
             continue
-        if plan == "claude":
-            with _slot("claude", CLAUDE_CONCURRENT):
-                text, is_err = _run_claude(model, system, user)
-            reset = claude_reset(text, _now()) if is_err else None
-        elif plan == "codex":
-            with _slot("codex", 1):
-                text, is_err = _run_codex(system, user)
-            reset = _now() + timedelta(seconds=DEFAULT_PAUSE_S) if is_err and text == "Codex usage limit" else None
-        elif plan == "grok":
-            with _slot("grok", GROK_CONCURRENT):
-                text, is_err = _run_grok(model, system, user)
-            reset = grok_reset(text, _now()) if is_err else None
-            _grok_ledger(ok=not is_err, limit=bool(reset))
-        elif plan == "agy":
-            with _slot("agy", AGY_CONCURRENT):
-                text, is_err = _run_agy(model, system, user)
-            reset = agy_reset(text, _now()) if is_err and "refusing" not in text else None
-        elif plan == "cursor":
-            with _slot("cursor", CURSOR_CONCURRENT):
-                text, is_err = _run_cursor(model, system, user)
-            reset = cursor_reset(text, _now()) if is_err and "refusing" not in text else None
-        elif plan == "gemkey":
-            with _slot("gemkey", GEMKEY_CONCURRENT):
-                text, is_err, reset = _run_gemkey(model, system, user, max_tokens)
-        elif plan == "local":
-            with _slot("local", LOCAL_CONCURRENT):
-                text, is_err = _run_local(model, system, user, max_tokens)
-            reset = None
-        else:
-            prompt = f"{system}\n\n---\n\n{user}" if system else user
-            text, is_err = _run_muse_named(model, prompt) if model.startswith(MUSE_PREFIX) else _run_muse(prompt)
-            reset = muse_reset(text, _now()) if is_err else None
-            if is_err and text.startswith(RUNNER_DOWN):  # launchd restarts it; wait, don't fail
-                reset = _now() + timedelta(minutes=10)
+        try:
+            if plan == "claude":
+                with _slot("claude", CLAUDE_CONCURRENT, deadline):
+                    text, is_err = _run_claude(model, system, user)
+                reset = claude_reset(text, _now()) if is_err else None
+            elif plan == "codex":
+                with _slot("codex", 1, deadline):
+                    text, is_err = _run_codex(system, user)
+                reset = _now() + timedelta(seconds=DEFAULT_PAUSE_S) if is_err and text == "Codex usage limit" else None
+            elif plan == "grok":
+                with _slot("grok", GROK_CONCURRENT, deadline):
+                    text, is_err = _run_grok(model, system, user)
+                reset = grok_reset(text, _now()) if is_err else None
+                _grok_ledger(ok=not is_err, limit=bool(reset))
+            elif plan == "agy":
+                with _slot("agy", AGY_CONCURRENT, deadline):
+                    text, is_err = _run_agy(model, system, user)
+                reset = agy_reset(text, _now()) if is_err and "refusing" not in text else None
+            elif plan == "cursor":
+                with _slot("cursor", CURSOR_CONCURRENT, deadline):
+                    text, is_err = _run_cursor(model, system, user)
+                reset = cursor_reset(text, _now()) if is_err and "refusing" not in text else None
+            elif plan == "gemkey":
+                with _slot("gemkey", GEMKEY_CONCURRENT, deadline):
+                    text, is_err, reset = _run_gemkey(model, system, user, max_tokens)
+            elif plan == "local":
+                with _slot("local", LOCAL_CONCURRENT, deadline):
+                    text, is_err = _run_local(model, system, user, max_tokens)
+                reset = None
+            else:
+                prompt = f"{system}\n\n---\n\n{user}" if system else user
+                text, is_err = (_run_muse_named(model, prompt, deadline) if model.startswith(MUSE_PREFIX)
+                                else _run_muse(prompt, deadline))
+                reset = muse_reset(text, _now()) if is_err else None
+                if is_err and text.startswith(RUNNER_DOWN):  # launchd restarts it; wait, don't fail
+                    reset = _now() + timedelta(minutes=10)
+        except _SlotTimeout as exc:
+            return {"error": f"{PAUSED}: {exc}", "ms": int((time.time() - t0) * 1000)}
         auth = is_err and bool(AUTH_FAIL.search(text))
         if auth:
             reset = _now() + timedelta(seconds=AUTH_PAUSE_S)

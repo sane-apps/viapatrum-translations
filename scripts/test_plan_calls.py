@@ -1189,3 +1189,156 @@ class AgyKeychainSandboxTest(unittest.TestCase):
                     self.assertEqual(int(h.timestamp()), until)
                     # Independent agy-claude pool is unaffected.
                     self.assertIsNone(pc.hold_until("agy/claude-sonnet-5-5-medium", now=now))
+
+
+class SlotWaitTest(unittest.TestCase):
+    """_slot() prints one stderr notice after 10 s and honors the caller's deadline."""
+
+    def setUp(self):
+        fresh()
+
+    def _hold_locks(self, slots_dir: Path, name: str, n: int):
+        import fcntl
+        slots_dir.mkdir(parents=True, exist_ok=True)
+        handles = []
+        for i in range(n):
+            fh = open(slots_dir / f"{name}-{i}.lock", "w")
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            handles.append(fh)
+        return handles
+
+    def _release_all(self, handles):
+        import fcntl
+        for fh in handles:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_UN)
+            finally:
+                fh.close()
+
+    def test_slot_emits_one_stderr_notice_after_10s_then_acquires(self):
+        import fcntl, io, tempfile
+        with tempfile.TemporaryDirectory() as td:
+            slots_dir = Path(td)
+            handles = self._hold_locks(slots_dir, "agy", 3)
+            now = [1000.0]
+            stderr = io.StringIO()
+
+            def fake_sleep(s):
+                now[0] += s
+                if now[0] >= 1014.0 and handles:
+                    fh = handles.pop()
+                    fcntl.flock(fh, fcntl.LOCK_UN)
+                    fh.close()
+
+            try:
+                with mock.patch.object(pc, "SLOTS", slots_dir), \
+                     mock.patch.object(pc, "_sleep", side_effect=fake_sleep), \
+                     mock.patch.object(pc.time, "time", side_effect=lambda: now[0]), \
+                     mock.patch.object(pc.sys, "stderr", stderr):
+                    entered = False
+                    with pc._slot("agy", 3):
+                        entered = True
+                    self.assertTrue(entered)
+            finally:
+                self._release_all(handles)
+
+            lines = [ln for ln in stderr.getvalue().splitlines() if ln.strip()]
+            self.assertEqual(len(lines), 1)
+            self.assertIn("waiting for agy slot, 3/3 busy", lines[0])
+
+    def test_slot_honors_deadline_without_overshooting_or_notice(self):
+        import io, tempfile
+        with tempfile.TemporaryDirectory() as td:
+            slots_dir = Path(td)
+            handles = self._hold_locks(slots_dir, "agy", 3)
+            now = [2000.0]
+            stderr = io.StringIO()
+            sleeps = []
+
+            def fake_sleep(s):
+                sleeps.append(s)
+                now[0] += s
+
+            try:
+                with mock.patch.object(pc, "SLOTS", slots_dir), \
+                     mock.patch.object(pc, "_sleep", side_effect=fake_sleep), \
+                     mock.patch.object(pc.time, "time", side_effect=lambda: now[0]), \
+                     mock.patch.object(pc.sys, "stderr", stderr):
+                    with self.assertRaises(TimeoutError):
+                        with pc._slot("agy", 3, deadline=2005.0):
+                            pass
+            finally:
+                self._release_all(handles)
+
+            self.assertEqual(now[0], 2005.0)
+            self.assertEqual(sleeps, [2.0, 2.0, 1.0])
+            self.assertEqual(stderr.getvalue(), "")
+
+    def test_slot_zero_deadline_acquires_if_free_else_fails_immediately(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            slots_dir = Path(td)
+            sleeps = []
+            with mock.patch.object(pc, "SLOTS", slots_dir), \
+                 mock.patch.object(pc, "_sleep", side_effect=sleeps.append), \
+                 mock.patch.object(pc.time, "time", return_value=3000.0):
+                entered = False
+                with pc._slot("agy", 3, deadline=3000.0):
+                    entered = True
+                self.assertTrue(entered)
+                self.assertEqual(sleeps, [])
+
+                handles = self._hold_locks(slots_dir, "agy", 3)
+                try:
+                    with self.assertRaises(TimeoutError):
+                        with pc._slot("agy", 3, deadline=3000.0):
+                            pass
+                    self.assertEqual(sleeps, [])
+                finally:
+                    self._release_all(handles)
+
+    def test_chat_returns_paused_and_logs_once_when_agy_slots_busy_past_deadline(self):
+        import io, tempfile
+        with tempfile.TemporaryDirectory() as td:
+            slots_dir = Path(td)
+            handles = self._hold_locks(slots_dir, "agy", pc.AGY_CONCURRENT)
+            now = [4000.0]
+            stderr = io.StringIO()
+
+            def fake_sleep(s):
+                now[0] += s
+
+            try:
+                with mock.patch.object(pc, "SLOTS", slots_dir), \
+                     mock.patch.object(pc, "_sleep", side_effect=fake_sleep), \
+                     mock.patch.object(pc.time, "time", side_effect=lambda: now[0]), \
+                     mock.patch.object(pc.sys, "stderr", stderr), \
+                     mock.patch.object(pc, "desktop_session", return_value=True), \
+                     mock.patch.object(pc, "_run_agy", side_effect=AssertionError("must not run")):
+                    res = pc.chat("agy/gemini-4-neon-medium", [{"role": "user", "content": "hi"}],
+                                  _spill=False, _max_wait=12.0)
+            finally:
+                self._release_all(handles)
+
+            self.assertIn(pc.PAUSED, res["error"])
+            self.assertIn(f"agy slot busy ({pc.AGY_CONCURRENT}/{pc.AGY_CONCURRENT})", res["error"])
+            lines = [ln for ln in stderr.getvalue().splitlines() if "waiting for agy slot" in ln]
+            self.assertEqual(len(lines), 1)
+            self.assertIn(f"waiting for agy slot, {pc.AGY_CONCURRENT}/{pc.AGY_CONCURRENT} busy", lines[0])
+            self.assertIsNone(pc.paused_until("agy"))
+
+    def test_muse_named_propagates_slot_timeout_to_chat(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            slots_dir = Path(td)
+            handles = self._hold_locks(slots_dir, "muse", pc.MUSE_CONCURRENT)
+            try:
+                with mock.patch.object(pc, "SLOTS", slots_dir), \
+                     mock.patch.object(pc, "_sleep", side_effect=AssertionError("must not sleep")):
+                    res = pc.chat("muse/muse-wonder-full-1.0", [{"role": "user", "content": "hi"}],
+                                  _spill=False, _max_wait=0.0)
+            finally:
+                self._release_all(handles)
+
+            self.assertIn(pc.PAUSED, res["error"])
+            self.assertIn("muse slot busy", res["error"])
