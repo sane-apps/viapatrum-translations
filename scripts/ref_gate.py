@@ -256,6 +256,10 @@ def fix_sections(sections: dict[str, list[str]], verdicts: dict[str, dict], wher
     counts = {"references": len(where), "replaced": 0, "removed": 0, "kept_flagged": 0}
     for iid, (sid, r) in where.items():
         action, new = decide(verdicts[iid])
+        # A reference the text itself marks LXX/Greek/Vulgate is numbered that way on purpose ("(Psalm 119:105
+        # (LXX Psalm 118:105))"): the judge's English renumbering would make it wrong (Montanus-Lucius, 15 Dec 2026).
+        if action != "keep" and labelled_greek(r):
+            action = "keep"
         if action == "keep":
             if verdicts[iid]["verdict"] not in ("correct",):
                 counts["kept_flagged"] += 1

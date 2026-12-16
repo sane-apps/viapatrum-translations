@@ -94,6 +94,18 @@ class SingleChapterAndLabels(unittest.TestCase):
         self.assertTrue(G.exists("Jude", 1, 6))
         self.assertEqual([G.labelled_greek(r) for r in got], [False, True, False])
 
+    def test_labelled_lxx_is_never_renumbered(self):
+        paras = ["a lamp to our feet (Psalm 119:105 (LXX Psalm 118:105)) and the Word."]
+        items, where = G.items_for({"s": paras})
+        verdicts = {i["id"]: {"verdict": "greek_numbering", "confidence": 0.95, "correct_ref": "Psalm 119:105"}
+                    for i in items}
+        fixed, counts = G.fix_sections({"s": paras}, verdicts, where)
+        self.assertEqual(fixed["s"], paras)
+        self.assertEqual(counts["replaced"], 0)
+        self.assertIn("(LXX Psalm 118:105)", fixed["s"][0])
+        removed, _ = G.fix_sections({"s": paras}, {i["id"]: {"verdict": "wrong", "confidence": 0.95} for i in items}, where)
+        self.assertEqual(removed["s"], paras)
+
 
 if __name__ == "__main__":
     unittest.main()
