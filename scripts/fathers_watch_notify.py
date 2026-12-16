@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -61,18 +62,57 @@ def fetch_status() -> tuple[dict | None, str]:
 
 
 AGENT_ALERT = Path.home() / "SaneApps" / "infra" / "scripts" / "send-internal-report.sh"
+ALERT_DIR = Path.home() / "SaneApps" / "outputs" / "agent-alerts"
 
 
-def notify(title: str, body: str) -> None:
+def alert_key(title: str) -> str:
+    """The agent-alert file name send-internal-report.sh gives a title, without .md: our
+    SANE_REPORT_KEY, then its own pass (lowercase, digits dropped, runs of non-letters to '-', 60 chars)."""
+    key = "fathers-watch-" + re.sub(r"[^a-z]+", "-", title.lower()).strip("-")[:40]
+    return re.sub(r"[^a-z]+", "-", re.sub(r"[0-9]", "", key)).strip("-")[:60]
+
+
+def close_alerts(titles: list[str], why: str, alert_dir: Path | None = None, mini: bool = True) -> list[str]:
+    """Move the agent alerts these titles raised to done/, here and (as <host>-<key>.md) on the Mini.
+    Until 16 Dec 2026 a recovery only raised one more alert ("Fathers recovered") and left every
+    WARN and FAIL file open: 17 sat in the Mini inbox, 13 of them already green."""
+    alert_dir = alert_dir or ALERT_DIR
+    stamp = datetime.now().strftime("%-d %b %Y, %-I:%M %p")
+    line = f"\n- Closed {stamp} by fathers_watch_notify.py: {why}\n"
+    closed = []
+    host = re.sub(r"-+$", "", re.sub(r"[^a-z0-9]+", "-", os.uname().nodename.split(".")[0].lower()))
+    for key in dict.fromkeys(alert_key(t) for t in titles):
+        f = alert_dir / f"{key}.md"
+        if f.is_file():
+            (alert_dir / "done").mkdir(exist_ok=True)
+            with f.open("a", encoding="utf-8") as fh:
+                fh.write(line)
+            f.rename(alert_dir / "done" / f.name)
+            closed.append(f.name)
+        if mini and "mini" not in host:
+            name = f"{host}-{key}.md"
+            script = (f'cd ~/SaneApps/outputs/agent-alerts 2>/dev/null && [ -f "{name}" ] && mkdir -p done && '
+                      f'printf %s {shlex.quote(line)} >> "{name}" && mv "{name}" done/ && echo moved')
+            try:
+                r = subprocess.run(["ssh", "-o", "ConnectTimeout=15", "-o", "BatchMode=yes", "mini", script],
+                                   capture_output=True, text=True, timeout=60)
+                if "moved" in r.stdout:
+                    closed.append(f"mini:{name}")
+            except (OSError, subprocess.SubprocessError):
+                pass
+    return closed
+
+
+def notify(title: str, body: str, alert: bool = True) -> None:
     """Pop-up on this Mac, and the same text as an agent alert on the Mini (owner 2026-10-24:
-    pop-ups are fine "IF you see them and act on them")."""
+    pop-ups are fine "IF you see them and act on them"). alert=False: pop-up only."""
     full = body
     body = body.replace('"', "'")[:400]
     subprocess.run(["osascript", "-e",
                     f'display notification "{body}" with title "{title}" '
                     'sound name "Blow"'],
                    capture_output=True, timeout=30)
-    if AGENT_ALERT.is_file():
+    if alert and AGENT_ALERT.is_file():
         key = "fathers-watch-" + re.sub(r"[^a-z]+", "-", title.lower()).strip("-")[:40]
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as fh:
             fh.write(full + "\n\nRaised by fathers_watch_notify.py (Air pop-up).\n")
@@ -120,7 +160,8 @@ def main() -> int:
         return 0
     if state.get("link_down_notified"):
         notify("Fathers Watch: Mini reachable again",
-               "Watch link recovered.")
+               "Watch link recovered.", alert=False)
+        close_alerts(["Fathers Watch: Mini unreachable"], "the watch link recovered")
         state["link_down_notified"] = False
     stale = stale_alert(status)
     if stale:
@@ -152,7 +193,9 @@ def main() -> int:
             notify(f"Fathers {sev}: {aid}", a.get("text", aid) + again)
             notified[aid] = now.isoformat()
     for aid in [k for k in notified if k not in current]:
-        notify("Fathers recovered", f"{aid} is green again.")
+        # Pop-up only: the open WARN/FAIL alert is closed instead of a new "recovered" alert being raised.
+        notify("Fathers recovered", f"{aid} is green again.", alert=False)
+        close_alerts([f"Fathers FAIL: {aid}", f"Fathers WARN: {aid}"], f"{aid} is green again")
         del notified[aid]
     state["notified"] = notified
     save_state(state)
