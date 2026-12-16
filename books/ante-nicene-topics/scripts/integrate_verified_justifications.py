@@ -46,6 +46,13 @@ ATTRIBUTION = {
         "period": "c. 110–135",
         "citation": "Polycarp — To the Philippians {locus}",
     },
+    "repo:chapters/alexander-of-alexandria-epistles.json": {
+        "author": "Alexander of Alexandria",
+        "work": "Epistles on the Arian Heresy",
+        "kind": "Letter",
+        "period": "c. 324",
+        "citation": "Alexander of Alexandria — Epistles on the Arian Heresy {locus}",
+    },
 }
 
 
