@@ -217,144 +217,9 @@
    ]
   }
  ],
- "reviewer": "work_pipeline:claude+composer",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "previous_checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 1,
-    "rejected": 2,
-    "error": null
-   },
-   {
-    "round": 1,
-    "confirmed": 0,
-    "rejected": 9,
-    "error": null
-   }
-  ],
-  "last_rejected": [
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "carelessness and inattention",
-    "source_quote": "ῥᾳθυμίαν καὶ ἀπροσεξίαν",
-    "why": "ῥᾳθυμία = laziness/sloth, ἀπροσεξία = inattention/carelessness. 'Carelessness and inattention' reverses the order and slightly softens ῥᾳθυμία. But 'carelessness' for ῥᾳθυμία is a stretch—better 'laziness' or 'sloth.' However, 'carelessness' captures some of the semantic range. Not clearly outside normal range.",
-    "fix": "laziness and inattention",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "‘carelessness and inattention’ conveys ῥᾳθυμία/ἀπροσεξία meaning; order swap minor"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "Being found in human form",
-    "source_quote": "σχήματι εὑρεθεὶς ὡς ἄνθρωπος",
-    "why": "The Greek has σχήματι (in form) and ὡς ἄνθρωπος (as a human). 'Human form' captures σχήματι...ὡς ἄνθρωπος. The biblical citation is Philippians 2:7-8. This matches the source's quotation. Not an error.",
-    "fix": "Being found in human form",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "‘Being found in human form’ matches σχῆματι εὑρεθεὶς ὡς ἄνθρωπος"
-   },
-   {
-    "class": "wrong_scripture",
-    "severity": "major",
-    "quote": "(Philippians 2:7–8)",
-    "source_quote": "καθὼς ἐν ἑτέροις ὁ ἀπόστολός φησι· σχήματι εὑρεθεὶς ὡς ἄνθρωπος ἐταπείνωσεν ἑαυτὸν γενόμενος ὑπήκοος μέχρι θανάτου, θανάτου δὲ σταυροῦ.",
-    "why": "The source quotes Philippians 2:7-8 but the citation format should be checked. The brief says 'Modern citations should use standard English Bible names and numbering.' 'Philippians' is standard. The content matches Phil 2:7-8. Not an error.",
-    "fix": "(Philippians 2:7–8)",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Citation Philippians 2:7‑8 is correct"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "God's love for humanity",
-    "source_quote": "τῆς φιλανθρωπίας",
-    "why": "φιλανθρωπία = love of humanity/human kindness/beneficence. 'God's love for humanity' captures the sense. Not an error.",
-    "fix": "God's love for humanity",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "‘God's love for humanity’ reflects τῆς φιλανθρωπίας"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "the act of sinning",
-    "source_quote": "τὸ ἁμαρτάνειν",
-    "why": "τὸ ἁμαρτάνειν = the act of sinning/sinning. Correct. Not an error.",
-    "fix": "the act of sinning",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "τὸ ἁμαρτάνειν = the act of sinning"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "Who lives? The law.",
-    "source_quote": "τίς ζῇ; ὁ νόμος.",
-    "why": "Correct. Not an error.",
-    "fix": "Who lives? The law.",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "τίς ζῇ; ὁ νόμος = Who lives? The law"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "For those under the law gratified the flesh",
-    "source_quote": "οἱ γὰρ ἐν νόμῳ ἐχαρίζοντο τῇ σαρκί",
-    "why": "Correct. Not an error.",
-    "fix": "For those under the law gratified the flesh",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "οἱ γὰρ ἐν νόμῳ ἐχαρίζοντο τῇ σάρκι = under law gratified flesh"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "So he said \"through the law\" because by permitting indulgence it gave the passions an occasion",
-    "source_quote": "εἶπεν οὖν διὰ τοῦ νόμου, ἐπειδὴ συγχωρῶν τρυφᾶν ἐδίδου τοῖς πάθεσι πρόφασιν",
-    "why": "Correct. Not an error.",
-    "fix": "So he said \"through the law\" because by permitting indulgence it gave the passions an occasion",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "translation of εἶπεν οὖν διὰ τοῦ νόμου… is accurate"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "Thus the law produced not what it wanted, but what it did not want",
-    "source_quote": "ὥστε οὐχ ὃ ἤθελε κατεσκεύαζεν ὁ νόμος, ἀλλ' ὃ μὴ ἤθελεν",
-    "why": "Correct. Not an error.",
-    "fix": "Thus the law produced not what it wanted, but what it did not want",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "ὥστε οὐχ ὃ ἤθελε… correctly rendered"
-   }
-  ]
- },
- "previous_check_history": [
-  {
-   "round": 0,
-   "confirmed": 1,
-   "rejected": 2,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 0,
-   "rejected": 9,
-   "error": null
-  }
- ],
- "checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "cursor/composer-2.5"
@@ -389,6 +254,52 @@
     "model": "cursor/composer-2.5",
     "rejected_by": "agy/claude-opus-5-5-medium",
     "ruling": "'σχήματι εὑρεθεὶς ὡς ἄνθρωπος... μέχρι θανάτου, θανάτου δὲ σταυροῦ' really is Philippians 2:7–8. Adding a correct reference is acceptable."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 2,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 2,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "omission",
+    "severity": "major",
+    "quote": "For those who sin by craft are not worthy of forgiveness; rather, those who through carelessness and inattention receive the devil's schemes—these are the ones who rightly receive mercy from God.",
+    "source_quote": "οὐ γὰρ οἱ κακοτέχνως ἁμαρτάνοντες ἀφέσεως ἄξιοι, ἀλλ' οἱ διὰ ῥᾳθυμίαν καὶ ἀπροσεξίαν τὰς παρὰ τοῦ διαβόλου μεθοδείας δεχόμενοι, οὗτοι ἐλεεῖσθαι δίκαιοι παρὰ τοῦ θεοῦ.",
+    "why": "The English adds a contrast ('rather') and a positive claim about who 'rightly receive mercy' that the Greek does not state; the Greek only says those who sin by craft are not worthy of forgiveness, but those who through carelessness receive the devil's schemes—these are worthy of mercy. The English 'rather' and 'rightly receive mercy' are not in the source.",
+    "fix": "For those who sin by craft are not worthy of forgiveness, but those who through carelessness and inattention receive the devil's schemes—these are worthy of mercy from God.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "Greek 'οὐ γὰρ… ἀλλ'' is a contrast ('not… but'), and 'ἐλεεῖσθαι δίκαιοι' means they are justly merciable; the English 'rather' and 'rightly receive mercy' are faithful."
+   },
+   {
+    "class": "omission",
+    "severity": "major",
+    "quote": "For he places both the law and Christ in the position of a husband: Christ as husband of the church, since just as the husband is the head of the wife, so Christ is the head of the church, and the law was once the husband of the synagogue.",
+    "source_quote": "καὶ γὰρ τὸν νόμον καὶ τὸν Χριστὸν ἐν χώρᾳ ἀνδρὸς τίθησιν· τὸν μὲν τῆς ἐκκλησίας, ἐπειδὴ ὥσπερ ἀρχὴ γυναικὸς ὁ ἀνήρ, οὕτως ὁ Χριστὸς τῆς ἐκκλησίας, καὶ ὁ νόμος ποτὲ τῆς συναγωγῆς.",
+    "why": "The English omits 'τὸν μὲν τῆς ἐκκλησίας' (the one of the church) before the explanation. The Greek says: 'he puts both the law and Christ in the place of a husband: the one [Christ] of the church, since as the husband is head of the wife, so Christ of the church, and the law once of the synagogue.' The English skips 'the one of the church' and makes it seem Christ is the husband of the church directly. This is a minor omission of a clarifying phrase.",
+    "fix": "For he places both the law and Christ in the position of a husband: Christ as the husband of the church, since just as the husband is the head of the wife, so Christ is the head of the church, and the law was once the husband of the synagogue.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "English 'Christ as husband of the church' renders 'τὸν μὲν τῆς ἐκκλησίας'; the phrase is not omitted, and the meaning is preserved."
    }
   ]
  },

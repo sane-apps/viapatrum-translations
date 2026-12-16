@@ -232,91 +232,9 @@
    ]
   }
  ],
- "reviewer": "work_pipeline:claude+gemini",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "previous_checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 1,
-    "rejected": 1,
-    "error": null
-   },
-   {
-    "round": 1,
-    "confirmed": 1,
-    "rejected": 1,
-    "error": null
-   },
-   {
-    "round": 2,
-    "confirmed": 1,
-    "rejected": 0,
-    "error": null
-   },
-   {
-    "round": 3,
-    "confirmed": 0,
-    "rejected": 2,
-    "error": null
-   }
-  ],
-  "last_rejected": [
-   {
-    "class": "speaker",
-    "severity": "major",
-    "quote": "As Paul writes in Romans 16:25-27",
-    "source_quote": "Rom 16,25–27",
-    "why": "The source marks this as Paul's words with 'Rom 16,25–27' but the English adds 'As Paul writes' which is not in the source and makes the attribution explicit rather than implicit.",
-    "fix": "Romans 16:25-27: 'In ancient times...",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Intro phrase adds citation, not in source, but does not change meaning or mislead"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "error lived as a citizen in human life",
-    "source_quote": "πλάνης ἐμπολιτευομένης τῷ βίῳ",
-    "why": "English adds a concept (“error lived as a citizen”) not present; omits “full of commerce” in life.",
-    "fix": "In ancient times, when life was full of commerce and idolatry prevailed, people did not have knowledge of the Almighty God...",
-    "model": "@cf/openai/gpt-oss-120b",
-    "rejected_by": "@cf/moonshotai/kimi-k2.6",
-    "ruling": "ἐμπολιτεύομαι means 'live as citizen in,' not 'full of commerce'; translation is accurate."
-   }
-  ]
- },
- "previous_check_history": [
-  {
-   "round": 0,
-   "confirmed": 1,
-   "rejected": 1,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 1,
-   "rejected": 1,
-   "error": null
-  },
-  {
-   "round": 2,
-   "confirmed": 1,
-   "rejected": 0,
-   "error": null
-  },
-  {
-   "round": 3,
-   "confirmed": 0,
-   "rejected": 2,
-   "error": null
-  }
- ],
- "checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "agy/gemini-4-neon-medium"
@@ -337,7 +255,7 @@
   ],
   "last_rejected": []
  },
- "check_history": [
+ "previous_check_history": [
   {
    "round": 0,
    "confirmed": 1,
@@ -348,6 +266,41 @@
    "round": 1,
    "confirmed": 0,
    "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "people did not even have knowledge of the almighty God—so far were they from knowing our Lord Jesus Christ.",
+    "source_quote": "τοσοῦτον ἀπεῖχον εἰδέναι τὸν κύριον ἡμῶν Ἰησοῦν Χριστόν.",
+    "why": "The source uses the imperfect ἀπεῖχον (\"they were far from\"), indicating distance from knowing Christ. The English past perfect \"were they from knowing\" could imply the distance itself is past, but more critically, the source clause modifies the antecedent 'knowledge of the almighty God' (how far they were from knowing Christ), while the English dash construction makes it a separate assertion about the people's state. The logic chain is blurred.",
+    "fix": "people did not even have knowledge of the almighty God—so far were they from knowing our Lord Jesus Christ.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "English 'so far were they from knowing our Lord Jesus Christ' faithfully renders τοσοῦτον ἀπεῖχον εἰδέναι; dash construction preserves the a fortiori logic. Nitpick, not meaning change."
+   }
+  ]
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
    "error": null
   }
  ]

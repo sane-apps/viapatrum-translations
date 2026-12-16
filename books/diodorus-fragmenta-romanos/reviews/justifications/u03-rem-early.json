@@ -292,7 +292,9 @@
    ]
   }
  ],
- "checks": {
+ "reviewer": "work_pipeline:claude+nemotron",
+ "confidence": "source_verified",
+ "previous_checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "agy/gemini-4-neon-medium"
@@ -337,7 +339,7 @@
    }
   ]
  },
- "check_history": [
+ "previous_check_history": [
   {
    "round": 0,
    "confirmed": 2,
@@ -363,6 +365,41 @@
    "error": null
   }
  ],
- "reviewer": "work_pipeline:claude+gemini",
- "confidence": "source_verified"
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "referee": "grok-4.7",
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 2,
+    "error": null
+   }
+  ],
+  "refereed": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "The point is this. If the nations' own earlier disobedience hindered nothing for their faith, then the present disobedience of the Jews does not shut off their power to repent for the future.",
+    "source_quote": "εἰ μηδὲν πρὸς τὴν τῶν ἐθνῶν πίστιν ἐνεπόδισεν ἡ προτέρα τούτων ἀπείθεια, οὐδὲ Ἰουδαίοις ἄρα νῦν ἀπειθήσασιν ἡ πρὸς τὸ μέλλον ἀποκλείεται τῆς μετανοίας ἐξουσία.",
+    "why": "The Greek says the Jews' *earlier* disobedience (προτέρα) did not hinder the nations' faith, so the Jews' *present* disobedience (νῦν) does not shut off their power to repent. The English says \"the nations' own earlier disobedience,\" reversing the subject and breaking the analogy.",
+    "fix": "The point is this. If the Jews' earlier disobedience hindered nothing for the nations' faith, then the present disobedience of the Jews does not shut off their power to repent for the future.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "upheld_by": "claude-sonnet-5-5",
+    "ruling": "τούτων with ἡ προτέρα ἀπείθεια means the Jews' earlier disobedience. The English makes it the nations' own, which reverses the argument."
+   }
+  ],
+  "repair": "no edits"
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
+   "rejected": 2,
+   "error": null
+  }
+ ]
 }

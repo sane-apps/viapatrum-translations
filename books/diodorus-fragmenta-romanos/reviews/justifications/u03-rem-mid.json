@@ -317,91 +317,9 @@
    ]
   }
  ],
- "reviewer": "work_pipeline:claude+gemini",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "previous_checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 3,
-    "rejected": 5,
-    "error": null
-   },
-   {
-    "round": 1,
-    "confirmed": 1,
-    "rejected": 4,
-    "error": null
-   },
-   {
-    "round": 2,
-    "confirmed": 1,
-    "rejected": 3,
-    "error": null
-   },
-   {
-    "round": 3,
-    "confirmed": 0,
-    "rejected": 2,
-    "error": null
-   }
-  ],
-  "last_rejected": [
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "or our hatred toward the impious",
-    "source_quote": "ἢ πρὸς τοὺς ἀσεβεῖς ἡμῶν",
-    "why": "Ambiguous Greek, but ἡμῶν is genitive with μῖσος: 'hatred from the impious against us' or 'our hatred'; context suggests impious hate us, not we hate them.",
-    "fix": "or hatred from the impious against us",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Greek phrase reads 'our hatred toward the impious', matching translation."
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "which is appointed to avenge those who have been wronged",
-    "source_quote": "τῇ ὡρισμένῃ τοὺς ἠδικημένους ἐκδικεῖν",
-    "why": "τῇ ὡρισμένῃ modifies τῇ ὀργῇ: 'the wrath which is appointed/ordained'; not 'to avenge' but 'to punish wrongdoers' or 'ordained to punish those wronged'.",
-    "fix": "but give place and yield vengeance to the wrath of God, which is ordained to punish those who have been wronged",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "τῇ ὡρισμένῃ modifies τῇ ὀργῇ, meaning 'the wrath appointed to avenge the wronged', as rendered."
-   }
-  ]
- },
- "previous_check_history": [
-  {
-   "round": 0,
-   "confirmed": 3,
-   "rejected": 5,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 1,
-   "rejected": 4,
-   "error": null
-  },
-  {
-   "round": 2,
-   "confirmed": 1,
-   "rejected": 3,
-   "error": null
-  },
-  {
-   "round": 3,
-   "confirmed": 0,
-   "rejected": 2,
-   "error": null
-  }
- ],
- "checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "agy/gemini-4-neon-medium"
@@ -422,7 +340,7 @@
   ],
   "last_rejected": []
  },
- "check_history": [
+ "previous_check_history": [
   {
    "round": 0,
    "confirmed": 1,
@@ -432,6 +350,43 @@
   {
    "round": 1,
    "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "referee": "grok-4.7",
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "refereed": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "or our hatred toward the impious",
+    "source_quote": "ἢ πρὸς τοὺς ἀσεβεῖς ἡμῶν",
+    "why": "Source means 'or hatred from us toward the impious' (subjective genitive), but English 'our hatred toward the impious' could be read as objective genitive (the impious' hatred toward us). The clause is ambiguous and likely misrepresents Diodorus' meaning that the rule of piety provokes either the impious' hatred of us or our hatred of them.",
+    "fix": "or hatred from us toward the impious",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "upheld_by": "claude-sonnet-5-5",
+    "ruling": "Source «ἢ πρὸς τοὺς ἀσεβεῖς ἡμῶν» means 'or our [hatred] toward the impious'; English 'our hatred toward the impious' matches this, but the clause is grammatically awkward and ambiguous in English, though meaning is preserved."
+   }
+  ],
+  "repair": "no edits"
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
    "rejected": 0,
    "error": null
   }

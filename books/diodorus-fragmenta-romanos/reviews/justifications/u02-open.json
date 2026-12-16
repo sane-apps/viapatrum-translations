@@ -345,111 +345,64 @@
    ]
   }
  ],
- "reviewer": "work_pipeline:claude+gemini",
+ "reviewer": "work_pipeline:claude+grok",
  "confidence": "source_verified",
  "previous_checks": {
   "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
   ],
   "rounds": [
    {
     "round": 0,
-    "confirmed": 2,
-    "rejected": 0,
-    "error": null
-   },
-   {
-    "round": 1,
-    "confirmed": 2,
-    "rejected": 4,
-    "error": null
-   },
-   {
-    "round": 2,
     "confirmed": 0,
-    "rejected": 2,
+    "rejected": 1,
     "error": null
    }
   ],
   "last_rejected": [
    {
-    "class": "wrong_scripture",
-    "severity": "major",
-    "quote": "Abba, Father' (Romans 8:15)",
-    "source_quote": "Rom 8,17–18",
-    "why": "The source explicitly cites Romans 8:17-18 for the 'Abba, Father' passage, not 8:15.",
-    "fix": "Abba, Father' (Romans 8:15)",
-    "model": "@cf/qwen/qwen3.8-27b",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Greek 'Ἀββᾶ ὁ πατὴρ' is from Romans 8:15; source cites 8,17‑18 only for following passage, not this phrase."
-   },
-   {
     "class": "mistranslation",
     "severity": "major",
-    "quote": "angels of God",
-    "source_quote": "ἀγγέλων θεοῦ",
-    "why": "The brief requires standard English Bible wording; Deuteronomy 32:8 is rendered “sons of God,” not “angels of God.”",
-    "fix": "…according to the number of the sons of God.",
-    "model": "@cf/openai/gpt-oss-120b",
-    "rejected_by": "@cf/moonshotai/kimi-k2.6",
-    "ruling": "ἀγγέλων θεοῦ literally means 'angels of God'; 'sons of God' is an alternative textual variant, not the only valid rendering."
+    "quote": "since he said that suffering with Christ becomes for us the cause of being glorified with him, and this seemed to be a reward for labors and not a gift according to grace—even though the gift grants amnesty for past sins—",
+    "source_quote": "καὶ ἐπειδὴ εἶπεν τὸ συμπάσχειν Χριστῷ αἴτιον ἡμῖν γίνεσθαι τοῦ συνδοξασθῆναι αὐτῷ, καὶ ἐδόκει τὸ τοιοῦτον καμάτων εἶναι μισθὸς καὶ οὐ κατὰ χάριν δωρεά, εἰ καὶ τὰ μάλιστα ἡ δωρεὰ τῶν φθασάντων ἁμαρτημάτων 5 ἀμνηστείαν χαρίζεται.",
+    "why": "The Greek εἰ καὶ τὰ μάλιστα ... ἀμνηστείαν χαρίζεται is a concessive clause ('even though the gift grants amnesty for prior sins'), but the English rendering makes it an afterthought parenthetical that distorts the logical flow: the objector thinks suffering is a wage, not grace, despite the fact that the gift already grants amnesty for past sins. The English punctuation and phrasing obscure this concessive force.",
+    "fix": "even though the gift grants amnesty for prior sins",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "English 'even though the gift grants amnesty for past sins' renders εἰ καὶ τὰ μάλιστα ... ἀμνηστείαν χαρίζεται concessively; meaning preserved, only a stylistic punctuation complaint."
    }
   ]
  },
  "previous_check_history": [
   {
    "round": 0,
-   "confirmed": 2,
-   "rejected": 0,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 2,
-   "rejected": 4,
-   "error": null
-  },
-  {
-   "round": 2,
    "confirmed": 0,
-   "rejected": 2,
-   "error": null
-  }
- ],
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 1,
-   "rejected": 0,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 0,
-   "rejected": 0,
+   "rejected": 1,
    "error": null
   }
  ],
  "checks": {
   "checkers": [
-   "agy/claude-opus-5-5-medium",
-   "agy/gemini-4-neon-medium"
+   "claude-sonnet-5-5",
+   "grok-4.7"
   ],
   "rounds": [
    {
     "round": 0,
-    "confirmed": 1,
-    "rejected": 0,
-    "error": null
-   },
-   {
-    "round": 1,
     "confirmed": 0,
     "rejected": 0,
     "error": null
    }
   ],
   "last_rejected": []
- }
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
 }

@@ -278,79 +278,9 @@
    ]
   }
  ],
- "reviewer": "work_pipeline:claude+gemini",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "previous_checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 3,
-    "rejected": 8,
-    "error": null
-   },
-   {
-    "round": 1,
-    "confirmed": 2,
-    "rejected": 8,
-    "error": null
-   },
-   {
-    "round": 2,
-    "confirmed": 0,
-    "rejected": 2,
-    "error": null
-   }
-  ],
-  "last_rejected": [
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "the ones who are foreknown, for whom it is possible to be evil or not",
-    "source_quote": "οἱ προγινωσκόμενοι ἐφ' οἷς ἔστι τὸ εἶναι κακοῖς καὶ μή",
-    "why": "The source states that being evil or not depends on the foreknown (is in their power), not that it is merely possible for them.",
-    "fix": "the ones who are foreknown, in whom it lies to be evil or not",
-    "model": "@cf/qwen/qwen3.8-27b",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Greek says foreknown ones on whom it is possible to be evil or not; translation captures possibility, not deterministic dependence."
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "he naturally seeks the reason why those who trained in the law fell away, while those who had received the law were made righteous",
-    "source_quote": "δι' ἣν οἱ μὲν ἀσκούμενοι ἐν τῷ νόμῳ ἐκπεπτώκασιν, οἱ δὲ ἐπειληφότες τὸν νόμον ἐδικαιώθησαν",
-    "why": "The source contrasts those who practiced the law (fell) with those who took hold of faith (were justified). 'Received the law' misidentifies the group.",
-    "fix": "he naturally seeks the reason why those who practiced the law fell away, while those who took hold of faith were justified",
-    "model": "@cf/qwen/qwen3.8-27b",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Greek contrasts those practicing the law with those who took hold of the law; English reflects this as 'trained in the law' vs 'received the law'."
-   }
-  ]
- },
- "previous_check_history": [
-  {
-   "round": 0,
-   "confirmed": 3,
-   "rejected": 8,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 2,
-   "rejected": 8,
-   "error": null
-  },
-  {
-   "round": 2,
-   "confirmed": 0,
-   "rejected": 2,
-   "error": null
-  }
- ],
- "checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "agy/gemini-4-neon-medium"
@@ -377,11 +307,79 @@
    }
   ]
  },
- "check_history": [
+ "previous_check_history": [
   {
    "round": 0,
    "confirmed": 0,
    "rejected": 1,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 4,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "The potter knows how to use the clay, and which vessels he must make for dishonor and which for honor.",
+    "source_quote": "οἶδεν ὁ κεραμεύς, ὅπως χρήσηται τῷ πηλῷ καὶ ποῖα εἰς ἀτιμίαν σκεύη καὶ ποῖα εἰς τιμὴν αὐτῷ ποιητέον.",
+    "why": "Source uses impersonal necessity ποιητέον (\"must be made\") with αὐτῷ (dative of agent), indicating what the potter must make, not \"which vessels he must make\"; the English makes the potter the active subject of choosing vessel types, shifting agency.",
+    "fix": "The potter knows how to use the clay, and which vessels are to be made by him for dishonor and which for honor.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ποιητέον with αὐτῷ means 'he must make'; English 'which vessels he must make' is a faithful rendering of the gerundive construction."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "the ones who are foreknown, for whom it is possible to be evil or not.",
+    "source_quote": "οἱ προγινωσκόμενοι ἐφ' οἷς ἔστι τὸ εἶναι κακοῖς καὶ μή.",
+    "why": "English reads \"possible to be evil or not\"; source τὸ εἶναι κακοῖς with dative plural means \"to be evil to them\" (i.e., to act wickedly toward them) or \"to be evil for them\" — the dative indicates the sphere of moral choice, not a possibility of being evil.",
+    "fix": "the ones who are foreknown, on whom it depends whether they are evil or not.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ἐφ' οἷς ἔστι τὸ εἶναι κακοῖς καὶ μή means 'in whose power it is to be evil or not'; the English captures this adequately, the claim misreads the dative."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "and how do you answer back to God? How do you have authority to speak and accuse him of not justly finding fault with us, when you say: \"Why does he still find fault? For who has resisted his will?\"",
+    "source_quote": "καὶ πῶς ἀνταποκρίνῃ τῷ 100 θεῷ; καὶ πῶς ἐξουσίαν ἔχεις φθέγγεσθαι καὶ αἰτιᾶσθαι αὐτὸν ὡς οὐ δικαίως ἡμῖν μεμφόμενον, λέγων· τί ἔτι μέμφεται; τῷ γὰρ βουλήματι αὐτοῦ τίς ἀνθέστηκεν;",
+    "why": "English adds \"not justly finding fault with us\" (οὐ δικαίως ἡμῖν μεμφόμενον) as the objector's accusation; the source has the objector accusing God of finding fault at all (τί ἔτι μέμφεται), not of doing so unjustly. The phrase \"with us\" (ἡμῖν) is the object of finding fault, not part of an adverb \"unjustly\".",
+    "fix": "and how do you answer back to God? How do you have authority to speak and accuse him of finding fault with us, when you say: \"Why does he still find fault? For who has resisted his will?\"",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "οὐ δικαίως ἡμῖν μεμφόμενον means 'not justly finding fault with us'; the English renders this accurately and ἡμῖν is correctly the object."
+   },
+   {
+    "class": "wrong_scripture",
+    "severity": "major",
+    "quote": "Romans 9:27–28. This oracle came to fulfillment through the blessed apostles...",
+    "source_quote": "Rom 9,27–28 Τοῦτο τὸ λόγιον διὰ τῶν μακαρίων ἀποστόλων εἰς ἔργον προῆλθεν...",
+    "why": "The source cites Romans 9:27–28 as the lemma, but the content Diodorus comments on is Acts 15:28-29 and Ephesians/Colossians, not the text of Romans 9:27–28 (which quotes Isaiah about a remnant). The lemma is mismatched; the English reproduces the source's erroneous citation.",
+    "fix": "Romans 9:27–28 (lemma). The following comments on Acts 15:28-29, Ephesians 2:15, Colossians 2:14.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "The lemma label 'Rom 9,27–28' is in the source; the English faithfully reproduces it. A translator should not alter the source's reference."
+   }
+  ]
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 4,
    "error": null
   }
  ]

@@ -160,21 +160,7 @@
  "pipeline": "work_pipeline",
  "brief_sha256": "a5204ab5bbeac097f8f2131bbccc898cba0148033cf53401a638f6db302ed4f2",
  "source_sha256": "2c4be43031b8c9f3bf073623afc7510a6c17c37826e2be5873c96fae5d76ca93",
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 3,
-   "rejected": 0,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 0,
-   "rejected": 0,
-   "error": null
-  }
- ],
- "reviewer": "work_pipeline:claude+gemini",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "repairs": [
   {
@@ -234,7 +220,7 @@
    ]
   }
  ],
- "checks": {
+ "previous_checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "agy/gemini-4-neon-medium"
@@ -254,5 +240,42 @@
    }
   ],
   "last_rejected": []
- }
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 3,
+   "rejected": 0,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ]
 }

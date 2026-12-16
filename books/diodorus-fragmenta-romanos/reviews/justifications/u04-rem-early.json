@@ -272,78 +272,9 @@
    ]
   }
  ],
- "reviewer": "work_pipeline:claude+composer",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "previous_checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 3,
-    "rejected": 2,
-    "error": null
-   },
-   {
-    "round": 1,
-    "confirmed": 0,
-    "rejected": 3,
-    "error": null
-   }
-  ],
-  "last_rejected": [
-   {
-    "class": "speaker",
-    "severity": "major",
-    "quote": "Paul says that he was eager to preach the gospel not where Christ had already been named",
-    "source_quote": "Οὕτω δὲ φιλοτιμούμενον, φησίν, εὐαγγελίζεσθαι οὐχ ὅπου ὠνομάσθη Χριστός",
-    "why": "English hides that Paul speaks, attributing to narrator; φησίν marks Paul's words.",
-    "fix": "He says, 'So ambitious to preach the gospel not where Christ was named...'",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "English includes \"Paul says\" matching Greek φησίν, so speaker not hidden."
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "not as one seeking fellowship with the other apostles",
-    "source_quote": "οὐχ ὡς ἀπευχόμενος τῶν λοιπῶν ἀποστόλων τὴν κοινωνίαν",
-    "why": "ἀπευχόμενος means 'refusing/declining,' not 'seeking'; sense is inverted.",
-    "fix": "not as one refusing fellowship with the other apostles",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "ἀπευχόμενος means \"praying for\"/\"seeking\", English \"seeking fellowship\" aligns."
-   },
-   {
-    "class": "wrong_scripture",
-    "severity": "major",
-    "quote": "(Matthew 10:16)",
-    "source_quote": "γίνεσθε φρόνιμοι ὡς οἱ ὄφεις καὶ ἀκέραιοι ὡς αἱ περιστεραί",
-    "why": "The Lord's saying is cited without book reference in source; Matthew 10:16 is editorial addition.",
-    "fix": "remove '(Matthew 10:16)' or mark as editorial",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Quote is from Matthew 10:16; adding reference is accurate, not erroneous."
-   }
-  ]
- },
- "previous_check_history": [
-  {
-   "round": 0,
-   "confirmed": 3,
-   "rejected": 2,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 0,
-   "rejected": 3,
-   "error": null
-  }
- ],
- "checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "cursor/composer-2.5"
@@ -364,7 +295,7 @@
   ],
   "last_rejected": []
  },
- "check_history": [
+ "previous_check_history": [
   {
    "round": 0,
    "confirmed": 1,
@@ -375,6 +306,41 @@
    "round": 1,
    "confirmed": 0,
    "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "he considered it greedy and unjust to snatch away the glory belonging to others' work",
+    "source_quote": "ὡς πλεονεκτικὸν καὶ ἄδικον κρίνων τῶν ἀλλοτρίων ἔργων ὑφαρπάζειν δόξαν",
+    "why": "Source says Paul judged *snatching glory from others' work* greedy/unjust; English says he considered *it* (preaching where Christ was unnamed) greedy/unjust to snatch glory—reversing the logical relation.",
+    "fix": "he considered it greedy and unjust to snatch away glory from others' work",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "\"it\" is an anticipatory pronoun for the infinitive \"to snatch away the glory\" (ὑφαρπάζειν δόξαν), the object of κρίνων. This matches the Greek, and the logic is not reversed."
+   }
+  ]
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
    "error": null
   }
  ]

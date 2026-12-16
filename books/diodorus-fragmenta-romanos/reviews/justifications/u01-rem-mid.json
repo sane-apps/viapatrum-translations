@@ -288,91 +288,9 @@
    ]
   }
  ],
- "reviewer": "work_pipeline:claude+composer",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "previous_checks": {
-  "checkers": [
-   "@cf/moonshotai/kimi-k2.6",
-   "@cf/zai-org/glm-5.2"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 3,
-    "rejected": 4,
-    "error": null
-   },
-   {
-    "round": 1,
-    "confirmed": 1,
-    "rejected": 2,
-    "error": null
-   },
-   {
-    "round": 2,
-    "confirmed": 1,
-    "rejected": 7,
-    "error": null
-   },
-   {
-    "round": 3,
-    "confirmed": 0,
-    "rejected": 2,
-    "error": null
-   }
-  ],
-  "last_rejected": [
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "You have sinned? Be still",
-    "source_quote": "ἡσύχασον",
-    "why": "ἡσύχασον is imperative 'be silent/still', not a question; this misrepresents the scriptural allusion",
-    "fix": "'You have sinned; be still' or 'Be silent'",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/zai-org/glm-5.2",
-    "ruling": "ἡσύχασον is correctly rendered 'be still'; the question mark reflects the implied 'ἥμαρτες;' preceding it, not the imperative itself."
-   },
-   {
-    "class": "speaker",
-    "severity": "major",
-    "quote": "Paul does not mean that he does not know sin is sin. Rather, he means: I do not perceive",
-    "source_quote": "Οὐχ ὅτι τὴν ἁμαρτίαν ὅτι ἁμαρτία ἐστὶν ἀγνοῶν, φησίν, ἀλλ' ἀντὶ τοῦ πῶς αὐτὴν ποιῶ καὶ πῶς ὑποκλέπτομαι οὐκ αἰσθάνομαι",
-    "why": "The Greek φησίν marks Paul's words, but English 'he means: I do not perceive' blurs that Paul is speaking in first person",
-    "fix": "Paul does not mean, he says, that he does not know sin is sin. Rather: 'I do not perceive how I do it'",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/zai-org/glm-5.2",
-    "ruling": "'he means: I do not perceive' correctly conveys φησίν with first-person content; no meaning is lost or changed."
-   }
-  ]
- },
- "previous_check_history": [
-  {
-   "round": 0,
-   "confirmed": 3,
-   "rejected": 4,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 1,
-   "rejected": 2,
-   "error": null
-  },
-  {
-   "round": 2,
-   "confirmed": 1,
-   "rejected": 7,
-   "error": null
-  },
-  {
-   "round": 3,
-   "confirmed": 0,
-   "rejected": 2,
-   "error": null
-  }
- ],
- "checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "cursor/composer-2.5"
@@ -387,11 +305,57 @@
   ],
   "last_rejected": []
  },
- "check_history": [
+ "previous_check_history": [
   {
    "round": 0,
    "confirmed": 0,
    "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 2,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "Paul did not say, \"I would not have committed sin except through the law,\" but \"I would not have known it.\"",
+    "source_quote": "οὐκ εἶπεν «ἀλλὰ τὴν ἁμαρτίαν οὐκ ἐποίησα εἰ μὴ διὰ νόμου», ἀλλ' οὐκ ἔγνων",
+    "why": "Source has negative + negative construction: \"not 'but the sin I did not commit except through law,' but 'I did not know'.\" English flips the first clause to positive \"I would not have committed sin except through the law\", reversing Paul's hypothetical quotation.",
+    "fix": "Paul did not say, 'I did not commit sin except through the law,' but 'I did not know it.'",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "The English correctly renders «τὴν ἁμαρτίαν οὐκ ἐποίησα εἰ μὴ διὰ νόμου» as 'I would not have committed sin except through the law'. The claimed flip is wrong."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "as Scripture says, \"You have sinned? Be still.\"",
+    "source_quote": "διὰ τοῦ ἥμαρτες; ἡσύχασον",
+    "why": "Source is a rhetorical question + command from Gen 4:7 (LXX): \"Did you sin? Be still.\" English renders as declarative \"You have sinned? Be still\", losing the interrogative force that matches the Greek ἥμαρτες (aorist indicative used as question).",
+    "fix": "as Scripture says, \"Did you sin? Be still.\"",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "'You have sinned? Be still.' keeps the question mark and force of «ἥμαρτες; ἡσύχασον». The interrogative isn't lost, and the difference from 'Did you sin?' is only stylistic."
+   }
+  ]
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 2,
    "error": null
   }
  ]

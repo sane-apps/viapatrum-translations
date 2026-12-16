@@ -153,78 +153,9 @@
  "pipeline": "work_pipeline",
  "brief_sha256": "a5204ab5bbeac097f8f2131bbccc898cba0148033cf53401a638f6db302ed4f2",
  "source_sha256": "c72a0451154db0b80daade82466a634c8def297ee03bc3d4134cc5c92d5ff461",
- "reviewer": "work_pipeline:claude+composer",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "previous_checks": {
-  "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 0,
-    "rejected": 4,
-    "error": null
-   }
-  ],
-  "last_rejected": [
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "accordingly for the race",
-    "source_quote": "ἀκολούθως τῷ γένει",
-    "why": "'Accordingly for the race' is awkward and slightly off; 'in accordance with his race/lineage' or 'as was fitting for his race' would better capture ἀκολούθως τῷ γένει ('in accordance with the race'). The English 'for' suggests purpose rather than conformity.",
-    "fix": "in accordance with his race, receiving circumcision",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Awkward phrasing but meaning 'in accordance with the race' is retained, not a substantive change."
-   },
-   {
-    "class": "omission",
-    "severity": "major",
-    "quote": "The Lord has become a servant",
-    "source_quote": "Διάκονος γεγένηται ὁ κύριος",
-    "why": "The English omits γεγένηται 'has become' or 'became', using 'has become' - actually it is there. Not an error. Wait: checking again. 'The Lord has become a servant' - yes, γεγένηται is rendered. Not an error.",
-    "fix": "N/A",
-    "_self_doubt": true,
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Translation includes 'has become'; no omission."
-   },
-   {
-    "class": "addition",
-    "severity": "major",
-    "quote": "he turned the nations to godliness",
-    "source_quote": "τὰ ἔθνη εἰς εὐσέβειαν ἐπέστρεψεν",
-    "why": "The Greek ἐπέστρεψεν is active but has no expressed subject. The English adds 'he' (Christ). While Christ is the topic, the Greek may mean 'the nations turned' (middle/passive sense). This is an addition of agency. However, in context this is a reasonable interpretation. Let me check: the previous clause says 'the Jews no longer worshipped idols' (intransitive/passive construction with Ἰουδαῖοι as subject), and parallel would suggest 'the nations turned' with ἔθνη as subject. The English 'he turned' makes Christ the explicit agent, which changes the grammar and potentially the meaning - the nations are acted upon rather than turning themselves. This is an addition of agency.",
-    "fix": "and the nations turned to godliness",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "Subject is implicit in Greek; supplying 'he' follows context, not an added agency."
-   },
-   {
-    "class": "omission",
-    "severity": "major",
-    "quote": "through the incarnate plan",
-    "source_quote": "διὰ τῆς ἐνσάρκου οἰκονομίας",
-    "why": "The Greek specifies a “plan of the flesh”; the translation omits the required term “flesh”, violating the glossary and altering meaning.",
-    "fix": "through the fleshly plan",
-    "model": "@cf/openai/gpt-oss-120b",
-    "rejected_by": "@cf/moonshotai/kimi-k2.6",
-    "ruling": "\"Incarnate\" directly renders ἐνσάρκου (en-fleshed); \"plan\" for οἰκονομίας is standard theological usage. No omission."
-   }
-  ]
- },
- "previous_check_history": [
-  {
-   "round": 0,
-   "confirmed": 0,
-   "rejected": 4,
-   "error": null
-  }
- ],
- "checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "cursor/composer-2.5"
@@ -239,11 +170,46 @@
   ],
   "last_rejected": []
  },
- "check_history": [
+ "previous_check_history": [
   {
    "round": 0,
    "confirmed": 0,
    "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 1,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "omission",
+    "severity": "major",
+    "quote": "and he turned the nations to godliness",
+    "source_quote": "καὶ τὰ ἔθνη εἰς εὐσέβειαν ἐπέστρεψεν",
+    "why": "The English renders 'he turned the nations to godliness' but the source says 'the nations turned to godliness' (ἐπέστρεψεν, active in form but middle/passive sense: 'turned themselves' or 'were turned'). The subject is ambiguous; the English makes Christ the explicit subject, which may over-specify agency.",
+    "fix": "and the nations turned to godliness",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ἐπέστρεψεν is active transitive with subject Christ implied (ἀπὸ τῆς παρουσίας τοῦ Χριστοῦ); 'τὰ ἔθνη' is object, so 'he turned the nations' is faithful, not an error."
+   }
+  ]
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 1,
    "error": null
   }
  ]

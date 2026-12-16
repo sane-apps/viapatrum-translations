@@ -194,128 +194,52 @@
  "pipeline": "work_pipeline",
  "brief_sha256": "a5204ab5bbeac097f8f2131bbccc898cba0148033cf53401a638f6db302ed4f2",
  "source_sha256": "11ad0cc4faac3159e07b9c4565a32a2f8afeee1b4ef5c5c0863955daf5e5dda6",
- "reviewer": "work_pipeline:claude+gemini",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "previous_checks": {
   "checkers": [
-   "@cf/openai/gpt-oss-120b",
-   "@cf/moonshotai/kimi-k2.6"
+   "agy/claude-opus-5-5-medium",
+   "agy/gemini-4-neon-medium"
   ],
   "rounds": [
    {
     "round": 0,
+    "confirmed": 1,
+    "rejected": 1,
+    "error": null
+   },
+   {
+    "round": 1,
     "confirmed": 0,
-    "rejected": 9,
+    "rejected": 1,
     "error": null
    }
   ],
   "last_rejected": [
    {
-    "class": "mistranslation",
+    "class": "negation",
     "severity": "major",
-    "quote": "live in luxury",
-    "source_quote": "τρυφᾶν",
-    "why": "τρυφᾶν means 'to live softly/delicately' or 'be self-indulgent', but 'live in luxury' overstates; context suggests moral weakness, not wealth.",
-    "fix": "to indulge in pleasure",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "τρυφᾶν = indulgence/luxury, translation within range"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "allowing luxury was also fleshly",
-    "source_quote": "σαρκικὸν δὲ ἦν καὶ τὸ συγχωρῆσαι τρυφᾶν",
-    "why": "Same issue: 'allowing luxury' misrepresents the law's concession to human weakness as permission for indulgence.",
-    "fix": "and allowing indulgence was also fleshly",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "same term, nuance not a major change"
-   },
-   {
-    "class": "speaker",
-    "severity": "major",
-    "quote": "he says, \"sent his own Son in the likeness of flesh of sin\"",
-    "source_quote": "ὁ θεός, φησί, τὸν ἑαυτοῦ υἱὸν πέμψας ἐν ὁμοιώματι σαρκὸς ἁμαρτίας",
-    "why": "The English attributes 'God sent his own Son' to Paul speaking, but φησί here marks Diodorus commenting on Paul's words, not Paul quoting himself.",
-    "fix": "\"God,\" he says, \"sent his own Son in the likeness of sinful flesh\"",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "φησίν reports Paul’s statement, English “he says” acceptable"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "flesh of sin",
-    "source_quote": "σαρκὸς ἁμαρτίας",
-    "why": "σαρκὸς ἁμαρτίας is 'sinful flesh' (genitive of quality), not 'flesh of sin'; this misrepresents Paul's phrase.",
-    "fix": "sinful flesh",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "σαρκὸς ἁμαρτίας = sinful flesh, “flesh of sin” similar"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "like fleshly sin",
-    "source_quote": "ὅμοιον ἦν τῆς σαρκικῆς ἁμαρτίας",
-    "why": "The Greek says 'like fleshly sin' (comparing to sin), but context shows it means 'like sinful flesh'—the comparison is to flesh marked by sin, not to sin itself.",
-    "fix": "like sinful flesh",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "ὅμοιον … σαρκικῆς ἁμαρτίας = like sinful flesh, minor nuance"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "with hesitation",
-    "source_quote": "κατὰ δισταγμὸν",
-    "why": "κατὰ δισταγμὸν means 'with doubt/uncertainty' or 'tentatively', not 'with hesitation' in the sense of reluctance; Diodorus means Paul expressed conditionally, not that Paul hesitated.",
-    "fix": "tentatively",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "κατὰ δισταγμὸν = with doubt/uncertainty, “with hesitation” acceptable"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "the essence is altogether co-eternal with the Father",
-    "source_quote": "ἡ οὐσία τῷ πατρὶ συναΐδιος",
-    "why": "The Greek says 'the essence is co-eternal with the Father,' but the subject is the Spirit's essence; English omits 'the Spirit's' essence, making ambiguous what is co-eternal.",
-    "fix": "the Spirit's essence is altogether co-eternal with the Father",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "ἡ οὐσία τῷ πατρὶ συναΐδιος = the Spirit’s essence co‑eternal, context clear"
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "promises the hopes of adoption",
-    "source_quote": "υἱοθεσίας ἐλπίδας ἐπαγγέλλεται",
-    "why": "The subject is 'being permitted to call God Father,' which 'promises hopes of adoption'—but English makes 'purity of life' the promiser, when it's the condition; also 'promises' is active but Greek middle/passive sense.",
-    "fix": "holds out the hope of adoption",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/openai/gpt-oss-120b",
-    "ruling": "υἱοθεσίας ἐλπίδας ἐπαγγέλλεται = promises adoption hopes, translation captures sense"
-   },
-   {
-    "class": "addition",
-    "severity": "major",
-    "quote": "the very things God commanded people to do, the devil persuades them to do the opposite",
-    "source_quote": "ὥσπερ ἀντινόμοθετεῖ τῇ τοῦ θεοῦ νομοθεσίᾳ ὁ διάβολος",
-    "why": "The Greek says only that the devil opposes God’s legislation; the English adds an explanatory clause about the devil persuading people to do the opposite, which is not in the source.",
-    "fix": "He shows that the devil opposes God’s legislation.",
-    "model": "@cf/openai/gpt-oss-120b",
-    "rejected_by": "@cf/moonshotai/kimi-k2.6",
-    "ruling": "English clause renders οἷς γὰρ...πείθει τοὺς ἀνθρώπους that follows; not an addition."
+    "quote": "\"To those who do not walk according to the flesh,\" he says, meaning according to the law.",
+    "source_quote": "τοῖς μὴ κατὰ σάρκα περιπατοῦσιν, φησίν, ἀντὶ τοῦ κατὰ τὸν νόμον·",
+    "why": "The gloss replaces \"according to the flesh,\" not the whole negated clause; omitting \"not\" makes it read as if not walking according to the flesh means walking according to the law.",
+    "fix": "\"To those who do not walk according to the flesh,\" he says, meaning not according to the law.",
+    "model": "agy/gemini-4-neon-medium",
+    "rejected_by": "agy/claude-opus-5-5-medium",
+    "ruling": "The English follows the Greek exactly: 'ἀντὶ τοῦ κατὰ τὸν νόμον' glosses only 'κατὰ σάρκα'. The next sentence about 'παρατηρήσεις σαρκικάς' makes this clear."
    }
   ]
  },
  "previous_check_history": [
   {
    "round": 0,
+   "confirmed": 1,
+   "rejected": 1,
+   "error": null
+  },
+  {
+   "round": 1,
    "confirmed": 0,
-   "rejected": 9,
+   "rejected": 1,
    "error": null
   }
  ],
@@ -369,51 +293,50 @@
    ]
   }
  ],
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 1,
-   "rejected": 1,
-   "error": null
-  },
-  {
-   "round": 1,
-   "confirmed": 0,
-   "rejected": 1,
-   "error": null
-  }
- ],
  "checks": {
   "checkers": [
-   "agy/claude-opus-5-5-medium",
-   "agy/gemini-4-neon-medium"
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
   ],
   "rounds": [
    {
     "round": 0,
-    "confirmed": 1,
-    "rejected": 1,
-    "error": null
-   },
-   {
-    "round": 1,
     "confirmed": 0,
-    "rejected": 1,
+    "rejected": 2,
     "error": null
    }
   ],
   "last_rejected": [
    {
-    "class": "negation",
+    "class": "mistranslation",
     "severity": "major",
-    "quote": "\"To those who do not walk according to the flesh,\" he says, meaning according to the law.",
-    "source_quote": "τοῖς μὴ κατὰ σάρκα περιπατοῦσιν, φησίν, ἀντὶ τοῦ κατὰ τὸν νόμον·",
-    "why": "The gloss replaces \"according to the flesh,\" not the whole negated clause; omitting \"not\" makes it read as if not walking according to the flesh means walking according to the law.",
-    "fix": "\"To those who do not walk according to the flesh,\" he says, meaning not according to the law.",
-    "model": "agy/gemini-4-neon-medium",
-    "rejected_by": "agy/claude-opus-5-5-medium",
-    "ruling": "The English follows the Greek exactly: 'ἀντὶ τοῦ κατὰ τὸν νόμον' glosses only 'κατὰ σάρκα'. The next sentence about 'παρατηρήσεις σαρκικάς' makes this clear."
+    "quote": "since they live according to the flesh",
+    "source_quote": "ἅτε δὴ κατὰ σάρκα ζῶντες",
+    "why": "Source uses present participle ζῶντες (living), not finite verb live; but this is minor. However the English adds 'since' implying causality not in the Greek participle.",
+    "fix": "Change to 'living according to the flesh' or 'since they live' is acceptable; keep as is.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ἅτε δὴ with participle ζῶντες is causal ('inasmuch as living'), so 'since they live' is accurate; tense nuance is trivial."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "meaning the life-giving grace that comes from Christ",
+    "source_quote": "ἀντὶ τοῦ ἡ παρὰ τοῦ Χριστοῦ χάρις ἡ ζωοποιός",
+    "why": "English renders ἀντὶ τοῦ as 'meaning', but ἀντὶ τοῦ here introduces an equivalent phrase, not an explanation. It should be 'instead of' or 'that is'.",
+    "fix": "Render as 'instead of the life-giving grace that comes from Christ' or 'that is, the life-giving grace from Christ'.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "ἀντὶ τοῦ means 'in place of / that is to say' in exegetical glosses; 'meaning' conveys this equivalence correctly, no meaning change."
    }
   ]
- }
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 2,
+   "error": null
+  }
+ ]
 }

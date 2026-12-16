@@ -157,17 +157,9 @@
  "pipeline": "work_pipeline",
  "brief_sha256": "a5204ab5bbeac097f8f2131bbccc898cba0148033cf53401a638f6db302ed4f2",
  "source_sha256": "2ca766773b93be134862943e132c76ed487a206b5ce7c45206f9ae273ea84f49",
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 0,
-   "rejected": 0,
-   "error": null
-  }
- ],
- "reviewer": "work_pipeline:claude+composer",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
- "checks": {
+ "previous_checks": {
   "checkers": [
    "agy/claude-opus-5-5-medium",
    "cursor/composer-2.5"
@@ -181,5 +173,70 @@
    }
   ],
   "last_rejected": []
- }
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 3,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "omission",
+    "severity": "major",
+    "quote": "He means that the sin of Adam was one, yet though it was one, it condemned the many from one sin because they imitated Adam, while the gift of the Lord was not measured against the one sin but against the many sins of all.",
+    "source_quote": "βούλεται γὰρ εἰπεῖν ὅτι τὸ μὲν Ἀδὰμ ἁμάρτημα ἓν ἦν, ἀλλ' ὅμως ἓν ὂν ἐξ ἑνὸς ἁμαρτήματος κατέκρινε τοὺς πολλοὺς διὰ τὸ μιμήσασθαι τὸν Ἀδάμ, τὸ δὲ χάρισμα τοῦ κυρίου οὐ πρὸς τὸ ἓν ἁμάρτημα ἐμετρήθη, ἀλλὰ πρὸς τὰ πάντων πολλὰ ὄντα.",
+    "why": "The English omits the phrase 'ἐξ ἑνὸς ἁμαρτήματος' (from one transgression) after 'ἓν ὂν', and renders 'κατέκρινε τοὺς πολλοὺς' as 'condemned the many' but misses the instrumental 'ἐξ ἑνὸς ἁμαρτήματος' which modifies 'κατέκρινε'. The English says 'from one sin' but the Greek has 'ἐξ ἑνὸς ἁμαρτήματος' attached to 'κατέκρινε', not to the measuring. The English structure conflates two distinct prepositional phrases.",
+    "fix": "He means that Adam's sin was one, yet though it was one, it condemned the many from one transgression because they imitated Adam, while the gift of the Lord was not measured against the one sin but against the many sins of all.",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "English 'condemned the many from one sin' renders κατέκρινε τοὺς πολλοὺς ἐξ ἑνὸς ἁμαρτήματος correctly; nothing omitted and the structure matches the Greek."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "it passed to all by examining and testing them, and it held fast not those who merely sin, but those who remain in their own sins",
+    "source_quote": "διῆλθε πάντας μὲν διερευνῶν καὶ πειράζων, κατέχων δὲ οὐ τοὺς ἁπλῶς ἁμαρτάνοντας, ἀλλὰ τοὺς ἐμπαραμένοντας ταῖς ἑαυτῶν ἁμαρτίαις",
+    "why": "The Greek 'κατέχων' means 'holding fast', 'retaining', 'keeping in its power'. The English 'held fast' is good. 'ἐμπαραμένοντας' means 'persisting in', 'remaining in'. 'Remain in their own sins' is good. However, the subject of 'διερευνῶν καὶ πειράζων' is death (personified). The English 'it passed to all by examining and testing them' makes death the examiner. That matches the Greek. No error.",
+    "fix": "",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "The checker itself concludes no error: κατέχων 'held fast' and ἐμπαραμένοντας 'remain in' are accurate, and death is the subject."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "the evil one contrived the transgression of Adam in order to secure for himself a beginning of his rule over human beings",
+    "source_quote": "τὸ παράπτωμα τοῦ Ἀδὰμ κατεσκεύασεν ὁ πονηρός, ἀρχὴν ἑαυτῷ τῆς κατ' ἀνθρώπων βασιλείας πραγματευόμενος",
+    "why": "The Greek 'κατεσκεύασεν' means 'prepared', 'contrived', 'engineered'. 'Contrived' is good. 'Πραγματευόμενος' means 'by doing business', 'by managing', 'by scheming', 'working at'. 'In order to secure for himself a beginning of his rule' captures the purpose. However, 'ἀρχὴν ἑαυτῷ τῆς κατ' ἀνθρώπων βασιλείας' = 'a beginning for himself of the kingdom over humans'. The English 'a beginning of his rule over human beings' is accurate. No major error.",
+    "fix": "",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "The checker concludes it is accurate: κατεσκεύασεν 'contrived' and ἀρχὴν ἑαυτῷ τῆς κατ' ἀνθρώπων βασιλείας 'a beginning of his rule over human beings' are fine."
+   }
+  ]
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 3,
+   "error": null
+  }
+ ]
 }

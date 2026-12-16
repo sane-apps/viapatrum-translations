@@ -135,7 +135,7 @@
   "Paul says, Diodorus explains, that not only does creation groan and travail as it awaits freedom through the Spirit, but we also groan, even though we have already received the firstfruits of the Spirit and tasted his kindness. For we have not yet received the perfection of the promise, which is adoption through the redemption of our body.",
   "Nor, Diodorus insists, does the argument here abolish free will. For Paul says first that God foreknows and then that he predestines. And foreknowledge plainly does not force the impulse and purpose of those whose lives are in question. The statement becomes clearer if we run back from the last links in this chain to the first. Whom then did God glorify here? Those whom he made righteous. And whom did he predestine? Those whom he foreknew, those who are called according to purpose, that is, those who by their own purpose are worthy to be called and to be conformed to Christ.",
   "Having shown by deeds that all things work together for our good because of God's love for us, whom he found called according to purpose, Paul adds the great proof of God's love, which he showed by not sparing his only Son. For what does it matter that death did not master the Savior, since it rested with him as Lord to lay down his life and to take it up again? Still, we must consider that Christ submitted himself to human sufferings, fulfilling both his own will and the Father's. So when God plans everything for our sake, who will hinder it? Who is so strong as to block God's gifts to us? Since he who did not spare his Son for us will fittingly also plan all the rest for us and will add grace for our good.",
-  "Paul necessarily strengthens his word with the oath that follows, Diodorus says. After declaring that nothing can separate him from the love of Christ, he adds that only his kinship prevails upon him. He says he would gladly have offered both body and soul for the Jews, so that by believing in Christ they might regain what they have lost. For what good thing did the Jews not have, over which the nations now boast? The adoption, the glory, the covenants, the promises, the worship, the fathers beloved by God, and the greatest of all: from them comes Christ according to the flesh. From them, Paul says, comes Christ, yet God is God not of them alone but of all together. The Jews have fallen from all these things, but so that they may recover them, Paul says, \"I could have wished myself a curse for them, cut off from Christ.\""
+  "Paul necessarily strengthens his word with the oath that follows, Diodorus says. After declaring that nothing can separate him from the love of Christ, he adds that only his kinship overcomes him. He says he would gladly have offered both body and soul for the Jews, so that by believing in Christ they might regain what they have lost. For what good thing did the Jews not have, over which the nations now boast? The adoption, the glory, the covenants, the promises, the worship, the fathers beloved by God, and the greatest of all: from them comes Christ according to the flesh. From them, Paul says, comes Christ, yet God is God not of them alone but of all together. The Jews have fallen from all these things, but so that they may recover them, Paul says, \"I could have wished myself a curse for them, cut off from Christ.\""
  ],
  "notes": [
   "Numbers 95, 96, 6 in source are page markers, not text, and are not translated; heading Rom 8,–21 is incomplete as given; gloss follows what is there without inventing missing numbers."
@@ -144,41 +144,127 @@
  "pipeline": "work_pipeline",
  "brief_sha256": "a5204ab5bbeac097f8f2131bbccc898cba0148033cf53401a638f6db302ed4f2",
  "source_sha256": "42105f4815ffd9137f0d043ecc287ce65e5d0bbdee7493fc91d169d3db70d981",
- "check_history": [
+ "reviewer": "work_pipeline:claude+grok",
+ "confidence": "source_verified",
+ "previous_checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "referee": "grok-4.7",
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 5,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 1,
+    "rejected": 2,
+    "error": null
+   }
+  ],
+  "refereed": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "only his kinship overcomes him",
+    "source_quote": "μόνον τῆς συγγενείας αὐτοῦ ἡττᾶται",
+    "why": "Source: 'he is overcome only by his kinship' (passive); English makes kinship the active agent.",
+    "fix": "he is overcome only by his kinship",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "upheld_by": "claude-sonnet-5-5",
+    "ruling": "ἡττᾶται is passive 'is overcome by'; the English 'only his kinship overcomes him' is active with reversed sense, though the agent is the same; minor but arguably acceptable."
+   }
+  ],
+  "repair": "no edits"
+ },
+ "previous_check_history": [
   {
    "round": 0,
-   "confirmed": 0,
-   "rejected": 1,
+   "confirmed": 1,
+   "rejected": 5,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 1,
+   "rejected": 2,
    "error": null
   }
  ],
- "reviewer": "work_pipeline:claude+gemini",
- "confidence": "source_verified",
+ "repairs": [
+  {
+   "problems": [
+    {
+     "class": "mistranslation",
+     "severity": "major",
+     "quote": "only his kinship prevails upon him",
+     "source_quote": "ἡττᾶται",
+     "why": "ἡττᾶται means 'he is overcome/defeated'; English 'prevails upon him' reverses the sense (kinship overcomes Paul, not Paul prevailing).",
+     "fix": "only his kinship overcomes him",
+     "model": "nvidia/nemotron-3-ultra-550b-a55b",
+     "upheld_by": "claude-sonnet-5-5",
+     "ruling": "ἡττᾶται means 'is overcome/worsted'; 'kinship prevails upon him' is vague and loses that Paul is overcome by kinship, a reversed agent."
+    }
+   ],
+   "edits": [
+    {
+     "old": "only his kinship prevails upon him",
+     "new": "only his kinship overcomes him"
+    }
+   ],
+   "fixed": [
+    "Replaced 'only his kinship prevails upon him' with 'only his kinship overcomes him' to match μόνον τῆς συγγενείας αὐτοῦ ἡττᾶται ('is overcome by his kinship alone'), since 'prevails upon' means 'persuades' rather than 'overcomes'."
+   ]
+  }
+ ],
  "checks": {
   "checkers": [
-   "agy/claude-opus-5-5-medium",
-   "agy/gemini-4-neon-medium"
+   "claude-sonnet-5-5",
+   "grok-4.7"
   ],
   "rounds": [
    {
     "round": 0,
     "confirmed": 0,
-    "rejected": 1,
+    "rejected": 2,
     "error": null
    }
   ],
   "last_rejected": [
    {
+    "class": "modality",
+    "severity": "major",
+    "quote": "For we have not yet received the perfection of the promise, which is adoption through the redemption of our body.",
+    "source_quote": "εἰ καὶ 6 μηδέπω τὸ τέλειον τῆς ὑποσχέσεως εἰλήφαμεν, ὅ ἐστιν ἡ υἱοθεσία διὰ τῆς τοῦ σώματος ἀπολυτρώσεως",
+    "why": "εἰ καί is concessive (“even though”), not the cause of the groaning.",
+    "fix": "even though we have not yet received the perfection of the promise, which is adoption through the redemption of our body.",
+    "model": "grok-4.7",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "English 'For we have not yet received' uses causal 'For' instead of concessive εἰ καί, but the sense (groaning despite firstfruits, lacking full promise) is preserved; minor nuance."
+   },
+   {
     "class": "mistranslation",
     "severity": "major",
-    "quote": "yet God is God not of them alone but of all together",
+    "quote": "yet God is God not of them alone but of all together.",
     "source_quote": "θεὸς δὲ οὐ μόνον αὐτῶν, ἀλλὰ κοινῇ ἐπὶ πάντων ἐστὶ θεός",
-    "why": "The unstated subject is Christ, who comes from them, so Diodorus is calling Christ God over all. Making 'God' generic loses that claim about Christ.",
-    "fix": "From them, Paul says, comes Christ; yet he is God not of them alone, but God over all in common.",
-    "model": "agy/claude-opus-5-5-medium",
-    "rejected_by": "agy/gemini-4-neon-medium",
-    "ruling": "\"θεὸς δὲ ... ἐστὶ θεός\" naturally takes \"θεὸς\" as subject contrasting with \"ὁ Χριστός\"; reading Christ as unstated subject is not required."
+    "why": "ἐπὶ πάντων means God over all; κοινῇ means in common, not merely “of all.”",
+    "fix": "yet he is not their God alone, but in common is God over all.",
+    "model": "grok-4.7",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "'God is God ... of all together' conveys κοινῇ ἐπὶ πάντων ἐστὶ θεός adequately; ἐπὶ πάντων nuance is within normal range, not meaning-changing."
    }
   ]
- }
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 2,
+   "error": null
+  }
+ ]
 }
