@@ -182,6 +182,58 @@ class TopicBulkFreeRouteTest(unittest.TestCase):
         self.assertIn("As that good soldier", seen_prompts[0])
         self.assertIn("Disallowed renderings", seen_prompts[0])
 
+    def test_pass_b_prompt_preserves_lacuna_markers_and_scales_max_tokens(self):
+        seen = []
+
+        def fake_call(model, messages, **kwargs):
+            seen.append((messages[0]["content"], kwargs.get("max_tokens")))
+            if "literal English sense gloss" in messages[0]["content"]:
+                return {"content": json.dumps({
+                    "thought_title": "Test",
+                    "pass_a_gloss": "The Lord [missing verb] him.",
+                    "lemmas": [],
+                    "choices": [],
+                    "bible_refs": [],
+                    "notes": [],
+                }), "ms": 1}
+            return {"content": json.dumps({"pass_b_english": ["The Lord [missing verb] him."]}), "ms": 1}
+
+        long_latin = "Quare oportet " * 850  # ~11,900 chars (like Lactantius 1.21)
+        with mock.patch.object(self.tb, "vendor_call", side_effect=fake_call):
+            self.tb.draft({"author": "Lactantius", "work": "Divine Institutes", "locus": "1.21"}, long_latin, "lat")
+        self.assertEqual(len(seen), 2)
+        self.assertGreater(seen[0][1], 4096)
+        self.assertGreater(seen[1][1], 2500)
+        self.assertIn("lacuna", seen[1][0].lower())
+
+    def test_adjacent_chapter_fallback_handles_lactantius_2_8_offset(self):
+        # ANF Lactantius 2.8 corresponds to CSEL 2.7; align fails on 2.8, succeeds on 2.7 via force_model.
+        align_calls = []
+
+        def fake_align(loc, anf, force_model=False):
+            align_calls.append((loc["chapter"], force_model))
+            if loc["chapter"] == "8":
+                return None, 'alignment failed: {"first": 0, "last": 0}'
+            if loc["chapter"] == "7" and force_model:
+                return loc["text"][:300], "sentences 1-2 of 40"
+            return None, "alignment failed"
+
+        excerpt = {
+            "id": "lactantius_divine_institutes_2_8_apologetic-met",
+            "author": "Lactantius",
+            "work": "Divine Institutes",
+            "locus": "2.8",
+            "source": "https://www.newadvent.org/fathers/07012.htm",
+            "english": ["It is therefore right, especially in a matter on which the whole plan of life turns."],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(self.tb, "JUST", Path(td)), \
+                 mock.patch.object(self.tb, "align", side_effect=fake_align), \
+                 mock.patch.object(self.tb, "draft", side_effect=RuntimeError("stop-after-align")):
+                res = self.tb.process(excerpt, rounds=0)
+        self.assertEqual(res, "failed after repairs")
+        self.assertEqual(align_calls, [("8", False), ("7", True)])
+
 
 if __name__ == "__main__":
     unittest.main()

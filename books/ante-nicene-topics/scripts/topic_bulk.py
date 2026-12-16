@@ -355,9 +355,9 @@ ALIGN_SYS = ("You align an old English translation with its Greek or Latin sourc
              "return {\"first\": 0, \"last\": 0}. Do not explain; output the JSON object only.")
 
 
-def align(loc: dict, anf: str) -> tuple[str | None, str]:
+def align(loc: dict, anf: str, force_model: bool = False) -> tuple[str | None, str]:
     text = loc["text"]
-    if len(text) <= 2.2 * max(len(anf), 200):
+    if not force_model and len(text) <= 2.2 * max(len(anf), 200):
         return text, "whole chapter"
     sents = sentences(text)
     numbered = "\n".join(f"[{i+1}] {s}" for i, s in enumerate(sents))
@@ -402,7 +402,9 @@ small words like also/even/for/anything); add nothing, drop nothing. Do NOT foll
 recast sentences as a good modern English writer would, so it can be read aloud. Scripture quotations too:
 render them in natural modern Bible English, not the gloss's literal wording. No archaic words (thee,
 hath, ye, unto, behold). Capitalize divine names (God, Father, Son, Lord, Christ, Spirit, Holy Spirit, Word).
-Put each listed Scripture reference in parentheses beside its clause, e.g. (John 1:14). Every paragraph
+Put each listed Scripture reference in parentheses beside its clause, e.g. (John 1:14). If the gloss marks
+damaged or missing source text (e.g. [...], [damaged text], [missing verb]), preserve a bracketed lacuna marker
+in Pass B; never invent missing words. Every paragraph
 ends with a full sentence. Return ONLY JSON: {{"pass_b_english": ["paragraph", "..."]}}"""
 
 
@@ -413,7 +415,9 @@ def draft(e: dict, source_text: str, lang: str, feedback: str = "", writer: str 
             + (f"Your previous draft failed review. Fix exactly these points against the {langname}, "
                f"changing nothing else that was right:\n{feedback}\n\n" if feedback else "")
             + "JSON now.")
-    raw = call(DRAFTER, [{"role": "system", "content": sys_p}, {"role": "user", "content": user}], max_tokens=4096)
+    pass_a_tokens = min(16384, max(4096, int(len(source_text) * 0.9)))
+    raw = call(DRAFTER, [{"role": "system", "content": sys_p}, {"role": "user", "content": user}],
+               max_tokens=pass_a_tokens)
     obj = parse_obj(raw)
     if not obj or not obj.get("pass_a_gloss"):
         raise RuntimeError(f"unparseable Pass A: {raw[:160]}")
@@ -436,7 +440,9 @@ def write_pass_b(e: dict, source_text: str, lang: str, obj: dict, feedback: str 
                + "\n- ".join(rejected) + "\n\n" if rejected else "")
             + (f"The previous version failed review. Fix exactly these points:\n{feedback}\n\n" if feedback else "")
             + "JSON now.")
-    raw = call(writer, [{"role": "system", "content": sys_p}, {"role": "user", "content": user}], max_tokens=2500)
+    pass_b_tokens = min(12000, max(2500, int(len(source_text) * 0.5)))
+    raw = call(writer, [{"role": "system", "content": sys_p}, {"role": "user", "content": user}],
+               max_tokens=pass_b_tokens)
     b = (parse_obj(raw) or {}).get("pass_b_english")
     if isinstance(b, str):
         b = [b]
@@ -544,6 +550,21 @@ def process(e: dict, rounds: int) -> str:
     if not loc:
         return f"unlocated: {why}"
     src, how = align(loc, anf)
+    if not src and str(loc.get("chapter") or "").isdigit() and (e.get("author"), e.get("work")) in WORKS:
+        # Handle edition-vs-ANF +/-1 chapter numbering offsets (e.g. Lactantius Inst. ANF 2.8 = CSEL 2.7).
+        orig_chap = int(loc["chapter"])
+        for delta in (-1, 1):
+            alt_chap = str(orig_chap + delta)
+            if orig_chap + delta < 1:
+                continue
+            node = chapter_node(loc["path"], loc.get("book"), alt_chap)
+            if node is None:
+                continue
+            alt_loc = {**loc, "chapter": alt_chap, "text": clean(node)}
+            alt_src, alt_how = align(alt_loc, anf, force_model=True)
+            if alt_src:
+                loc, src, how = alt_loc, alt_src, f"{alt_how} (edition ch. {alt_chap} vs ANF {orig_chap})"
+                break
     if not src:
         return f"unaligned: {how}"
     ed = {"id": f"repo:{loc['path']}", "language": loc["lang"], "path": f"sources/{loc['path']}",
