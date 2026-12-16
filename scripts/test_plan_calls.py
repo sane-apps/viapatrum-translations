@@ -918,6 +918,19 @@ class ProviderSafety(unittest.TestCase):
         self.assertEqual(r.get("content"), "{\"ok\": true}")
         self.assertIsNone(pc._quarantined(pc._family("claude-sonnet-5-5"), pc._input_hash("", "On the Son")))
 
+    def test_local_blanks_are_a_failure_not_a_quarantine(self):
+        # provider-refusal-local-* (7-15 Dec 2026): sane-local Ollama blanks quarantined 'ping' and 'JSON now.'
+        # for good. Our own box has no content filter; a blank there is technical, so it can be sent again.
+        calls = []
+        with mock.patch.object(pc, "_run_local", lambda *a: calls.append(a) or ("", False)), \
+                mock.patch.object(pc, "_quarantine", side_effect=AssertionError("local input quarantined")):
+            r1 = pc.chat("local/qwen3-vl:8b", [{"role": "user", "content": "JSON now."}])
+            r2 = pc.chat("local/qwen3-vl:8b", [{"role": "user", "content": "JSON now."}])
+        self.assertIn("not quarantined", r1["error"])
+        self.assertNotIn("never resent", r2["error"])
+        self.assertEqual(len(calls), 4)  # one retry each time, and the second call still reaches the model
+        self.assertIsNone(pc._quarantined(pc._family("local/qwen3-vl:8b"), pc._input_hash("", "JSON now.")))
+
 
 class OutsideResourcesTest(unittest.TestCase):
     """Owner 18 Nov 2026: agents kept missing the free Gemini key because the inventory table did not list it."""

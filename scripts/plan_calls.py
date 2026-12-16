@@ -1956,6 +1956,13 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
             blank_retries -= 1
             print(f"plan_calls: {model} returned an empty reply; retrying once before quarantine", file=sys.stderr, flush=True)
             continue
+        # Our own Ollama box has no account to protect and no content filter, so a blank there is a technical
+        # failure (model loading, RAM pressure, a reply spent on thinking), never a refusal. 7-15 Dec 2026 it
+        # quarantined 'ping', 'JSON now.' and 'God is love' for good (provider-refusal-local-*), each with an
+        # alert asking for a trigger that did not exist.
+        if blank and plan == "local":
+            return {"error": f"{plan} call failed: {model} returned an empty reply twice (not quarantined: local model)",
+                    "ms": ms}
         if (is_err and REFUSAL.search(text or "")) or blank:
             _quarantine(_family(model), _input_hash(system, user), model, text or "empty reply", user)
             return {"error": f"{plan} refused or blanked this input; quarantined, never resent: {(text or 'empty reply')[:200]}; refusing", "ms": ms}
