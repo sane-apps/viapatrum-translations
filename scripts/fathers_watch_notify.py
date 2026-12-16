@@ -149,6 +149,20 @@ def one_line(status: dict) -> str:
 
 def main() -> int:
     status, err = fetch_status()
+    if "--status" in sys.argv:  # a viewer: no pop-up, no agent alert, no state change
+        # 16 Dec 2026: a --status run on the Mini (no 'mini' ssh alias there) raised a false
+        # "Mini unreachable" agent alert through the notify path below.
+        if status is None:
+            print(f"link down: {err}")
+            return 1
+        stale = stale_alert(status)
+        if stale:
+            status["alerts"] = [stale] + list(status.get("alerts") or [])
+            status["overall"] = "fail"
+        print(one_line(status))
+        for name, c in (status.get("checks") or {}).items():
+            print(f"  {name:10s} {c.get('state', '?'):4s} {c.get('detail', '')[:110]}")
+        return 0
     state = load_state()
     if status is None:
         if not state.get("link_down_notified"):
@@ -167,12 +181,6 @@ def main() -> int:
     if stale:
         status["alerts"] = [stale] + list(status.get("alerts") or [])
         status["overall"] = "fail"
-    if "--status" in sys.argv:
-        print(one_line(status))
-        for name, c in (status.get("checks") or {}).items():
-            print(f"  {name:10s} {c.get('state', '?'):4s} {c.get('detail', '')[:110]}")
-        save_state(state)
-        return 0
     notified: dict = state.get("notified", {})
     current = {a["id"]: a for a in (status.get("alerts") or [])}
     now = datetime.now(timezone.utc)

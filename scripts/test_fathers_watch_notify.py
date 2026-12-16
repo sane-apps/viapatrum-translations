@@ -79,5 +79,29 @@ class RecoveryClosesAlertsTest(unittest.TestCase):
         self.assertNotIn("audio:drain", json.loads(state_file.read_text())["notified"])
 
 
+class StatusIsReadOnlyTest(unittest.TestCase):
+    def test_status_with_the_link_down_raises_nothing_and_keeps_state(self):
+        # 16 Dec 2026: --status on the Mini could not reach 'mini' and raised a false "Mini unreachable" alert.
+        with tempfile.TemporaryDirectory() as d:
+            state_file = Path(d) / "state.json"
+            with mock.patch.object(N, "STATE", state_file), \
+                    mock.patch.object(N, "fetch_status", return_value=(None, "ssh failed rc=255")), \
+                    mock.patch.object(N, "notify", side_effect=AssertionError("--status raised a notification")), \
+                    mock.patch.object(sys, "argv", ["fathers_watch_notify.py", "--status"]):
+                self.assertEqual(N.main(), 1)
+            self.assertFalse(state_file.exists())
+
+    def test_status_with_open_alerts_prints_and_notifies_nobody(self):
+        status = {"checked_at": datetime.now(timezone.utc).isoformat(), "overall": "fail",
+                  "alerts": [{"id": "jobs:mini", "severity": "fail", "text": "key-sync failed"}], "checks": {}}
+        with tempfile.TemporaryDirectory() as d:
+            state_file = Path(d) / "state.json"
+            with mock.patch.object(N, "STATE", state_file), mock.patch.object(N, "fetch_status", return_value=(status, "")), \
+                    mock.patch.object(N, "notify", side_effect=AssertionError("--status raised a notification")), \
+                    mock.patch.object(sys, "argv", ["fathers_watch_notify.py", "--status"]):
+                self.assertEqual(N.main(), 0)
+            self.assertFalse(state_file.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
