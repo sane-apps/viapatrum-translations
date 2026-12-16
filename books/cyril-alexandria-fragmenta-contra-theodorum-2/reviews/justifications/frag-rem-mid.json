@@ -136,7 +136,7 @@
   }
  ],
  "pass_b_english": [
-  "He is seen and thought, containable and uncontainable, so that the whole human being who fell under sin might be refashioned in the whole human being who is the same one and God. For since the only Son, the Word of God, being life by nature, was enfleshed, the nature of man blossomed up into life. For he himself has become first in all things (Colossians 1:18)."
+  "visible and grasped by the mind, contained and uncontained, so that the whole human being who fell under sin might be refashioned in one who is at once wholly man and God. Since the only Son, the Word of God, who is life by nature, became flesh, human nature sprang up anew into life. For he himself has become first in all things (Colossians 1:18)."
  ],
  "notes": [],
  "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
@@ -169,51 +169,28 @@
  ],
  "checks": {
   "checkers": [
-   "@cf/moonshotai/kimi-k2.6",
-   "@cf/zai-org/glm-5.2"
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
   ],
   "rounds": [
    {
     "round": 0,
-    "confirmed": 1,
-    "rejected": 2,
-    "error": null
-   },
-   {
-    "round": 1,
     "confirmed": 0,
-    "rejected": 1,
+    "rejected": 0,
     "error": null
    }
   ],
-  "last_rejected": [
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "blossomed up into life",
-    "source_quote": "ἀνέθαλλεν εἰς ζωὴν",
-    "why": "'Blossomed up' is too weak; ἀνέθαλλεν means sprouted/grew anew, connoting revival/resurrection, not mere flowering.",
-    "fix": "the nature of man sprouted up into life",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/zai-org/glm-5.2",
-    "ruling": "ἀνέθαλλεν means sprout/grow anew; 'blossomed up' captures renewal imagery adequately within normal range"
-   }
-  ]
+  "last_rejected": []
  },
  "check_history": [
   {
    "round": 0,
-   "confirmed": 1,
-   "rejected": 2,
-   "error": null
-  },
-  {
-   "round": 1,
    "confirmed": 0,
-   "rejected": 1,
+   "rejected": 0,
    "error": null
   }
  ],
- "reviewer": "work_pipeline:kimi+glm",
- "confidence": "source_verified"
+ "reviewer": "work_pipeline:claude+nemotron",
+ "confidence": "source_verified",
+ "open_findings": []
 }

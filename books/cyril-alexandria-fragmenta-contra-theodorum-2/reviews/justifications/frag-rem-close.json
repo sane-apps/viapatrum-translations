@@ -129,79 +129,16 @@
  ],
  "bible_refs": [],
  "pass_b_english": [
-  "For this reason the life-giving Word of God made his own the flesh that death held fast, so that he might show it stronger than both death and corruption and pass that grace on to us. Just as we were brought down into death in Adam, so in Christ we have thrust aside death's tyranny and are being refashioned toward incorruption. [513d. From the same author, from the first book against Theodore.] Just as a human being is one from soul and body, even though the properties of each differ from one another as much as possible in what they are—for soul is other than body—so it would be understood also in the case of Christ, the Savior of us all."
+  "For this reason the life-giving Word of God made his own the flesh that death held fast, so that he might show it stronger than both death and corruption and pass that grace on to us. Just as we were brought down into death in Adam, so in Christ we have thrust aside death's tyranny and are being refashioned toward incorruption.",
+  "[From the same author, from the first book against Theodore.]",
+  "Just as soul and body make one human being, even though their properties differ as much as possible in what they are—for soul is other than body—so too it may be understood in the case of Christ, the Savior of us all."
  ],
  "notes": [],
  "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
  "pipeline": "work_pipeline",
  "brief_sha256": "9079ce960902be483f0d14105f6350fa82642f92a1641786deef237a02ae855b",
  "source_sha256": "5c74e5ee5919372bcee6743d937bb75488c70c7ab440f1fdcc5593941aa6f467",
- "checks": {
-  "checkers": [
-   "@cf/moonshotai/kimi-k2.6",
-   "@cf/zai-org/glm-5.2"
-  ],
-  "rounds": [
-   {
-    "round": 0,
-    "confirmed": 0,
-    "rejected": 3,
-    "error": null
-   }
-  ],
-  "last_rejected": [
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "from the first book against Theodore",
-    "source_quote": "ἐκ τῶν κατὰ Θεοδώρου λόγου πρώτου",
-    "why": "πρῶτου modifies λόγου (first discourse), not a separate 'first book'; it's 'from the first discourse against Theodore.'",
-    "fix": "from the first discourse against Theodore",
-    "model": "@cf/zai-org/glm-5.2",
-    "rejected_by": "@cf/moonshotai/kimi-k2.6",
-    "ruling": "λόγος can mean 'discourse' or 'book/treatise'; both are within normal semantic range. No meaning changed."
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "we have thrust aside death's tyranny",
-    "source_quote": "τὴν θανάτου παρωσάμενοι τυραννίδα",
-    "why": "Greek is aorist participle, not perfect active; 'having thrust aside' or 'when we thrust aside' needed",
-    "fix": "having thrust aside death's tyranny",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/zai-org/glm-5.2",
-    "ruling": "Aorist participle παρωσάμενοι can render as 'having thrust aside'; English 'have thrust aside' conveys completed action adequately here."
-   },
-   {
-    "class": "mistranslation",
-    "severity": "major",
-    "quote": "so it would be understood also in the case of Christ",
-    "source_quote": "οὕτως ἂν νοοῖτο καὶ ἐπὶ τοῦ πάντων ἡμῶν Σωτῆρος Χριστοῦ",
-    "why": "Missing 'Σωτῆρος' as title; 'Christ, the Savior of us all' should be 'our Savior Christ' or 'Christ our Savior'",
-    "fix": "so it would be understood also in the case of our Savior Christ",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/zai-org/glm-5.2",
-    "ruling": "'Christ, the Savior of us all' correctly renders τοῦ πάντων ἡμῶν Σωτῆρος Χριστοῦ; claim is mere preference."
-   }
-  ]
- },
- "check_history": [
-  {
-   "round": 0,
-   "confirmed": 0,
-   "rejected": 3,
-   "error": null
-  },
-  {
-   "round": "read0",
-   "confirmed": 0
-  },
-  {
-   "round": "read1",
-   "confirmed": 0
-  }
- ],
- "reviewer": "work_pipeline:kimi+glm",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "repairs": [
   {
@@ -329,6 +266,30 @@
    "fixed": [
     "The glossary problem about 'was enfleshed' does not appear in the current English text; the English uses 'made his own the flesh,' which is not one of the flagged renderings, so no change is needed."
    ]
+  },
+  {
+   "problems": [
+    {
+     "class": "modality",
+     "severity": "major",
+     "quote": "so too we should understand Christ, the Savior of us all, to be one.",
+     "source_quote": "οὕτως ἂν νοοῖτο καὶ ἐπὶ τοῦ πάντων ἡμῶν Σωτῆρος Χριστοῦ.",
+     "why": "The source says that in the same way (a unity of different elements) is conceived in Christ; 'to be one' is an added gloss, and 'we should' turns a potential optative into a command.",
+     "fix": "so too it may be conceived in the case of Christ, the Savior of us all.",
+     "model": "claude-sonnet-5-5",
+     "upheld_by": "nvidia/nemotron-3-ultra-550b-a55b",
+     "ruling": "Source optative νοοῖτο (\"would/might be conceived\") rendered as imperative \"should understand\"; \"to be one\" adds predicate not in text."
+    }
+   ],
+   "edits": [
+    {
+     "old": "so too we should understand Christ, the Savior of us all, to be one.",
+     "new": "so too it may be understood in the case of Christ, the Savior of us all."
+    }
+   ],
+   "fixed": [
+    "Replaced 'we should understand ... to be one' with 'it may be understood in the case of' to match the passive potential optative 'οὕτως ἂν νοοῖτο καὶ ἐπὶ τοῦ πάντων ἡμῶν Σωτῆρος Χριστοῦ' without adding an explicit predicate."
+   ]
   }
  ],
  "reverted_reader_edits": [
@@ -338,5 +299,107 @@
    "confirmed_before": 0,
    "confirmed_after": 0
   }
- ]
+ ],
+ "previous_checks": {
+  "checkers": [
+   "@cf/moonshotai/kimi-k2.6",
+   "@cf/zai-org/glm-5.2"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 0,
+    "rejected": 3,
+    "error": null
+   }
+  ],
+  "last_rejected": [
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "from the first book against Theodore",
+    "source_quote": "ἐκ τῶν κατὰ Θεοδώρου λόγου πρώτου",
+    "why": "πρῶτου modifies λόγου (first discourse), not a separate 'first book'; it's 'from the first discourse against Theodore.'",
+    "fix": "from the first discourse against Theodore",
+    "model": "@cf/zai-org/glm-5.2",
+    "rejected_by": "@cf/moonshotai/kimi-k2.6",
+    "ruling": "λόγος can mean 'discourse' or 'book/treatise'; both are within normal semantic range. No meaning changed."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "we have thrust aside death's tyranny",
+    "source_quote": "τὴν θανάτου παρωσάμενοι τυραννίδα",
+    "why": "Greek is aorist participle, not perfect active; 'having thrust aside' or 'when we thrust aside' needed",
+    "fix": "having thrust aside death's tyranny",
+    "model": "@cf/moonshotai/kimi-k2.6",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "Aorist participle παρωσάμενοι can render as 'having thrust aside'; English 'have thrust aside' conveys completed action adequately here."
+   },
+   {
+    "class": "mistranslation",
+    "severity": "major",
+    "quote": "so it would be understood also in the case of Christ",
+    "source_quote": "οὕτως ἂν νοοῖτο καὶ ἐπὶ τοῦ πάντων ἡμῶν Σωτῆρος Χριστοῦ",
+    "why": "Missing 'Σωτῆρος' as title; 'Christ, the Savior of us all' should be 'our Savior Christ' or 'Christ our Savior'",
+    "fix": "so it would be understood also in the case of our Savior Christ",
+    "model": "@cf/moonshotai/kimi-k2.6",
+    "rejected_by": "@cf/zai-org/glm-5.2",
+    "ruling": "'Christ, the Savior of us all' correctly renders τοῦ πάντων ἡμῶν Σωτῆρος Χριστοῦ; claim is mere preference."
+   }
+  ]
+ },
+ "previous_check_history": [
+  {
+   "round": 0,
+   "confirmed": 0,
+   "rejected": 3,
+   "error": null
+  },
+  {
+   "round": "read0",
+   "confirmed": 0
+  },
+  {
+   "round": "read1",
+   "confirmed": 0
+  }
+ ],
+ "book_edit": "English corrected in the book after the pipeline applied it",
+ "checks": {
+  "checkers": [
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
+  ],
+  "rounds": [
+   {
+    "round": 0,
+    "confirmed": 1,
+    "rejected": 2,
+    "error": null
+   },
+   {
+    "round": 1,
+    "confirmed": 0,
+    "rejected": 0,
+    "error": null
+   }
+  ],
+  "last_rejected": []
+ },
+ "check_history": [
+  {
+   "round": 0,
+   "confirmed": 1,
+   "rejected": 2,
+   "error": null
+  },
+  {
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 0,
+   "error": null
+  }
+ ],
+ "open_findings": []
 }

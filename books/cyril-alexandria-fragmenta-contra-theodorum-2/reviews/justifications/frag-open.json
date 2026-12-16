@@ -141,7 +141,7 @@
   }
  ],
  "pass_b_english": [
-  "He said to the disciples, “Do not call anyone on earth ‘teacher,’ for you have one guide, the Christ” (Matthew 23:8). For when he gave this command to the apostles, he was not separating his own divinity from the visible body. Nor when he bore witness that he himself was the Christ was he dividing soul and flesh in that way, since he is both God and man at once—seen as a slave and known as Lord. He was hiding the loftiness of his divinity under the lowly thought of his incarnation, and the lowliness of [text breaks off]"
+  "He said to the disciples, “Do not call anyone on earth ‘teacher,’ for you have one instructor, the Christ” (Matthew 23:8–10). When he gave this command to the apostles, he was not separating his own divinity from the visible body. Nor when he bore witness that he himself was the Christ was he separating himself from soul and flesh, since he is thus both God and man at once, seen as a servant and known as Lord. He hid the loftiness of his divinity under the humble mindset of his incarnation, while raising up the lowliness of"
  ],
  "notes": [],
  "drafter": "@cf/deepseek-ai/deepseek-v4-pro-0813",
@@ -150,101 +150,52 @@
  "source_sha256": "a0b84ea7c33afb6f36596c47ba249827efd44076294975fb66e389d8154a53c9",
  "checks": {
   "checkers": [
-   "@cf/moonshotai/kimi-k2.6",
-   "@cf/zai-org/glm-5.2"
+   "claude-sonnet-5-5",
+   "nvidia/nemotron-3-ultra-550b-a55b"
   ],
   "rounds": [
    {
     "round": 0,
+    "confirmed": 1,
+    "rejected": 3,
+    "error": null
+   },
+   {
+    "round": 1,
     "confirmed": 0,
-    "rejected": 4,
+    "rejected": 1,
     "error": null
    }
   ],
   "last_rejected": [
    {
-    "class": "wrong_scripture",
-    "severity": "major",
-    "quote": "(Matthew 23:8)",
-    "source_quote": "Μὴ καλέσητε διδάσκαλον ἐπὶ τῆς γῆς· εἷς γάρ ἐστιν ὑμῶν καθηγητὴς",
-    "why": "Brief says καθηγητής corresponds to Matt 23:8 or 23:10; the saying matches 23:10 better.",
-    "fix": "(Matthew 23:10)",
-    "model": "@cf/zai-org/glm-5.2",
-    "rejected_by": "@cf/moonshotai/kimi-k2.6",
-    "ruling": "Both Matt 23:8 and 23:10 have 'καθηγητής'; 23:8 has 'καλέσητε' matching source exactly. Reference is acceptable."
-   },
-   {
-    "class": "glossary",
-    "severity": "major",
-    "quote": "guide",
-    "source_quote": "καθηγητὴς",
-    "why": "Glossary fixes 'καθηγητής' as 'teacher' in this context; 'guide' violates the glossary.",
-    "fix": "teacher",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/zai-org/glm-5.2",
-    "ruling": "καθηγητής can mean 'guide' or 'leader'; 'guide' is within normal range and matches the biblical context."
-   },
-   {
     "class": "mistranslation",
     "severity": "major",
-    "quote": "thought",
-    "source_quote": "φρονήματι",
-    "why": "'φρόνημα' means mindset/disposition, not 'thought'; 'thought' is too cognitive and weak.",
-    "fix": "mindset",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/zai-org/glm-5.2",
-    "ruling": "φρόνημα can mean 'thought' or 'mindset'; 'thought' is within the word's normal semantic range."
-   },
-   {
-    "class": "omission",
-    "severity": "major",
-    "quote": "the lowliness of",
-    "source_quote": "τὸ δέ γε ταπεινὸν τοῦ",
-    "why": "English cuts off mid-phrase; 'τὸ δέ γε ταπεινὸν τοῦ' has no completion, omitting what the lowliness belongs to.",
-    "fix": "and the lowliness of his humanity by the greatness of his divinity being—[complete the clause]",
-    "model": "@cf/moonshotai/kimi-k2.6",
-    "rejected_by": "@cf/zai-org/glm-5.2",
-    "ruling": "Source text itself cuts off mid-sentence at 'τοῦ'; English 'the lowliness of' faithfully reflects the incomplete fragment."
+    "quote": "humble mindset of his incarnation",
+    "source_quote": "τῷ ταπεινῷ τῆς ἐνανθρωπήσεως ὑποκρυπτόμενος φρονήματι",
+    "why": "φρονήματι means 'mindset', 'attitude', or 'disposition', not the incarnation itself; the text says he hid the loftiness of his divinity *by means of* the humble mindset *of* the incarnation, not *under* the incarnation as a whole.",
+    "fix": "He hid the loftiness of his divinity by the humble mindset of his incarnation",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "rejected_by": "claude-sonnet-5-5",
+    "ruling": "\"τῷ ταπεινῷ τῆς ἐνανθρωπήσεως ὑποκρυπτόμενος φρονήματι\" = hiding under the humble mind/disposition of the incarnation; the English \"humble mindset of his incarnation\" renders φρονήματι faithfully."
    }
   ]
  },
  "check_history": [
   {
    "round": 0,
-   "confirmed": 0,
-   "rejected": 4,
+   "confirmed": 1,
+   "rejected": 3,
    "error": null
   },
   {
-   "round": "read0",
-   "confirmed": 0
-  },
-  {
-   "round": "read1",
-   "confirmed": 0
-  },
-  {
-   "round": "read0",
-   "confirmed": 0
-  },
-  {
-   "round": "read0",
-   "confirmed": 0
-  },
-  {
-   "round": "read1",
-   "confirmed": 0
-  },
-  {
-   "round": "read0",
-   "confirmed": 0
-  },
-  {
-   "round": "read1",
-   "confirmed": 0
+   "round": 1,
+   "confirmed": 0,
+   "rejected": 1,
+   "error": null
   }
  ],
- "reviewer": "work_pipeline:kimi+glm",
+ "reviewer": "work_pipeline:claude+nemotron",
  "confidence": "source_verified",
  "repairs": [
   {
@@ -539,6 +490,30 @@
     "The 'economy of the incarnation' problem does not appear in the current English text; no change needed.",
     "Removed the editorial intrusion and incomplete phrase at the end of the fragment."
    ]
+  },
+  {
+   "problems": [
+    {
+     "class": "mistranslation",
+     "severity": "major",
+     "quote": "was he dividing soul and flesh in that way",
+     "source_quote": "ψυχῆς καὶ σαρκὸς διωρίζετο",
+     "why": "The verb is middle with a genitive: he did not separate himself from soul and flesh. The English instead has him dividing soul from flesh, which changes the claim.",
+     "fix": "Nor, when he testified that he himself was the Christ, was he setting himself apart from soul and flesh, since he is thus both God and man,",
+     "model": "claude-sonnet-5-5",
+     "upheld_by": "nvidia/nemotron-3-ultra-550b-a55b",
+     "ruling": "Source 'ψυχῆς καὶ σαρκὸς διωρίζετο' (middle voice) means 'he did not separate himself from soul and flesh'; English 'dividing soul and flesh' makes him the divider of the two natures, changing the theological claim."
+    }
+   ],
+   "edits": [
+    {
+     "old": "was he dividing soul and flesh in that way, since he is both God and man at once,",
+     "new": "was he separating himself from soul and flesh, since he is thus both God and man at once,"
+    }
+   ],
+   "fixed": [
+    "Changed \"was he dividing soul and flesh in that way\" to \"was he separating himself from soul and flesh\" (and moved οὕτως to \"thus\") to reflect the middle verb with genitive of separation (ψυχῆς καὶ σαρκὸς διωρίζετο)."
+   ]
   }
  ],
  "reverted_reader_edits": [
@@ -548,5 +523,6 @@
    "confirmed_before": 1,
    "confirmed_after": 0
   }
- ]
+ ],
+ "open_findings": []
 }
