@@ -145,13 +145,16 @@ AGY_MODELS = {# Dropped from agy: claude-*-4-6 (19 Nov 2026); gemini-3.8-flash-*
               # gpt-oss-120b-medium (model-watch 2 Dec 2026).
               # 12 Dec 2026 (owner go): Dec 9 agy Claude/GPT block lifted; live `agy usage --json` proves
               # `Claude and GPT models` (3p-weekly/3p-5h) is metered independently of Gemini Models (agy-claude vs agy-gemini).
-              "gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-carbon-high",
+              # 18 Dec 2026 (owner): never Carbon. Neon medium default; Neon high only if needed.
               "gemini-4-neon-low", "gemini-4-neon-medium", "gemini-4-neon-high", "gemini-4-neon-xhigh",
               "gemini-4-hydrogen-low", "gemini-4-hydrogen-medium", "gemini-4-hydrogen-high",
               "gemini-4-hydrogen-xhigh",
               "claude-opus-5-5-low", "claude-opus-5-5-medium", "claude-opus-5-5-high",
               "claude-sonnet-5-5-low", "claude-sonnet-5-5-medium", "claude-sonnet-5-5-high"}
 AGY_CONCURRENT = int(os.environ.get("PLAN_AGY_MAX_CONCURRENT", "3"))
+BANNED_MODEL = re.compile(r"gemini-4-carbon", re.I)
+BANNED_WHY = ("Owner 18 Dec 2026: never use Gemini Carbon. Use agy/gemini-4-neon-medium by default and "
+              "agy/gemini-4-neon-high only when a job needs it.")
 AGY_PROMPT_MAX = int(os.environ.get("PLAN_AGY_PROMPT_MAX", "180000"))   # bytes; agy silently cuts at about 192,000 (19 Nov 2026)
 
 # Gemini API key (paid tier on Google Developer Program credits, hard cap $45 a month in AI Studio; SaneProcess
@@ -746,6 +749,93 @@ def select_pairs(candidates: tuple[tuple[str, str], ...] = CALIBRATED_CHECKER_PA
     return [e for _, e in blocked_rows[:limit]]
 
 
+# Roles that never stall (owner 18 Dec 2026). Neon medium first; then Antigravity Claude, the Claude plan,
+# then free Nemotron. Cursor cannot run on Linux. Codex is a last referee: 15/hour stalled checkers on 15 Dec.
+NEMOTRON = "nvidia/nemotron-3-ultra-550b-a55b"
+DRAFTER_CHAIN = ("agy/gemini-4-neon-medium", "agy/claude-opus-5-5-medium", "claude-opus-5-5", NEMOTRON)
+ROLE_CHECKER_PAIRS = (
+    ("claude-sonnet-5-5", GROK_LANE_MODEL),
+    ("claude-sonnet-5-5", NEMOTRON),
+    (GROK_LANE_MODEL, NEMOTRON),
+    ("codex", NEMOTRON),
+    ("claude-sonnet-5-5", "codex"),
+    ("agy/gemini-4-neon-medium", GROK_LANE_MODEL),
+    ("agy/gemini-4-neon-medium", NEMOTRON),
+    ("agy/claude-opus-5-5-medium", NEMOTRON),
+) + CALIBRATED_CHECKER_PAIRS
+ROLE_READER_PAIRS = (("claude-sonnet-5-5", NEMOTRON),) + CALIBRATED_READER_PAIRS
+REFEREE_CHAIN = (NEMOTRON, GROK_LANE_MODEL, "codex", "agy/gemini-4-neon-medium",
+                 "agy/claude-opus-5-5-medium", "claude-opus-5-5")
+_ROLE_FAMILIES = ("gpt-oss", "deepseek", "kimi", "glm", "llama", "mistral", "gemma", "nemotron", "qwen", "muse",
+                  "claude", "grok", "gemini", "composer")
+
+
+def role_family(model: str) -> str:
+    """Same answer as work_pipeline._drafter_family."""
+    low = (model or "").lower()
+    if "codex" in low or re.search(r"(?:^|/)gpt-\d", low):
+        return "codex"
+    for name in _ROLE_FAMILIES:
+        if name in low:
+            return name
+    return low.rsplit("/", 1)[-1]
+
+
+def lane_usable(model: str, now: datetime | None = None) -> bool:
+    now = now or _now()
+    if not model or BANNED_MODEL.search(model):
+        return False
+    if model.startswith(CURSOR_PREFIX) and sys.platform.startswith("linux"):
+        return False
+    if model.startswith("nvidia/"):
+        return True
+    return plan_of(model) is not None and _effective_block(model, now) is None and not tight(model, now)
+
+
+def roles_fit(drafter: str, checkers: str, referee: str) -> bool:
+    parts = [p.strip() for p in (checkers or "").split(",") if p.strip()]
+    if not drafter or len(parts) != 2 or not referee:
+        return False
+    fams = [role_family(m) for m in (drafter, *parts, referee)]
+    return len(set(fams)) == 4 and not BANNED_MODEL.search(",".join((drafter, checkers, referee)))
+
+
+def _open_pairs(pairs, exclude: set, now: datetime) -> list[str]:
+    usable = [p for p in pairs if role_family(p[0]) != role_family(p[1])
+              and not ({role_family(p[0]), role_family(p[1])} & exclude)]
+    open_ = [p for p in usable if lane_usable(p[0], now) and lane_usable(p[1], now)]
+    seen, out = set(), []
+    for a, b in open_:
+        key = f"{a},{b}"
+        if key not in seen:
+            seen.add(key)
+            out.append(key)
+    return out
+
+
+def select_roles(now: datetime | None = None) -> dict:
+    now = now or _now()
+    for drafter in DRAFTER_CHAIN:
+        if not lane_usable(drafter, now):
+            continue
+        fam = role_family(drafter)
+        checkers = _open_pairs(ROLE_CHECKER_PAIRS, {fam}, now)
+        if not checkers:
+            continue
+        taken = {fam, *(role_family(m) for m in checkers[0].split(","))}
+        allowed = [r for r in REFEREE_CHAIN if role_family(r) not in taken and not BANNED_MODEL.search(r)]
+        referee = next((r for r in allowed if lane_usable(r, now)), "")
+        readers = _open_pairs(ROLE_READER_PAIRS, set(), now)
+        pick_ref = referee or (allowed[0] if allowed else "")
+        if pick_ref and not roles_fit(drafter, checkers[0], pick_ref):
+            continue
+        return {"drafter": drafter, "checkers": checkers[0], "readers": readers[0] if readers else "",
+                "referee": pick_ref,
+                "note": "all open" if referee else "no referee open now: disputes get no ruling until one is"}
+    return {"drafter": DRAFTER_CHAIN[0], "checkers": "claude-sonnet-5-5," + GROK_LANE_MODEL, "readers": "",
+            "referee": NEMOTRON, "note": "nothing open now: lanes wait on their own plans"}
+
+
 METER_REFRESH_S = float(os.environ.get("PLAN_METER_REFRESH_S", "600"))
 MUSE_BIN = os.environ.get("MUSE_BIN", str(Path.home() / ".local/bin/muse"))
 AGY_GROUPS = (("gemini 4 argon", ("agy-argon",)), ("claude", ("agy-claude", "agy-gpt-oss")), ("gemini", ("agy-gemini",)))
@@ -1083,6 +1173,8 @@ def route(model: str, now: datetime | None = None) -> tuple[str, str]:
     now = now or _now()
     plan = plan_of(model)
     if plan is None:
+        if BANNED_MODEL.search(model or ""):
+            return model, BANNED_WHY
         return model, "not a plan model"
     if plan == "gemkey" and SPILL and model in GEMKEY_SUB:
         sub = GEMKEY_SUB[model]
@@ -1158,6 +1250,8 @@ def base_effort(model: str) -> tuple[str, str]:
 
 def plan_of(model: str) -> str | None:
     m = (model or "").strip()
+    if BANNED_MODEL.search(m):
+        return None  # owner 18 Dec 2026: never Carbon
     name, effort = base_effort(m)
     if effort:
         if effort not in EFFORTS:
@@ -2089,6 +2183,8 @@ def will_not_send(model: str, messages: list) -> str | None:
     unrecognised reply and the input is set aside (19 Nov 2026: one SaneCite text on agy:owner; and four real Muse
     answers were filed as blank the same evening for a like reason). Nothing here calls a model."""
     if plan_of(model) is None:
+        if BANNED_MODEL.search(model or ""):
+            return f"refused: {model}. {BANNED_WHY}"
         return f"not a plan model: {model}"
     system, user = _split(messages)
     why = _screen(model, system, user)
@@ -2111,6 +2207,8 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
     if the wait exceeds the configured deadline."""
     plan = plan_of(model)
     if plan is None:
+        if BANNED_MODEL.search(model or ""):
+            return {"error": f"refused: {model}. {BANNED_WHY}", "ms": 0}
         return {"error": f"not a plan model: {model}", "ms": 0}
     _spill = bool(_spill and SPILL and not direct)
     if plan == "gemkey" and _spill and model in GEMKEY_SUB:
@@ -2490,6 +2588,18 @@ def main(argv: list[str]) -> int:
         refresh_meters()
         for m, is_open, room, note in pick(argv[2:]):
             print("%-30s %-9s %-22s %s" % (m, "open" if is_open else "waiting", "no meter" if room is None else "%.0f%% of its window left" % room, note))
+        return 0
+    if cmd == "select-roles":
+        refresh_meters()
+        roles = select_roles()
+        if len(argv) > 2 and argv[2] == "--env":
+            import shlex
+            for k in ("drafter", "checkers", "readers", "referee", "note"):
+                print(f"SEL_{k.upper()}={shlex.quote(roles[k])}")
+        elif len(argv) > 2 and argv[2] == "--fits" and len(argv) > 5:
+            return 0 if roles_fit(argv[3], argv[4], argv[5]) else 1
+        else:
+            print(json.dumps(roles, indent=2))
         return 0
     if cmd == "select-pairs":
         refresh_meters()

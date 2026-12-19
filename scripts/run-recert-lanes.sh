@@ -82,14 +82,20 @@ if [ "$PROFILE" = plans-free ]; then
   # could draft; Muse is a fourth family (checkers Claude + Grok, referee Gemini via agy). The Muse runner
   # was turned back on for this (jobs.json muse-runner). Set PLANS_FREE_DRAFTER=nvidia/... to go back.
   # 2026-12-08 (owner: cancel Muse Code): Gemini (agy) drafts; Muse is out of every live role.
-  export WP_DRAFTER="${PLANS_FREE_DRAFTER:-agy/gemini-4-carbon-high}"
+  # 2026-12-18 (owner): never Carbon; Neon medium default; work must not stall when one plan is spent.
+  SEL_DRAFTER="" SEL_CHECKERS="" SEL_READERS="" SEL_REFEREE="" SEL_NOTE=""
+  _roles="$(timeout 120 python3 scripts/plan_calls.py select-roles --env 2>/dev/null | grep -E '^SEL_[A-Z]+=')" && eval "$_roles"
+  echo "$(date +%T) roles: drafter ${SEL_DRAFTER:-?} | checkers ${SEL_CHECKERS:-?} | readers ${SEL_READERS:-?} | referee ${SEL_REFEREE:-none} (${SEL_NOTE:-select-roles unread})"
+  export WP_DRAFTER="${PLANS_FREE_DRAFTER:-${SEL_DRAFTER:-agy/gemini-4-neon-medium}}"
+  case "$WP_DRAFTER" in *gemini-4-carbon*) echo "$(date +%T) refused Carbon drafter; using Neon medium"; export WP_DRAFTER=agy/gemini-4-neon-medium ;; esac
   export WP_JUDGES="${PLANS_FREE_READERS:-claude-sonnet-5-5,nvidia/nemotron-3-ultra-550b-a55b}"  # 2026-12-08: Gemini weekly meter 76% and held; free NIM reads (dry run A: both scored)
+  [ -z "${PLANS_FREE_READERS:-}" ] && [ -n "${SEL_READERS:-}" ] && export WP_JUDGES="$SEL_READERS"
   # Calibration 2026-11-06 (13 books Kimi + GLM had scored): Sonnet gave 3-4 to all 10 they passed and
   # 2 to all 3 they failed; Grok build-fast 3 to 9 of 10 passed, 2 to all 3 failed. So the live bar
   # (no reader below 3) keeps its meaning on this pair. The mean bar (used only with WP_READ_EDITS=1)
   # is 3.0 on their scale: the pair's means on passed books run 2.5-3.5, on failed books 2.0.
   export WP_FOLLOW_MIN="${PLANS_FREE_FOLLOW_MIN:-3}" WP_FOLLOW_AVG="${PLANS_FREE_FOLLOW_AVG:-3.0}"
-  export WP_REFEREE="${PLANS_FREE_REFEREE:-grok-4.7}"  # 2026-12-08: not Gemini (drafter), Claude or Nemotron (checkers). 2026-12-12: grok-4.7 (bench winner over low-fast); build-fast is refused on the cursor.com login
+  export WP_REFEREE="${PLANS_FREE_REFEREE:-${SEL_REFEREE:-grok-4.7}}"  # 2026-12-08: not Gemini (drafter), Claude or Nemotron (checkers). 2026-12-12: grok-4.7 (bench winner over low-fast); build-fast is refused on the cursor.com login
   export WP_FALLBACK="" WP_WEBSEARCH=0
   # Respect time-bounded background agy-gemini holds (e.g. reserving Gemini for owner SZ third readings).
   export PLAN_RESPECT_BG_HOLD="${PLAN_RESPECT_BG_HOLD:-1}"
@@ -106,9 +112,9 @@ elif [ "$PROFILE" = plans ]; then
   # books 0.5 and 1 point lower and failed every book Kimi + GLM had passed (reader calibration
   # 2026-10-19, outputs/plan-limits/reader-runs.jsonl). One whole-work read per reader costs
   # about $0.07 for the pair, and it keeps Claude free for checking and the held review.
-  export WP_DRAFTER=agy/gemini-4-carbon-high WP_JUDGES=@cf/qwen/qwen3.8-27b,@cf/google/gemma-4-26b-a4b-it WP_FALLBACK=""
+  export WP_DRAFTER=agy/gemini-4-neon-medium WP_JUDGES=@cf/qwen/qwen3.8-27b,@cf/google/gemma-4-26b-a4b-it WP_FALLBACK=""
   for m in @cf/qwen/qwen3.8-27b @cf/google/gemma-4-26b-a4b-it; do refresh "$m" translation-qa; done
-  DRAFTER=agy/gemini-4-carbon-high
+  DRAFTER=agy/gemini-4-neon-medium  # 2026-12-18 owner: never Carbon
 else
   refresh "$DRAFTER" translate
   for m in @cf/qwen/qwen3.8-27b @cf/google/gemma-4-26b-a4b-it; do refresh "$m" translation-qa; done
@@ -162,7 +168,14 @@ REFEREES=()
 # 2026-12-08: fixed zero-Muse, zero-Cursor, zero-Gemini checker pair (the drafter is Gemini, so no Gemini checker;
 # Cursor cannot run on sane-local; Grok is only the referee). Set PLANS_FREE_CHECKERS="" ... to return to dynamic pairs
 # (not advised while the drafter is Gemini: family_problems would refuse a Gemini pair).
-if [ "$PROFILE" = plans-free ]; then PLANS_FREE_CHECKERS="${PLANS_FREE_CHECKERS-claude-sonnet-5-5,nvidia/nemotron-3-ultra-550b-a55b}"; fi
+if [ "$PROFILE" = plans-free ]; then PLANS_FREE_CHECKERS="${PLANS_FREE_CHECKERS-${SEL_CHECKERS:-claude-sonnet-5-5,nvidia/nemotron-3-ultra-550b-a55b}}"; fi
+if [ "$PROFILE" = plans-free ] && [ -n "${WP_DRAFTER:-}" ] && [ -n "${PLANS_FREE_CHECKERS:-}" ]; then
+  if ! python3 scripts/plan_calls.py select-roles --fits "$WP_DRAFTER" "$PLANS_FREE_CHECKERS" "${WP_REFEREE:-}"; then
+    echo "$(date +%T) pinned checkers/referee do not fit drafter $WP_DRAFTER; using selected ${SEL_CHECKERS:-?} / ${SEL_REFEREE:-?}"
+    PLANS_FREE_CHECKERS="${SEL_CHECKERS:-$PLANS_FREE_CHECKERS}"
+    export WP_REFEREE="${SEL_REFEREE:-$WP_REFEREE}"
+  fi
+fi
 if [ "$PROFILE" = plans-free ]; then
   if [ -n "${PLANS_FREE_CHECKERS:-}" ]; then
     PAIRS=("$PLANS_FREE_CHECKERS")

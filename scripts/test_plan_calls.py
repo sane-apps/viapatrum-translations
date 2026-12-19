@@ -99,13 +99,21 @@ class ResetParsing(unittest.TestCase):
         self.assertIsNone(pc.agy_reset("agy timeout after 900s", NOW))
 
     def test_new_agy_models_route_to_agy(self):
-        for m in ("gemini-4-carbon-high", "gemini-4-neon-medium", "gemini-4-hydrogen-high"):
+        for m in ("gemini-4-neon-medium", "gemini-4-hydrogen-high"):
             self.assertEqual(pc.plan_of("agy/" + m), "agy")
 
-    def test_gemini_4_carbon_neon_hydrogen_route_to_agy_gemini_group(self):
+    def test_carbon_is_never_routed(self):
+        for m in ("agy/gemini-4-carbon-high", "agy/gemini-4-carbon-medium", "agy/gemini-4-carbon-low",
+                  "agy/gemini-4-carbon-xhigh", "AGY/Gemini-4-Carbon-High"):
+            self.assertIsNone(pc.plan_of(m))
+        r = pc.chat("agy/gemini-4-carbon-high", [{"role": "user", "content": "hi"}])
+        self.assertIn("never use Gemini Carbon", r["error"])
+        self.assertNotIn("gemini-4-carbon-high", pc.AGY_MODELS)
+        self.assertFalse(any(pc.BANNED_MODEL.search(m) for m in pc.DRAFTER_CHAIN + pc.REFEREE_CHAIN))
+
+    def test_gemini_4_neon_hydrogen_route_to_agy_gemini_group(self):
         # 19 Nov 2026: listed by `agy models`; they share the Gemini group's meter and pause, not Argon's own.
-        self.assertEqual(pc.plan_of("agy/gemini-4-carbon-high"), "agy")
-        for m in ("gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-neon-low", "gemini-4-neon-medium",
+        for m in ("gemini-4-neon-low", "gemini-4-neon-medium",
                   "gemini-4-neon-high", "gemini-4-neon-xhigh", "gemini-4-hydrogen-low", "gemini-4-hydrogen-medium",
                   "gemini-4-hydrogen-high", "gemini-4-hydrogen-xhigh"):
             self.assertEqual(pc.plan_of("agy/" + m), "agy")
@@ -129,7 +137,7 @@ class ResetParsing(unittest.TestCase):
                 mock.patch.object(pc.subprocess, "run", side_effect=fake_run), \
                 mock.patch.object(pc, "agy_wait_turn", lambda: None):
             self.assertGreater(len(prompt.encode()), pc.AGY_PROMPT_MAX)
-            text, is_err = pc._run_agy("agy/gemini-4-carbon-medium", "", prompt)
+            text, is_err = pc._run_agy("agy/gemini-4-neon-medium", "", prompt)
         return text, is_err, sent, prompt
 
     def test_agy_sends_a_long_prompt_in_parts_and_never_short(self):
@@ -181,9 +189,9 @@ class ResetParsing(unittest.TestCase):
         later = NOW + timedelta(hours=3)
         with mock.patch.object(pc, "_screen", lambda m, s, u: None), mock.patch.object(pc, "desktop_session", lambda: True):
             with mock.patch.object(pc, "blocked_until", lambda m, n=None: later):
-                self.assertIn("held or paused", pc.will_not_send("agy/gemini-4-carbon-medium", msgs))
+                self.assertIn("held or paused", pc.will_not_send("agy/gemini-4-neon-medium", msgs))
             with mock.patch.object(pc, "blocked_until", lambda m, n=None: None):
-                self.assertIsNone(pc.will_not_send("agy/gemini-4-carbon-medium", msgs))
+                self.assertIsNone(pc.will_not_send("agy/gemini-4-neon-medium", msgs))
         with mock.patch.object(pc, "_screen", lambda m, s, u: "input looks like biomedical content"):
             self.assertIn("screened", pc.will_not_send("muse", msgs))
         with mock.patch.object(pc, "_screen", lambda m, s, u: None), mock.patch.object(pc, "blocked_until", lambda m, n=None: None), \
@@ -198,7 +206,7 @@ class ResetParsing(unittest.TestCase):
         self.assertEqual(pc.plan_of("claude-opus-5-5@high"), "claude")
         self.assertEqual(pc.plan_of("grok-4.7@xhigh"), "grok")
         self.assertIsNone(pc.plan_of("grok-4.7@ludicrous"))
-        self.assertIsNone(pc.plan_of("agy/gemini-4-carbon-medium@high"))    # agy names carry their own effort
+        self.assertIsNone(pc.plan_of("agy/gemini-4-neon-medium@high"))    # agy names carry their own effort
         seen = []
         def fake_run(cmd, **kw):
             seen.append(cmd)
@@ -658,7 +666,7 @@ class Waiting(unittest.TestCase):
     def test_fresh_capacity_beats_local_call_counts_and_weekly_pacing(self):
         mdir = self._meters("pace")
         with mock.patch.object(pc, "METER_DIR", mdir), mock.patch.object(pc, "budgets", return_value=(1, 1)):
-            for key, model, plan in [("agy-gemini", "agy/gemini-4-carbon-high", "agy"),
+            for key, model, plan in [("agy-gemini", "agy/gemini-4-neon-high", "agy"),
                                      ("claude", "claude-sonnet-5-5", "claude"), ("codex", "codex", "codex")]:
                 pc._record_call(plan, self.clock.now())
                 self.assertFalse(pc.door_open(model))
@@ -1202,10 +1210,10 @@ class AgyKeychainSandboxTest(unittest.TestCase):
                  mock.patch.dict(os.environ, {"PLAN_AGY_GEMINI_BG_HOLD_FILE": str(hf)}, clear=False):
                 os.environ.pop("PLAN_RESPECT_BG_HOLD", None)
                 # Owner reader (run_third.py) does not set PLAN_RESPECT_BG_HOLD -> not held by bg file.
-                self.assertIsNone(pc.hold_until("agy/gemini-4-carbon-high", now=now))
+                self.assertIsNone(pc.hold_until("agy/gemini-4-neon-high", now=now))
                 # Background caller (work_pipeline / model_watch) sets PLAN_RESPECT_BG_HOLD=1 -> held on agy-gemini only.
                 with mock.patch.dict(os.environ, {"PLAN_RESPECT_BG_HOLD": "1"}, clear=False):
-                    h = pc.hold_until("agy/gemini-4-carbon-high", now=now)
+                    h = pc.hold_until("agy/gemini-4-neon-high", now=now)
                     self.assertIsNotNone(h)
                     self.assertEqual(int(h.timestamp()), until)
                     # Independent agy-claude pool is unaffected.
@@ -1645,6 +1653,77 @@ class PlanHostAdapters(unittest.TestCase):
                 self.assertEqual(list((d/"private").glob("prompt-*")), [])
                 (d/"grok").unlink()
                 self.assertFalse(pc.shared_agent_host())
+
+
+class SelectRolesTest(unittest.TestCase):
+    """Owner 18 Dec 2026: Neon medium drafts by default, never Carbon, and work never stalls on one spent plan."""
+    NOW = datetime(2026, 12, 18, 23, 0, tzinfo=timezone.utc)
+
+    def _roles(self, used: dict):
+        t = self.NOW.timestamp()
+        meters = {k: {"seven_day": {"used_percentage": v, "resets_at": t + 48 * 3600}} for k, v in used.items()}
+        with mock.patch.object(pc, "meter", side_effect=lambda k, n=None: meters.get(k, {})), \
+                mock.patch.object(pc, "paused_until", return_value=None), \
+                mock.patch.object(pc, "_budget_wait", return_value=0), \
+                mock.patch.object(pc.sys, "platform", "linux"):
+            return pc.select_roles(now=self.NOW)
+
+    def _no_self_check(self, r):
+        fam = pc.role_family
+        checkers = [fam(m) for m in r["checkers"].split(",")]
+        self.assertEqual(len(set(checkers)), 2, r)
+        self.assertNotIn(fam(r["drafter"]), checkers, r)
+        if r["referee"]:
+            self.assertNotIn(fam(r["referee"]), checkers + [fam(r["drafter"])], r)
+        self.assertNotIn("cursor/", r["checkers"] + r["readers"], r)
+        self.assertFalse(pc.BANNED_MODEL.search(json.dumps(r)), r)
+        self.assertTrue(pc.roles_fit(r["drafter"], r["checkers"], r["referee"]), r)
+
+    def test_neon_medium_drafts_when_gemini_has_room(self):
+        r = self._roles({"agy-gemini": 40, "agy-claude": 40, "claude": 40, "grok": 40, "codex": 40})
+        self.assertEqual(r["drafter"], "agy/gemini-4-neon-medium")
+        self.assertEqual(r["checkers"], "claude-sonnet-5-5," + pc.GROK_LANE_MODEL)
+        self.assertEqual(r["referee"], pc.NEMOTRON)
+        self._no_self_check(r)
+
+    def test_spent_gemini_moves_to_antigravity_claude_pool_not_a_stall(self):
+        r = self._roles({"agy-gemini": 100, "agy-claude": 38, "claude": 80, "grok": 68, "codex": 50})
+        self.assertEqual(r["drafter"], "agy/claude-opus-5-5-medium")
+        self.assertEqual(r["checkers"], pc.GROK_LANE_MODEL + "," + pc.NEMOTRON)
+        self.assertEqual(r["referee"], "codex")
+        self._no_self_check(r)
+
+    def test_spent_gemini_and_antigravity_claude_use_the_claude_plan(self):
+        r = self._roles({"agy-gemini": 100, "agy-claude": 100, "claude": 50, "grok": 50, "codex": 50})
+        self.assertEqual(r["drafter"], "claude-opus-5-5")
+        self._no_self_check(r)
+
+    def test_claude_drafter_rejects_the_live_claude_grok_pin(self):
+        self.assertTrue(pc.roles_fit("agy/gemini-4-neon-medium", "claude-sonnet-5-5,grok-4.7", pc.NEMOTRON))
+        self.assertFalse(pc.roles_fit("claude-opus-5-5", "claude-sonnet-5-5,grok-4.7", pc.NEMOTRON))
+        self.assertFalse(pc.roles_fit("agy/gemini-4-carbon-high", "claude-sonnet-5-5,grok-4.7", pc.NEMOTRON))
+
+    def test_every_paid_plan_spent_falls_back_to_free_nemotron_or_says_it_waits(self):
+        r = self._roles({"agy-gemini": 100, "agy-claude": 100, "claude": 100, "grok": 30, "codex": 100})
+        if r["note"].startswith("nothing open"):
+            self.assertEqual(r["drafter"], "agy/gemini-4-neon-medium")
+        else:
+            self.assertEqual(r["drafter"], pc.NEMOTRON)
+            self._no_self_check(r)
+
+    def test_env_output_is_shell_safe(self):
+        with mock.patch.object(pc, "refresh_meters", lambda *a, **k: None), \
+                mock.patch.object(pc, "select_roles", return_value={"drafter": "a b", "checkers": "x,y",
+                                                                    "readers": "", "referee": "z;rm",
+                                                                    "note": "n"}):
+            import io
+            from contextlib import redirect_stdout
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                pc.main(["plan_calls.py", "select-roles", "--env"])
+        out = buf.getvalue()
+        self.assertIn("SEL_DRAFTER='a b'", out)
+        self.assertIn("SEL_REFEREE='z;rm'", out)
 
 
 if __name__ == "__main__":

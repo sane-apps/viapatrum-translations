@@ -35,6 +35,8 @@ python3 scripts/work_pipeline.py apply --slug <book-slug>
 
 The script reads `CLOUDFLARE_API_TOKEN` and `NV_API_KEY` from the environment. Set `CLOUDFLARE_ACCOUNT_ID` to your own account too, because the code falls back to ours. Choose your own models with `WP_DRAFTER`, `WP_CHECKERS`, `WP_JUDGES`, `WP_FALLBACK` and `WP_REFEREE`. The checker and judge defaults today are Qwen 3.8 27B and Gemma 4 26B, and the drafter default is DeepSeek V4.1 Flash. Cloudflare retired the earlier defaults (Kimi K2.6, GLM-5.2, DeepSeek V4 Pro) on November 20, 2026, so older receipts still name them. Keep the drafter and the checkers from different makers.
 
+Our own recheck lanes (`scripts/run-recert-lanes.sh`) run on subscription plans instead. On every run, `python3 scripts/plan_calls.py select-roles` picks the drafter, the two checkers and the referee from the plans that have room, in a fixed order with Gemini 4 Neon at medium effort first. Every role comes from a different model family, so no model checks a draft from its own family. When one plan's limit is used up, the lanes move to the next model instead of waiting. Gemini 4 Carbon is refused: at high effort it wrote about 20 times as much output per call as Neon at medium.
+
 **This is working code, not a packaged tool.** It was built for one setup. Before a run it checks for a model research receipt (`receipts_ok` in the script) and a spending limit ([`scripts/spend_guard.py`](../scripts/spend_guard.py)). Expect to adapt both.
 
 ## Where to look

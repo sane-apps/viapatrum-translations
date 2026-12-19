@@ -48,7 +48,7 @@ Path(args[args.index("--output-last-message")+1]).write_text(os.environ["TEST_RE
                                              METER_DIR=root, CODEX=str(cli), SPILL=False,
                                              _run_claude=mock.Mock(return_value=(REPLY, False))))
         self.enterContext(mock.patch.multiple(wp, CHECKERS=PAIR, FALLBACK="", REFEREES=["grok-4.7"],
-                                             DRAFTER="agy/gemini-4-carbon-high"))
+                                             DRAFTER="agy/gemini-4-neon-medium"))
         self.enterContext(mock.patch("llm_bakeoff._vendor_call_raw", side_effect=AssertionError("paid route")))
 
     def test_section_requires_both_verdicts(self):
