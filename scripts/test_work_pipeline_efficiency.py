@@ -1956,40 +1956,50 @@ class LaneRotationTests(unittest.TestCase):
             (d / "bin").mkdir()
             rec = d / "rec.txt"
             (d / "bin" / "nohup").write_text(
-                '#!/bin/bash\necho "$LANE_NAME|$WP_CHECKERS|${WP_JUDGES-UNSET}|$WP_PEER_PAIRS" >> "$REC"\n')
+                '#!/bin/bash\necho "$LANE_NAME|$WP_CHECKERS|${WP_JUDGES-UNSET}|${WP_REFEREE-UNSET}|$WP_PEER_PAIRS" >> "$REC"\n')
             (d / "bin" / "nohup").chmod(0o755)
             (d / "finish_only.json").write_text("[]")
             prelude = ("set -u\nrefresh() { :; }\ntimeout() { :; }\n"
                        + (f'export WP_JUDGES="${{PLANS_FREE_READERS:-{judges}}}"\n' if profile == "plans-free" else ""))
             calls = "".join(f"LANE_NAME={n} lane {n} {a}\n" for n, a in
-                            (("C1", "--unpublished --limit 500"), ("A1", "--limit 500"), ("B1", "--limit 500")))
+                            (("A1", "--limit 500"), ("C2", "--unpublished --limit 500"),
+                             ("C1", "--unpublished --limit 500"), ("B1", "--limit 500")))
             env = {"PATH": f"{d / 'bin'}:/usr/bin:/bin", "HOME": str(d), "PROFILE": profile, "OUT": str(d),
                    "REC": str(rec), **(extra_env or {})}
             r = subprocess.run(["/bin/bash", "-c", prelude + block + "export LANE_NAME\n" + calls + "wait\n"], env=env,
                                capture_output=True, text=True, timeout=60, cwd=d)
             self.assertEqual(r.returncode, 0, r.stderr)
             rows = [l.split("|") for l in rec.read_text().splitlines()]
-        return {n: {"checkers": c, "readers": j, "peers": p} for n, c, j, p in rows}
+        return {n: {"checkers": c, "readers": j, "referee": rf, "peers": p} for n, c, j, rf, p in rows}
 
     def test_plans_free_rotates_two_pairs_by_lane_position(self):
         got = self.lanes("plans-free")
-        self.assertEqual(got["C1"]["checkers"], "claude-sonnet-5-5,grok-4.7-build-fast")
-        self.assertEqual(got["A1"]["checkers"], "agy/claude-opus-5-5-medium,cursor/composer-2.5")
-        self.assertEqual(got["B1"]["checkers"], "claude-sonnet-5-5,grok-4.7-build-fast")
-        self.assertEqual(got["C1"]["readers"], "claude-sonnet-5-5,grok-4.7-build-fast")
-        self.assertEqual(got["A1"]["readers"], "claude-sonnet-5-5,cursor/composer-2.5")
-        self.assertEqual(got["A1"]["peers"],
-                         "claude-sonnet-5-5,grok-4.7-build-fast;agy/claude-opus-5-5-medium,cursor/composer-2.5")
+        self.assertEqual(got["A1"]["checkers"], "agy/claude-opus-5-5-medium,agy/gemini-4-neon-medium")
+        self.assertEqual(got["C2"]["checkers"], "claude-sonnet-5-5,agy/gemini-4-neon-medium")
+        self.assertEqual(got["C1"]["checkers"], "claude-sonnet-5-5,agy/gemini-3.8-flash-high")
+        self.assertEqual(got["B1"]["checkers"], "agy/claude-opus-5-5-medium,agy/gemini-4-neon-medium")
+        self.assertEqual(got["A1"]["readers"], "claude-sonnet-5-5,agy/gemini-4-neon-medium")
+        self.assertEqual(got["C2"]["readers"], "claude-sonnet-5-5,agy/gemini-4-neon-medium")
+        self.assertEqual(got["C1"]["readers"], "claude-sonnet-5-5,agy/gemini-4-neon-medium")
+        self.assertEqual(got["B1"]["readers"], "claude-sonnet-5-5,agy/gemini-4-neon-medium")
+        self.assertEqual(got["A1"]["referee"], "grok-4.7-build-fast")
+        self.assertEqual(got["C2"]["referee"], "cursor/composer-2.5")
+        self.assertEqual(got["C1"]["referee"], "grok-4.7-build-fast")
+        self.assertEqual(got["B1"]["referee"], "grok-4.7-build-fast")
+        self.assertIn("agy/claude-opus-5-5-medium,cursor/composer-2.5", got["A1"]["peers"])
+        self.assertIn("agy/gemini-4-neon-medium,cursor/composer-2.5", got["A1"]["peers"])
+        self.assertIn("agy/gemini-4-neon-medium,grok-4.7-build-fast", got["A1"]["peers"])
 
     def test_every_rotated_pair_keeps_the_family_rules_and_stays_on_plans(self):
         import plan_calls
         got = self.lanes("plans-free")
         for lane in got.values():
             checkers, readers = lane["checkers"].split(","), lane["readers"].split(",")
-            for m in checkers + readers:
+            ref = lane["referee"]
+            for m in checkers + readers + [ref]:
                 self.assertTrue(plan_calls.is_plan_model(m), m)  # no Cloudflare, no paid id
             with mock.patch.object(W, "DRAFTER", "muse"), mock.patch.object(W, "CHECKERS", checkers), \
-                    mock.patch.object(W, "REFEREES", ["agy/gemini-3.8-flash-high"]):
+                    mock.patch.object(W, "REFEREES", [ref]):
                 self.assertEqual(W.family_problems(), [], lane)
 
     def test_override_sets_one_pair_and_reader_pair_for_every_lane(self):
@@ -2018,6 +2028,97 @@ class LaneRotationTests(unittest.TestCase):
     def test_composer_is_its_own_family(self):
         self.assertEqual(W._drafter_family("cursor/composer-2.5"), "composer")
         self.assertEqual(W._drafter_family("agy/claude-opus-5-5-medium"), "claude")
+
+
+
+
+class TransientUnavailableTests(unittest.TestCase):
+    def test_transient_unavailable_detects_reader_and_checker_holds(self):
+        with tempfile.TemporaryDirectory() as td:
+            stage = Path(td)
+            sdir = stage / "bk" / "sections"
+            sdir.mkdir(parents=True)
+            with mock.patch.object(W, "STAGE", stage):
+                self.assertTrue(W.transient_unavailable("bk", {"read_note": "held: reader unavailable"}))
+                self.assertFalse(W.transient_unavailable("bk", {"read_note": "read skipped: 1 section(s) not passed"}))
+                (sdir / "1.json").write_text(json.dumps({"_status": "hold", "_why": "checker unavailable"}))
+                self.assertTrue(W.transient_unavailable("bk", {"read_note": ""}))
+                self.assertTrue(W.can_move("bk", [{"id": "1"}]))
+                (sdir / "1.retries").write_text("2")
+                self.assertTrue(W.can_move("bk", [{"id": "1"}]))
+                (sdir / "1.json").write_text(json.dumps({"_status": "hold", "_why": "1 confirmed problems after 3 repairs"}))
+                self.assertFalse(W.transient_unavailable("bk", {"read_note": ""}))
+                self.assertFalse(W.can_move("bk", [{"id": "1"}]))
+
+    def test_process_section_rechecks_checker_unavailable_without_redraft(self):
+        with tempfile.TemporaryDirectory() as td:
+            stage = Path(td)
+            sdir = stage / "bk" / "sections"
+            sdir.mkdir(parents=True)
+            jp = sdir / "1.json"
+            jp.write_text(json.dumps({
+                "section": "1", "_status": "hold", "_why": "checker unavailable",
+                "pass_b_english": ["Existing draft paragraph."],
+            }))
+            (sdir / "1.retries").write_text("2")
+            sec = {"id": "1", "source": ["logos"], "english": []}
+            called = {}
+            def fake_check(slug, s, j, brief, langname, jpath):
+                called["status"] = j.get("_status")
+                called["english"] = j.get("pass_b_english")
+                return {**j, "_status": "pass"}
+            with mock.patch.object(W, "STAGE", stage),                  mock.patch.object(W, "check_rounds", side_effect=fake_check),                  mock.patch.object(W, "source_problems", return_value=[]),                  mock.patch.object(W, "draft_section", side_effect=AssertionError("must not redraft")):
+                out = W.process_section("bk", 0, [sec], {}, "Greek")
+            self.assertEqual(out.get("_status"), "pass")
+            self.assertEqual(called["status"], "recheck")
+            self.assertEqual(called["english"], ["Existing draft paragraph."])
+            self.assertEqual((sdir / "1.retries").read_text(), "2")
+
+
+
+class ScreenedLaneRoutingTest(unittest.TestCase):
+    def test_screened_model_skipped_by_same_family_allowed_by_other(self):
+        with tempfile.TemporaryDirectory() as td:
+            stage = Path(td)
+            sdir = stage / "demo-book" / "sections"
+            sdir.mkdir(parents=True)
+            (sdir / "u01.json").write_text(json.dumps({
+                "_status": "hold",
+                "_why": "checker unavailable",
+                "_screened_models": ["agy/gemini-4-neon-medium"],
+            }))
+            with mock.patch.object(W, "STAGE", stage):
+                self.assertTrue(W.screened_for_lane("demo-book", ["agy/gemini-4-neon-medium", "cursor/composer-2.5"]))
+                self.assertTrue(W.screened_for_lane("demo-book", ["agy/gemini-3.8-flash-high", "cursor/composer-2.5"]))
+                self.assertFalse(W.screened_for_lane("demo-book", ["agy/claude-opus-5-5-medium", "cursor/composer-2.5"]))
+
+    def test_call_does_not_retry_local_screen_error(self):
+        calls = []
+        def fake_vendor(*a, **kw):
+            calls.append(1)
+            return {"error": "screened: input looks like harm_to_children content; refusing"}
+        with mock.patch.object(W, "vendor_call", side_effect=fake_vendor):
+            res = W.call("agy/gemini-4-neon-medium", "sys", "user")
+        self.assertIsNone(res)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(W._CALL_LOCAL.last_error.startswith("screened:"))
+
+
+
+    def test_commentary_priority_ranks_ahead_of_question_and_excerpt(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            cp = d / "comm.json"
+            qp = d / "q.json"
+            ep = d / "e.json"
+            cp.write_text(json.dumps({"books": ["chrysostom-homiliae-philemonem"]}))
+            qp.write_text(json.dumps({"books": ["other-book"]}))
+            ep.write_text(json.dumps({"books": ["third-book"]}))
+            with mock.patch.object(W, "COMMENTARY_PRIORITY", cp),                  mock.patch.object(W, "QUESTION_PRIORITY", qp),                  mock.patch.object(W, "EXCERPT_PRIORITY", ep):
+                pr = W.question_priority()
+            self.assertEqual(pr["chrysostom-homiliae-philemonem"], 0)
+            self.assertEqual(pr["other-book"], 1)
+            self.assertEqual(pr["third-book"], 2)
 
 
 if __name__ == "__main__":

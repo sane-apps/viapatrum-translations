@@ -37,9 +37,9 @@ class Override(unittest.TestCase):
                          "claude-opus-5-5")
 
     def test_named_model_is_the_one_asked(self):
-        G.MODEL, G.SECOND, seen = "agy/gemini-4-argon-high", None, []
+        G.MODEL, G.SECOND, seen = "agy/gemini-4-carbon-high", None, []
         G.gate(SECS, chat=by_model({}, seen))
-        self.assertEqual(set(seen), {"agy/gemini-4-argon-high"})
+        self.assertEqual(set(seen), {"agy/gemini-4-carbon-high"})
 
     def test_two_judges_agree_text_changes(self):
         G.MODEL, G.SECOND, seen = "a", "b", []

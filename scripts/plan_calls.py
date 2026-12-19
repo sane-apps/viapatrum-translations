@@ -13,7 +13,7 @@ Plans called through their own CLIs so no per-token bill is involved:
            grok-4.7 (low effort; replaces the refused build-fast since 12 Dec), grok-4.7-low-fast.
   agy      Antigravity CLI headless (`agy -p`), the owner's Google sign-in (added 2026-10-24;
            Gemini CLI's Google login ended 18 Jun 2026). Model ids "agy/<model>" from
-           `agy models`: agy/gemini-3.8-flash-{high,medium,low}, agy/gpt-oss-120b-medium and the rest of AGY_MODELS
+           `agy models`: only names currently listed in AGY_MODELS are routable
            (the Claude 4.6 ids left `agy models` on 19 Nov 2026 and were removed). Paid AI-credit overages are
            off in the owner's account settings (confirmed 2026-10-24); agy drops unknown
            settings keys, so this is not checked from a file. `agy models` on 2026-11-11 also
@@ -41,18 +41,22 @@ Limits are handled, not fought:
 - A call waits at most PLAN_MAX_WAIT_S (default 6 h) for a window; past that it returns
   an error with "plan paused" in it and the caller decides.
 
-Second doors (owner 2026-11-11: each model family runs on its own subscription, "no need to very run
-claude or gemini models through cursor ... same for claude models via agy"; then, shown the agy Opus
-checker lane: "thats a good exception rule ... monitor usage across plans ... route accordinly. no need to
-leave usage on teh table"). DOORS names the same model on another plan. A call goes to its own plan first.
-It takes the second door only when its own plan would make it wait PLAN_SPILL_AFTER_S (5 min) or more, or
-a meter says the plan is nearly spent, and the other door has room now. A door never spills onto a plan
-whose meter is high. PLAN_SPILL=0 turns this off.
+Use chat_any([preferred, *approved_alternates], messages) for interchangeable text.
+The supplied list is the job's permission and capability boundary. For example,
+a job approved for Antigravity Gemini, Antigravity Sonnet and native Claude may
+move between those three, using a separate quota for each. Pass independent_of
+for judging work. Named chat calls never change family. Use direct=True to pin
+the exact plan and settings. No metered key is part of automatic routing.
+
+A second door is the same model on another subscription. Prefer it when the
+primary is blocked, busy or low. PLAN_SPILL=0 disables substitution. Low
+capacity is a preference, not a quota hold. If it is the only included option
+we can still use it up to the configured limit. A refusal always stops the job.
 
 Meters: a plan that can report its real usage writes ~/.sane/plan-usage/<plan>.json
 ({"at": epoch, "windows": {"five_hour": {"used_percentage": 42, "resets_at": epoch}, ...}}). Claude's comes
 from the Claude Code status line (infra/SaneProcess/scripts/plan_usage_statusline.py), so it counts the
-owner's own sessions too. Muse's comes from `muse usage --json` and Antigravity's from `agy -p "/usage"`
+owner's own sessions too. Muse's comes from `muse usage --json` and Antigravity's from `agy usage --json`
 (both found 2026-11-11; neither runs a model turn), read at most every PLAN_METER_REFRESH_S (10 min) by
 whichever process calls next; Antigravity has one meter per model group (agy-gemini, agy-claude, agy-gpt-oss,
 agy-argon). On Linux, Grok and Cursor support usage --json on the shared agent-host
@@ -135,7 +139,7 @@ BUDGETS = {
 }
 GROK_CONCURRENT = int(os.environ.get("PLAN_GROK_MAX_CONCURRENT", "2"))
 # Antigravity: the plan quota refreshes every 5 h (weekly cap); limits are not published.
-AGY = os.environ.get("AGY_BIN", "/opt/homebrew/bin/agy")
+AGY = os.environ.get("AGY_BIN", str(Path.home() / ".local/bin/agy") if sys.platform.startswith("linux") else "/opt/homebrew/bin/agy")
 AGY_PREFIX = "agy/"
 AGY_MODELS = {# Dropped from agy: claude-*-4-6 (19 Nov 2026); gemini-3.8-flash-*, gemini-4-argon-*,
               # gpt-oss-120b-medium (model-watch 2 Dec 2026).
@@ -152,11 +156,8 @@ AGY_PROMPT_MAX = int(os.environ.get("PLAN_AGY_PROMPT_MAX", "180000"))   # bytes;
 
 # Gemini API key (paid tier on Google Developer Program credits, hard cap $45 a month in AI Studio; SaneProcess
 # docs/GOOGLE_DRIVE_BACKUP.md). Owner, 19 Nov 2026: "default to the sub and not rely on the key until we hit limits".
-# So a call that names the key goes to the same model on the subscription first (GEMKEY_SUB), and the key is that
-# model's second door: used only when the subscription would wait SPILL_AFTER_S or more, or when this process cannot
-# reach the owner's agy sign-in (no Mini desktop session). chat(..., direct=True) goes to the key itself, for work
-# that needs it: exact JSON or thinking settings, or reruns that must match. Every key call passes the provider guard
-# (account gemini:owner), one batch a day of at most GEMKEY_BATCH calls (the guard's limit without the owner's yes).
+# Only explicitly naming the key authorizes a guarded key call. Try the subscription
+# first unless direct=True requests the exact API. Included calls never spill onto it.
 GEMKEY_PREFIX = "gemini-api/"
 GEMKEY_MODELS = {"gemini-3.8-flash"}
 GEMKEY_SUB = {"gemini-api/gemini-3.8-flash": "agy/gemini-4-neon-medium"}
@@ -365,6 +366,10 @@ def _screen(model: str, system: str, user: str) -> str | None:
     fam = _family(model)
     h = _input_hash(system, user)
     q = _quarantined(fam, h)
+    if not q and _family_id(model) == "claude":
+        # Historical quarantines used "agy" for Antigravity Claude. A new
+        # subscription cannot circumvent the same model's earlier refusal.
+        q = _quarantined("agy" if fam == "claude" else "claude", h)
     if q:
         return f"this input was refused or blanked by {fam} on {q.get('at', '?')[:10]} ({q.get('why', '')[:80]}); never resent"
     risky = [t for t, fams in SCREEN_RISK.items() if fam in fams]
@@ -387,29 +392,76 @@ DOORS = {"claude-opus-5-5": ("agy/claude-opus-5-5-medium",),
 for _lvl in ("low", "medium", "high"):
     DOORS[f"agy/claude-opus-5-5-{_lvl}"] = ("claude-opus-5-5",)
     DOORS[f"agy/claude-sonnet-5-5-{_lvl}"] = ("claude-sonnet-5-5",)
-    DOORS[f"agy/gemini-4-neon-{_lvl}"] = ("gemini-api/gemini-3.8-flash",)   # the key: overflow only
 SPILL = os.environ.get("PLAN_SPILL", "1") != "0"
 SPILL_AFTER_S = float(os.environ.get("PLAN_SPILL_AFTER_S", "300"))
 METER_DIR = Path(os.environ.get("PLAN_METER_DIR") or Path.home() / ".sane" / "plan-usage")
 TIGHT_PCT = float(os.environ.get("PLAN_TIGHT_PCT", "100"))
+LOW_PCT = float(os.environ.get("PLAN_LOW_PCT", "80"))  # preference only, not a hard hold
+AGY_NAMES = {"agy-gemini": "gemini", "agy-claude": "claude", "agy-gpt-oss": "claude"}
+AGY_REFRESH_S = float(os.environ.get("PLAN_AGY_REFRESH_S", "120"))
+
+
+def _epoch(value) -> float:
+    if isinstance(value, str) and "T" in value:
+        value = datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    if isinstance(value, bool):
+        raise ValueError("boolean timestamp")
+    epoch = float(value or 0)
+    if not 0 <= epoch <= 253402300799:
+        raise ValueError("invalid timestamp")
+    return epoch
+
+
+def _reading(key: str, now: datetime) -> tuple[dict, str]:
+    """Newest valid per-pool reading. Stale full windows still protect real quota holds."""
+    paths = [METER_DIR / f"{key}.json"]
+    if key in AGY_NAMES:
+        paths.append(METER_DIR.parent / "route" / "agy-usage.json")
+    latest, stamps, health = {}, {}, "missing"
+    for path in paths:
+        try:
+            raw = json.loads(path.read_text())
+            if path == paths[0]:
+                windows = raw["windows"]
+            else:
+                windows = raw.get("pools", {}).get(AGY_NAMES[key])
+                if not windows:
+                    continue
+            at = _epoch(windows.get("_at", raw.get("at")))
+            if at > now.timestamp():
+                raise ValueError("future reading")
+            out = {}
+            for name, w in windows.items():
+                if name == "_at":
+                    continue
+                pct, reset = float(w["used_percentage"]), _epoch(w.get("resets_at"))
+                if isinstance(w["used_percentage"], bool) or not 0 <= pct <= 100:
+                    raise ValueError("invalid usage")
+                if not reset or reset > now.timestamp():
+                    out[name] = {"used_percentage": pct, "resets_at": reset}
+            if not out:
+                if not latest:
+                    health = "expired"
+                continue
+            # Newer weekly data must not erase a live five-hour hold omitted
+            # from a partial response. On ties prefer the stricter reading.
+            for window, data in out.items():
+                if (window not in stamps or at > stamps[window] or
+                        (at == stamps[window] and data["used_percentage"] > latest[window]["used_percentage"])):
+                    latest[window], stamps[window] = data, at
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            if not latest:
+                health = "invalid"
+    if latest:
+        at = latest["_at"] = min(stamps.values())
+        health = "fresh" if 0 < at and now.timestamp() - at <= METER_FRESH_S else "stale"
+    return latest, health
 
 
 def meter(plan: str, now: datetime | None = None) -> dict:
-    """Live usage windows a plan reported about itself: {name: {"used_percentage", "resets_at"}}.
-    A window past its reset time is dropped. No file, or a broken one, is no meter, never an error."""
-    now = now or _now()
-    try:
-        d = json.loads((METER_DIR / f"{plan}.json").read_text())
-        out = {}
-        for name, w in (d.get("windows") or {}).items():
-            pct, reset = float(w["used_percentage"]), float(w.get("resets_at") or 0)
-            if not reset or reset > now.timestamp():
-                out[name] = {"used_percentage": pct, "resets_at": reset}
-        if out:
-            out["_at"] = float(d.get("at") or 0)
-        return out
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        return {}
+    return _reading(plan, now or _now())[0]
 
 
 WINDOW_S = {"five_hour": 5 * 3600.0, "seven_day": 7 * 86400.0}
@@ -425,7 +477,7 @@ def spare(plan: str, now: datetime | None = None) -> bool:
     Then the plan would end its window with usage left over, so background work may take more (budgets())."""
     now = now or _now()
     m = meter(plan, now)
-    if not m or "_at" not in m or now.timestamp() - m["_at"] > METER_FRESH_S:
+    if not m or "_at" not in m or not 0 <= now.timestamp() - m["_at"] <= METER_FRESH_S:
         return False
     known = [(k, w) for k, w in m.items() if k in WINDOW_S and w["resets_at"]]
     if not known:
@@ -444,6 +496,8 @@ def meter_keys(name: str) -> list[str]:
     if plan == "agy":
         key = (pause_key(name) or "agy").replace("/", "-")
         return ["agy-argon", key] if "argon" in name else [key]
+    if (plan or name) in ("grok", "cursor") and shared_agent_host():
+        return ["grok", "cursor"]
     return [plan or name]
 
 
@@ -486,32 +540,92 @@ def hold_until(name: str, now: datetime | None = None) -> datetime | None:
 def blocked_until(model: str, now: datetime | None = None) -> datetime | None:
     """The later of the plan's own "limit reached" pause and the meter hold."""
     now = now or _now()
-    times = [t for t in (paused_until(pause_key(model) or model, now), hold_until(model, now)) if t]
+    key = "muse/runner" if model == MUSE_MODEL else pause_key(model) or model
+    times = [t for t in (paused_until(key, now), hold_until(model, now)) if t]
     return max(times) if times else None
 
 
 def headroom(model: str, now: datetime | None = None) -> float | None:
     """Share of the tightest live meter window still unused (0 to 100), or None when the plan has no meter."""
     now = now or _now()
-    used = [w["used_percentage"] for key in meter_keys(model) for k, w in meter(key, now).items() if k != "_at"]
+    readings = [meter(key, now) for key in meter_keys(model)]
+    used = [w["used_percentage"] for m in readings if 0 <= now.timestamp() - m.get("_at", 0) <= METER_FRESH_S
+            for k, w in m.items() if k != "_at"]
     return 100.0 - max(used) if used else None
 
 
+def shared_agent_host() -> bool:
+    """Blink uses one included account and CLI for both Composer and Grok."""
+    if not sys.platform.startswith("linux"):
+        return False
+    path = Path(CURSOR).resolve()
+    return (path.name == "agent-host" or path.name.startswith("agent-host-")) and path == Path(GROK).resolve()
+
+
+def _pool(plan: str) -> str:
+    return "grok" if plan == "cursor" and shared_agent_host() else plan
+
+
+def _capacity(plan: str) -> int:
+    if plan in ("cursor", "grok") and shared_agent_host():
+        return min(CURSOR_CONCURRENT, GROK_CONCURRENT)
+    return {"cursor": CURSOR_CONCURRENT, "grok": GROK_CONCURRENT, "claude": CLAUDE_CONCURRENT,
+            "codex": 1, "muse": MUSE_CONCURRENT, "agy": AGY_CONCURRENT,
+            "gemkey": GEMKEY_CONCURRENT, "local": LOCAL_CONCURRENT}[plan]
+
+
+def slot_load(plan: str) -> tuple[int, int]:
+    """Sample the real shared file locks without waiting. _slot still arbitrates races."""
+    busy, capacity = 0, _capacity(plan)
+    for i in range(capacity):
+        try:
+            with open(SLOTS / f"{_pool(plan)}-{i}.lock", "rb") as lock:
+                fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            busy += 1
+    return busy, capacity
+
+
+def _family_id(model: str) -> str:
+    # Model independence is distinct from billing. Composer and Grok are different
+    # families on a shared allowance. Direct and Antigravity Claude are one family.
+    name = model.lower()
+    if "codex" in name or re.search(r"(?:^|/)gpt-\d", name):
+        return "codex"
+    return next((f for f in ("claude", "gemini", "grok", "composer", "muse", "gemma", "qwen")
+                 if f in name), name.split("@")[0])
+
+
+def _low(room: float | None) -> bool:
+    return room is not None and room <= 100 - min(LOW_PCT, TIGHT_PCT)
+
+
 def pick(models: list, now: datetime | None = None) -> list:
-    """The given lanes, best first: [(model, open_now, room, note)]. Open lanes before waiting ones, then by
-    meter room (a lane with no meter counts as 50), then by the order given."""
+    """Eligible first, avoiding full slots and depleted pools. Unknown room is not a full tank."""
     now = now or _now()
     rows = []
-    for i, m in enumerate(models):
-        plan = plan_of(m)
-        if plan is None:
-            rows.append((m, False, None, "not a plan model", i))
+    for i, model in enumerate(models):
+        plan = plan_of(model)
+        if not plan or plan == "gemkey":
+            note = "explicit key only" if plan else "not a plan model"
+            rows.append(((2, i), (model, False, None, note)))
             continue
-        until, over, room = blocked_until(m, now), _budget_wait(plan, now, m), headroom(m, now)
-        note = ("waits until " + _clock(until.timestamp())) if until else ("our own limit, %d min" % (over // 60 + 1)) if over else "room now"
-        rows.append((m, not until and not over, room, note, i))
-    rows.sort(key=lambda r: (r[3] == "not a plan model", not r[1], -(50.0 if r[2] is None else r[2]), r[4]))
-    return [r[:4] for r in rows]
+        until, room = _effective_block(model, now), headroom(model, now)
+        busy, cap = slot_load(plan)
+        if until:
+            note = "waits until " + _clock(until.timestamp())
+        elif busy >= cap:
+            note = f"busy ({busy}/{cap})"
+        elif room is None:
+            note = "no fresh meter, call cap applies"
+        else:
+            note = "low remaining usage" if _low(room) else "room now"
+        ready = not until and busy < cap
+        key = (int(not ready), _low(room), busy / max(1, cap), -(50.0 if room is None else room), i)
+        rows.append((key, (model, ready, room, note)))
+    return [r for _, r in sorted(rows)]
 
 
 # 2026-12-12: GROK_LANE_MODEL (grok-4.7, benched 12 Dec on legacy14 + prod14) stands in for the refused build-fast.
@@ -564,41 +678,67 @@ def _effective_block(model: str, now: datetime) -> datetime | None:
     return b
 
 
+def _pair_load(pair) -> tuple[bool, float]:
+    """Require an independent family per role and enough simultaneous slots per pool."""
+    if len(pair) < 2 or len({_family_id(m) for m in pair}) != len(pair):
+        return False, 1.0
+    slots = {}
+    for model in pair:
+        plan = plan_of(model)
+        if not plan or plan == "gemkey":
+            return False, 1.0
+        pool = _pool(plan)
+        slots[pool] = slots.get(pool, 0) + 1
+    load = 0.0
+    for pool, need in slots.items():
+        busy, cap = slot_load(pool)
+        if busy + need > cap:
+            return False, 1.0
+        load = max(load, busy / cap)
+    return True, load
+
+
 def pair_open(pair: tuple[str, str] | list[str], now: datetime | None = None) -> bool:
-    """True when every model in pair has its own plan open right now (not paused, held, over budget)."""
     now = now or _now()
-    return all(plan_of(m) is not None and _effective_block(m, now) is None for m in pair)
+    return _pair_load(pair)[0] and all(_effective_block(m, now) is None for m in pair)
 
 
 def select_pairs(candidates: tuple[tuple[str, str], ...] = CALIBRATED_CHECKER_PAIRS,
-                 now: datetime | None = None, limit: int = 3) -> list[dict]:
+                 now: datetime | None = None, limit: int = 3, *, independent_of=()) -> list[dict]:
     """Choose calibrated pairs automatically from live plan availability so quotas never sit idle after resets.
-    Open pairs always beat blocked pairs; among open pairs, plans resetting within 24 h burn first, then highest
+    Prefer unoccupied, healthy pools, then expiring allowances within 24 h, then highest
     average remaining meter headroom. If every calibrated pair is blocked, returns the soonest-to-unblock pairs."""
     now = now or _now()
     open_rows, blocked_rows = [], []
+    excluded = {_family_id(m) for m in ([independent_of] if isinstance(independent_of, str) else independent_of)}
     for idx, pair in enumerate(candidates):
         a, b = pair
+        if (any(plan_of(m) in (None, "gemkey") for m in pair) or _family_id(a) == _family_id(b)
+                or any(_family_id(m) in excluded for m in pair)):
+            continue
+        space, load = _pair_load(pair)
         ba, bb = _effective_block(a, now), _effective_block(b, now)
         ra = headroom(a, now)
         rb = headroom(b, now)
         avg_room = ((50.0 if ra is None else ra) + (50.0 if rb is None else rb)) / 2.0
         min_reset_h = min(_reset_hours(a, now), _reset_hours(b, now))
-        both_open = (plan_of(a) is not None and plan_of(b) is not None and ba is None and bb is None)
+        both_open = space and ba is None and bb is None
         entry = {
             "pair": f"{a},{b}",
             "models": [a, b],
             "open": both_open,
+            "busy": not space,
+            "low": _low(ra) or _low(rb),
             "avg_room": round(avg_room, 1),
             "min_reset_hours": round(min_reset_h, 2) if min_reset_h < 9000 else None,
             "unblock_at": max(t.isoformat() for t in (ba, bb) if t) if (ba or bb) else None,
         }
         if both_open:
             expiring_soon = 0 if min_reset_h <= 24.0 else 1
-            open_rows.append(((expiring_soon, -avg_room, min_reset_h, idx), entry))
+            open_rows.append(((entry["low"], load, expiring_soon, -avg_room, min_reset_h, idx), entry))
         else:
             unblock_ts = max(t.timestamp() for t in (ba, bb) if t) if (ba or bb) else float("inf")
-            blocked_rows.append(((unblock_ts, -avg_room, idx), entry))
+            blocked_rows.append(((unblock_ts if space else float("inf"), -avg_room, idx), entry))
     if open_rows:
         open_rows.sort(key=lambda x: x[0])
         return [e for _, e in open_rows[:limit]]
@@ -635,6 +775,34 @@ def parse_muse_usage(text: str) -> dict:
 def parse_agy_usage(text: str) -> dict:
     """{meter key: windows} from the `/usage` panel agy prints headless, one tab-separated row per limit:
     "Claude and GPT models<TAB>Weekly Limit Remaining<TAB>18%<TAB>2026-11-17T21:41:20Z". Remaining becomes used."""
+    if text.lstrip().startswith("{"):
+        # Structured usage has full precision. 0 remaining means spent. A null
+        # reset on a fresh 5h bucket is valid. Never turn a partial failure into 100% room.
+        try:
+            blob = json.loads(text)
+            if blob.get("num_turns") or blob.get("status") != "SUCCESS":
+                return {}
+            groups = blob["command"]["data"]["groups"]
+            parsed = {}
+            for group in groups:
+                label = group["name"].lower()
+                keys = next((keys for group_name, keys in AGY_GROUPS if group_name in label), ())
+                for bucket in group["buckets"]:
+                    name = (bucket.get("window") or bucket["id"]).lower()
+                    win = "seven_day" if "week" in name else "five_hour" if "5h" in name or "five" in name else None
+                    if not keys or not win:
+                        continue
+                    remaining = bucket["remaining_fraction"]
+                    if isinstance(remaining, bool) or not 0 <= float(remaining) <= 1:
+                        return {}
+                    used = (1 - float(remaining)) * 100
+                    for key in keys:
+                        parsed.setdefault(key, {})[win] = {"used_percentage": used, "resets_at": _epoch(bucket.get("reset_time"))}
+            if "agy-gemini" in parsed:
+                parsed.setdefault("agy-argon", dict(parsed["agy-gemini"]))
+            return parsed
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            return {}
     out: dict = {}
     argon_row = False
     for row in text.splitlines():
@@ -758,14 +926,18 @@ def _read_agy_usage() -> str:
     if not agy_signed_in():
         return ""
     env = agy_env()
-    cmd = agy_cmd(["-p", "/usage", "--output-format", "json", "--print-timeout", "60s"])
+    cmd = agy_cmd(["usage", "--json"])
     if cmd is None:
         return ""
     agy_wait_turn()
     r = subprocess.run(cmd, stdin=subprocess.DEVNULL,
-                       capture_output=True, text=True, timeout=90, cwd=str(AGY_CWD), env=env)
+                       capture_output=True, text=True, timeout=20, cwd=str(AGY_CWD), env=env)
     d = json.loads(r.stdout)
-    # the panel costs no model turn; anything else means agy treated "/usage" as a prompt, so trust nothing
+    if r.returncode != 0 or d.get("num_turns"):
+        return ""
+    if "command" in d:
+        return r.stdout
+    # Legacy clients return the tab-separated panel.
     return str(d.get("response") or "") if d.get("status") == "SUCCESS" and not d.get("num_turns") else ""
 
 
@@ -777,7 +949,11 @@ def refresh_meters(force: bool = False) -> dict:
     METER_DIR.mkdir(parents=True, exist_ok=True)
     mark = METER_DIR / ".refresh"
     now = time.time()
-    if not force and mark.exists() and now - mark.stat().st_mtime < METER_REFRESH_S:
+    agy_mark = METER_DIR / ".refresh-agy"
+    def due(stamp, interval):
+        return force or not stamp.exists() or not 0 <= now - stamp.stat().st_mtime < interval
+    regular = due(mark, METER_REFRESH_S)
+    if not regular and not due(agy_mark, AGY_REFRESH_S):
         return {}
     done: dict = {}
     with open(METER_DIR / ".refresh.lock", "w") as lk:
@@ -785,8 +961,15 @@ def refresh_meters(force: bool = False) -> dict:
             fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             return {}
-        mark.write_text(str(now))
-        for src, read, parse in (("muse", _read_muse_usage, parse_muse_usage), ("agy", _read_agy_usage, parse_agy_usage)):
+        if regular:
+            mark.write_text(str(now))
+        for src, read, parse in (("agy", _read_agy_usage, parse_agy_usage), ("muse", _read_muse_usage, parse_muse_usage)):
+            if src == "muse" and not regular:
+                continue
+            if src == "agy":
+                if not due(agy_mark, AGY_REFRESH_S):
+                    continue
+                agy_mark.write_text(str(now))
             try:
                 found = parse(read())
             except Exception as e:  # noqa: BLE001 - a meter is advice; a missing CLI or a locked keychain is not an error here
@@ -831,7 +1014,9 @@ def _clear_agy_pauses_with_room(found: dict) -> list:
                 continue
             if datetime.fromisoformat(entry["paused_until"]) <= now:
                 continue
-            if all(w["used_percentage"] < HOLD_PCT for w in windows.values()):
+            if not AGY_LIMIT.search(str(entry.get("why", ""))) or entry.get("manual"):
+                continue  # a usage panel cannot lift a human or login hold
+            if {"seven_day", "five_hour"} <= set(windows) and all(w["used_percentage"] < HOLD_PCT for w in windows.values()):
                 entry["paused_until"] = None
                 entry["why"] = "cleared " + now.isoformat(timespec="seconds") + ": Google usage panel shows room"
                 cleared.append("agy/" + group)
@@ -863,7 +1048,9 @@ def _grok_usage_note() -> str:
             continue
         try:
             r = subprocess.run([exe, "usage", "--json"], stdin=subprocess.DEVNULL,
-                               capture_output=True, text=True, timeout=30, check=True)
+                               capture_output=True, text=True, timeout=30, check=True,
+                               env={k: v for k, v in os.environ.items()
+                                    if k not in ("XAI_API_KEY", "GROK_API_KEY", "CURSOR_API_KEY")})
             data = json.loads(r.stdout)
             if data.get("status") != "ok" or data.get("period") != "weekly" or data.get("partialFailure"):
                 continue
@@ -885,36 +1072,64 @@ def door_open(model: str, now: datetime | None = None) -> bool:
     """A door that would answer now: known, not paused, inside its soft budget, meter not high."""
     now = now or _now()
     plan = plan_of(model)
-    return bool(plan) and not blocked_until(model, now) and not _budget_wait(plan, now, model) and not tight(model, now)
+    if not plan or plan == "gemkey" or _effective_block(model, now) or tight(model, now):
+        return False
+    busy, cap = slot_load(plan)
+    return busy < cap
 
 
 def route(model: str, now: datetime | None = None) -> tuple[str, str]:
-    """(door, why) for a call made now. Does not call anything."""
+    """(door, why) without sending a prompt. Match the dispatcher's slot and quota checks."""
     now = now or _now()
     plan = plan_of(model)
     if plan is None:
         return model, "not a plan model"
-    until, over = blocked_until(model, now), _budget_wait(plan, now, model)
-    wait = ((until - now).total_seconds() if until else 0) or over
-    if not (SPILL and (wait >= SPILL_AFTER_S or tight(model, now))):
-        return model, "own plan" + (f", after a wait of {wait:.0f} s" if wait else "")
-    why = "its plan is nearly spent" if not wait else f"its plan would wait {wait:.0f} s"
-    for alt in DOORS.get(model, ()):
-        if door_open(alt, now):
-            return alt, why
-    return model, f"own plan ({why}; no second door has room)"
+    if plan == "gemkey" and SPILL and model in GEMKEY_SUB:
+        sub = GEMKEY_SUB[model]
+        if door_open(sub, now):
+            return sub, "subscription first on explicit key request"
+    until = _effective_block(model, now)
+    wait = (until - now).total_seconds() if until else 0.0
+    busy, cap = slot_load(plan)
+    room = headroom(model, now)
+    why = (f"its plan would wait {wait:.0f} s" if wait else f"all {busy} slots busy" if busy >= cap
+           else "its plan is nearly spent" if _low(room) or tight(model, now) else "")
+    if SPILL and (wait >= SPILL_AFTER_S or busy >= cap or _low(room) or tight(model, now)):
+        for alt in DOORS.get(model, ()):
+            if door_open(alt, now) and (wait or busy >= cap or not _low(headroom(alt, now))):
+                return alt, why
+    return model, "own plan" + (f" ({why})" if why else "")
+
+
+TRANSIENT = re.compile(r"\b(?:50[0234]|overloaded|timeout|timed out|service unavailable|busy|crashed|"
+                       r"temporarily unavailable|connection (?:timed out|refused|reset)|model not found)\b", re.I)
+
+
+def _retryable(result: dict) -> bool:
+    """Retry only operational failures. Unknown errors and all refusals stop."""
+    error = str(result.get("error") or "")
+    if (error.endswith("; refusing") or REFUSAL.search(error)
+            or re.search(r"\b(?:quarantined|policy|denied|not authorized|refusal|refused this input)\b", error, re.I)):
+        return False
+    return error.startswith(PAUSED) or bool(TRANSIENT.search(error))
 
 
 def _second_door(model: str, messages: list, max_tokens, wait: float, tried: set) -> dict | None:
     """Answer through another plan's door to the same model, or None to keep waiting on the own plan."""
-    if not SPILL or not (wait >= SPILL_AFTER_S or tight(model)):
+    if not SPILL or not DOORS.get(model):
+        return None
+    busy, cap = slot_load(plan_of(model))
+    forced = wait >= SPILL_AFTER_S or busy >= cap
+    if not (forced or tight(model) or _low(headroom(model))):
         return None
     for alt in DOORS.get(model, ()):
-        if alt in tried or not door_open(alt):
+        if alt in tried or not door_open(alt) or (not forced and _low(headroom(alt))):
             continue
         tried.add(alt)
         print(f"plan_calls: {model} would wait {wait:.0f} s; second door {alt}", file=sys.stderr, flush=True)
-        r = chat(alt, messages, max_tokens, _spill=False, _max_wait=max(60.0, min(wait, MAX_WAIT_S)))
+        r = chat(alt, messages, max_tokens, _spill=False, _max_wait=0, direct=True)
+        if "error" in r and not _retryable(r):
+            return r
         if "content" in r:
             r["door"] = alt
             with _state() as s:
@@ -1082,6 +1297,8 @@ def paused_until(plan: str, now: datetime | None = None) -> datetime | None:
     """Live pause for a plan, or for a pause_key ("agy/claude"), which a pause of its whole plan also covers."""
     now = now or _now()
     keys = [plan] + ([plan.split("/", 1)[0]] if "/" in plan else [])
+    if plan in ("cursor", "grok") and shared_agent_host():
+        keys = ["grok", "cursor"]
     with _state() as s:
         raws = [s.get(k, {}).get("paused_until") for k in keys]
     live = [u for u in (datetime.fromisoformat(r) for r in raws if r) if u > now]
@@ -1130,8 +1347,13 @@ def _budget_wait(plan: str, now: datetime, model: str | None = None) -> float:
     with _state() as s:
         c = s.setdefault(plan, {})
         day = [x for x in c.get("calls", []) if x > t - 86400]
-        hour = [x for x in day if x > t - 3600]
         c["calls"] = day
+        if plan in ("cursor", "grok") and shared_agent_host():
+            other = "cursor" if plan == "grok" else "grok"
+            day = sorted(day + [x for x in s.get(other, {}).get("calls", []) if x > t - 86400])
+        hour = [x for x in day if x > t - 3600]
+        if per_hour <= 0 or per_day <= 0:
+            return 86400.0
         if len(hour) >= per_hour:
             return max(1.0, hour[0] + 3600 - t)
         if len(day) >= per_day:
@@ -1168,6 +1390,10 @@ class _SlotTimeout(TimeoutError):
 @contextmanager
 def _slot(name: str, n: int, deadline: float | None = None):
     """At most n calls of this plan in flight across every lane (file-lock slots)."""
+    if name in ("cursor", "grok") and shared_agent_host():
+        n, name = min(n, _capacity(name)), _pool(name)
+    if os.environ.get("PLAN_PARENT_SLOT") == name:
+        deadline = time.time()  # another free slot is OK, never queue behind our caller
     SLOTS.mkdir(parents=True, exist_ok=True)
     start = time.time()
     noticed = False
@@ -1250,7 +1476,9 @@ def _run_claude(model: str, system: str, user: str) -> tuple[str, bool]:
         cmd += ["--system-prompt", system]
     try:
         r = subprocess.run(cmd, input=user, capture_output=True, text=True, timeout=CALL_TIMEOUT_S,
-                           cwd=str(ROOT / "outputs"))
+                           cwd=str(ROOT / "outputs"), env={k: v for k, v in os.environ.items() if k not in
+                               ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
+                                "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")})
     except subprocess.TimeoutExpired:
         return f"claude timeout after {CALL_TIMEOUT_S}s", True
     out = r.stdout.strip()
@@ -1314,22 +1542,26 @@ def _grok_lane_folder() -> None:
         cfg.write_text(text)
 
 
-def _run_grok(model: str, system: str, user: str) -> tuple[str, bool]:
+def _run_grok(model: str, system: str, user: str, *, composer: bool = False) -> tuple[str, bool]:
     """(text, is_error) from one headless Grok call on the subscription login."""
     GROK_CWD.mkdir(mode=0o700, parents=True, exist_ok=True)
     st = GROK_CWD.stat()
     if st.st_uid != os.getuid() or st.st_mode & 0o077:
         return f"grok cwd {GROK_CWD} is not a private folder owned by this user; refusing", True
     _grok_lane_folder()
-    env = {k: v for k, v in os.environ.items() if k != "XAI_API_KEY"}
+    env = {k: v for k, v in os.environ.items() if k not in ("XAI_API_KEY", "GROK_API_KEY", "CURSOR_API_KEY")}
     env.update(GROK_LANE_ENV)
     pf = GROK_CWD / f"prompt-{os.getpid()}-{time.time_ns()}.txt"
     fd = os.open(pf, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write(user)
     model, effort = base_effort(model)
-    cmd = [GROK, "--prompt-file", str(pf), "-m", model, "--output-format", "json", "--disable-web-search",
-           "--tools", GROK_TOOL_ALLOW, "--reasoning-effort", effort or GROK_EFFORT]
+    cmd = [CURSOR if composer else GROK, "--prompt-file", str(pf), "-m", model,
+           "--output-format", "json", "--disable-web-search", "--tools", GROK_TOOL_ALLOW]
+    if composer:
+        cmd.extend(["--permission-mode", "plan"])
+    else:
+        cmd.extend(["--reasoning-effort", effort or GROK_EFFORT])
     if system:
         cmd += ["--system-prompt-override", system]
     t0 = time.time()
@@ -1348,8 +1580,8 @@ def _run_grok(model: str, system: str, user: str) -> tuple[str, bool]:
             env_out = {}
     _GROK_USAGE.last = _grok_usage(env_out, t0)
     if env_out:
-        text = str(env_out.get("text") or "")
-        return (text or str(env_out)[:2000]), (r.returncode != 0 or not text)
+        text = str(env_out.get("text") or env_out.get("result") or "")
+        return (text or str(env_out)[:2000]), (r.returncode != 0 or bool(env_out.get("is_error")) or not text)
     return (out or r.stderr.strip())[:2000], True
 
 
@@ -1536,13 +1768,18 @@ def _run_cursor(model: str, system: str, user: str) -> tuple[str, bool]:
     why = _cursor_lane()
     if why:
         return why, True
+    if shared_agent_host():
+        if model != "cursor/composer-2.5":
+            return "not an included Composer model on this agent-host; refusing", True
+        return _run_grok(model[len(CURSOR_PREFIX):], system, user, composer=True)
     rule = "Answer only from the text in this prompt. Do not use any tools, search, or browse."
     body = f"{system}\n\n---\n\n{user}" if system else user
     cmd = [CURSOR, "-p", "--output-format", "json", "--mode", "ask", "--sandbox", "enabled", "--trust",
            "--model", model[len(CURSOR_PREFIX):], "--workspace", str(CURSOR_DIR)]
     try:
         r = subprocess.run(cmd, input=f"{rule}\n\n{body}", capture_output=True, text=True, timeout=CALL_TIMEOUT_S,
-                           cwd=str(CURSOR_DIR))
+                           cwd=str(CURSOR_DIR), env={k: v for k, v in os.environ.items()
+                                                     if k not in ("CURSOR_API_KEY", "GROK_API_KEY", "XAI_API_KEY")})
     except subprocess.TimeoutExpired:
         return f"cursor timeout after {CALL_TIMEOUT_S}s", True
     out = r.stdout.strip()
@@ -1875,9 +2112,17 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
     plan = plan_of(model)
     if plan is None:
         return {"error": f"not a plan model: {model}", "ms": 0}
-    if plan == "gemkey" and not direct and _spill and model in GEMKEY_SUB:
-        # Owner 19 Nov 2026: the subscription first; its second door brings the call back to the key when needed.
-        return chat(GEMKEY_SUB[model], messages, max_tokens, _max_wait=_max_wait)
+    _spill = bool(_spill and SPILL and not direct)
+    if plan == "gemkey" and _spill and model in GEMKEY_SUB:
+        # Only the caller that named the key can spend its existing guarded allowance.
+        if desktop_session():
+            sub = chat(GEMKEY_SUB[model], messages, max_tokens, _spill=False, _max_wait=0, direct=True)
+            if "content" in sub:
+                return {**sub, "answered_by": GEMKEY_SUB[model]}
+            if not str(sub.get("error", "")).startswith(PAUSED):
+                return sub
+        result = chat(model, messages, max_tokens, _spill=False, _max_wait=_max_wait, direct=True)
+        return {**result, "door": model} if "content" in result else result
     system, user = _split(messages)
     why = _screen(model, system, user)
     if why:
@@ -1891,12 +2136,7 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
     # one-strike: its account was restricted after a blanked input was resent (5 Nov 2026).
     blank_retries = 0 if plan == "muse" else 1
     refresh_meters()
-    if (_spill and plan == "agy" and any(a.startswith(GEMKEY_PREFIX) for a in DOORS.get(model, ()))
-            and not desktop_session()):  # the owner's agy sign-in is out of reach here: Gemini goes to the key
-        r = _second_door(model, messages, max_tokens, float("inf"), tried)
-        if r:
-            return r
-    if _spill and tight(model):  # try an alternate route before waiting
+    if _spill and DOORS.get(model):
         r = _second_door(model, messages, max_tokens, 0.0, tried)
         if r:
             return r
@@ -1908,7 +2148,7 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
             r = _second_door(model, messages, max_tokens, wait, tried) if _spill else None
             if r:
                 return r
-            is_hold = not paused_until(key, now)
+            is_hold = not paused_until("muse/runner" if model == MUSE_MODEL else key, now)
             if (is_hold and wait > HOLD_MAX_WAIT_S) or time.time() + wait > deadline:
                 why = "" if not is_hold else f" (meter at {HOLD_PCT:.0f}% or more, or active reservation)"
                 return {"error": f"{PAUSED}: {key} until {until.isoformat()}{why}", "ms": int((time.time() - t0) * 1000)}
@@ -1960,16 +2200,28 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
                 if is_err and text.startswith(RUNNER_DOWN):  # launchd restarts it; wait, don't fail
                     reset = _now() + timedelta(minutes=10)
         except _SlotTimeout as exc:
-            return {"error": f"{PAUSED}: {exc}", "ms": int((time.time() - t0) * 1000)}
+            r = _second_door(model, messages, max_tokens, float("inf"), tried) if _spill else None
+            return r or {"error": f"{PAUSED}: {exc}", "ms": int((time.time() - t0) * 1000)}
+        except FileNotFoundError:
+            # A missing executable is local and recoverable, no provider accepted this call.
+            return {"error": f"{PAUSED}: {plan} unavailable", "ms": int((time.time() - t0) * 1000)}
         auth = is_err and bool(AUTH_FAIL.search(text))
         if auth:
             reset = _now() + timedelta(seconds=AUTH_PAUSE_S)
         refused_locally = is_err and text.endswith("; refusing")  # lane folder check: the plan never ran it
         if not (is_err and text.startswith(RUNNER_DOWN)) and not auth and not refused_locally:
             _record_call(plan, _now())  # soft budget: concurrent callers may overshoot by a few
+        if is_err and (REFUSAL.search(text or "") or refused_locally):
+            reset = None  # policy and safety errors always take precedence over retries
         if reset:
-            pause(plan if auth else key, reset, text)  # a failed login stops the whole plan
-            print(f"plan_calls: {plan if auth else key} {'login failed' if auth else 'usage window spent'}; waiting until "
+            if reset <= _now():
+                reset = _now() + timedelta(seconds=60)
+            pause_target = "muse/runner" if text.startswith(RUNNER_DOWN) and model == MUSE_MODEL else plan if auth else key
+            pause(pause_target, reset, text)  # a dead queue does not block named Muse CLI models
+            if _max_wait == 0:
+                return {"error": f"{PAUSED}: {pause_target} until {reset.isoformat()}",
+                        "ms": int((time.time() - t0) * 1000)}
+            print(f"plan_calls: {pause_target} {'login failed' if auth else 'usage window spent'}; waiting until "
                   f"{reset.isoformat()}", file=sys.stderr, flush=True)
             continue
         ms = int((time.time() - t0) * 1000)
@@ -1989,8 +2241,68 @@ def chat(model: str, messages: list, max_tokens: int | None = None, _spill: bool
             _quarantine(_family(model), _input_hash(system, user), model, text or "empty reply", user)
             return {"error": f"{plan} refused or blanked this input; quarantined, never resent: {(text or 'empty reply')[:200]}; refusing", "ms": ms}
         if is_err:
-            return {"error": f"{plan} call failed: {text[:300]}", "ms": ms}
+            error = {"error": f"{plan} call failed: {text[:300]}", "ms": ms}
+            if _spill and _retryable(error):
+                return _second_door(model, messages, max_tokens, float("inf"), tried) or error
+            return error
         return {"content": text, "ms": ms}
+
+
+def chat_any(models: list[str] | tuple[str, ...], messages: list, max_tokens: int | None = None,
+             *, independent_of=()) -> dict:
+    """One bounded pass over the job's approved, interchangeable text models.
+
+    The first model is normal. Prefer a different included pool on the same
+    plan when it has room, then independent plans ranked by load and usage.
+    No new provider is implied by membership in a subscription. Named judges
+    should continue to use chat(..., direct=True). No metered keys or mixing
+    private local prompts with external providers.
+    """
+    if not isinstance(models, (list, tuple)) or not models or any(not isinstance(m, str) for m in models):
+        return {"error": "expected an explicit list of approved text models; refusing", "ms": 0}
+    plans = {plan_of(m) for m in models}
+    if None in plans or "gemkey" in plans or ("local" in plans and len(plans) > 1):
+        return {"error": "unknown, metered or mixed private and hosted routes; refusing", "ms": 0}
+    excluded = {_family_id(m) for m in ([independent_of] if isinstance(independent_of, str) else independent_of)}
+    approved = [m for m in dict.fromkeys(models if SPILL else models[:1]) if _family_id(m) not in excluded]
+    if not approved:
+        return {"error": "no approved independent family; refusing", "ms": 0}
+    started = time.time()
+    primary = models[0]
+    system, user = _split(messages)
+    if primary in approved:
+        why = _screen(primary, system, user)
+        if why:
+            return {"error": f"screened: {why}; refusing", "ms": 0}
+    refresh_meters()
+    ranked = pick(approved)
+    def rank(row):
+        model, _, room, _ = row
+        busy, cap = slot_load(plan_of(model))
+        # Prefer the usual agent until it is busy, low or has no current
+        # reading. A stable sort retains pick's order between equal peers.
+        return (_low(room), room is None, busy * 2 >= cap, model != primary,
+                plan_of(model) != plan_of(primary))
+    attempts = []
+    for model, ready, _, note in sorted(ranked, key=rank):
+        if not ready:
+            attempts.append({"model": model, "skip": note})
+            continue
+        if plan_of(model) in ("agy", "claude", "cursor") and not desktop_session():
+            attempts.append({"model": model, "skip": "desktop unavailable"})
+            continue
+        result = chat(model, messages, max_tokens, _spill=False, _max_wait=0, direct=True)
+        attempts.append({"model": model, "result": "answered" if "content" in result else
+                         "unavailable" if _retryable(result) else "stopped"})
+        if "content" in result or not _retryable(result):
+            result.update(attempts=attempts, ms=int((time.time() - started) * 1000))
+            if "content" in result:
+                result["answered_by"] = model
+                if model != primary:
+                    result["door"] = model
+            return result
+    return {"error": f"{PAUSED}: no approved text model available", "attempts": attempts,
+            "ms": int((time.time() - started) * 1000)}
 
 
 def probe(plan: str = "grok") -> str:
@@ -2034,16 +2346,31 @@ def status() -> dict:
         out[plan]["held_until"] = held.isoformat(timespec="seconds") if held else None
         out[plan]["hold_pct"] = HOLD_PCT
         out[plan]["budget_wait_s"] = round(_budget_wait(plan, now))
-        m = meter(plan, now)
+        m, reading = _reading(plan, now)
+        out[plan]["meter_health"] = reading
+        busy, capacity = slot_load(plan)
+        out[plan]["slots"] = {"pool": _pool(plan), "busy": busy, "capacity": capacity}
         if m:
             out[plan]["meter"] = m
         try:
             names = sorted(f.stem for f in METER_DIR.glob(f"{plan}-*.json"))
         except OSError:
             names = []
-        groups = {k: meter(k, now) for k in names}
-        if any(groups.values()):
-            out[plan]["group_meters"] = {k: v for k, v in groups.items() if v}
+        if plan == "agy":
+            names = sorted(set(names) | set(AGY_NAMES))
+        groups = {k: _reading(k, now) for k in names}
+        if groups:
+            out[plan]["group_meter_health"] = {k: h for k, (_, h) in groups.items()}
+            out[plan]["group_meters"] = {k: v for k, (v, _) in groups.items() if v}
+        if plan == "agy":
+            live = ("agy-gemini", "agy-claude")
+            states = {groups[k][1] for k in live}
+            out[plan]["meter_health"] = next(iter(states)) if len(states) == 1 else "partial"
+            holds = {k: hold_until(k, now) for k in live}
+            out[plan]["group_held_until"] = {k: t.isoformat(timespec="seconds") if t else None
+                                             for k, t in holds.items()}
+            if all(holds.values()):
+                out[plan]["held_until"] = min(holds.values()).isoformat(timespec="seconds")
     if snap.get("second_door"):
         out["second_door_calls"] = snap["second_door"]
     return out
@@ -2064,7 +2391,7 @@ def table() -> str:
         p = st[plan]
         hour, day = p["budget_hour_day"]
         over = _budget_wait(plan, now)
-        held = hold_until(plan, now)
+        held = datetime.fromisoformat(p["held_until"]) if p.get("held_until") else None
         if p["paused_until"]:
             state = "spent until " + _clock(datetime.fromisoformat(p["paused_until"]).timestamp())
         elif held:
@@ -2073,13 +2400,21 @@ def table() -> str:
             state = "at our own limit until " + _clock(now.timestamp() + over)
         else:
             state = "room now"
-        bits = [f"{plan:7s} {state}", f"{p['calls_last_hour']} of {hour} calls this hour, {p['calls_last_day']} of {day} today"]
+        slots = p["slots"]
+        if state == "room now":
+            if slots["busy"] >= slots["capacity"]:
+                state = "all slots busy"
+            elif plan == "agy":
+                state = "see separate pools"
+            elif p["meter_health"] != "fresh":
+                state = f"{p['meter_health']} meter, call cap applies"
+        bits = [f"{plan:7s} {state}", f"{slots['pool']} slots {slots['busy']}/{slots['capacity']} busy", f"{p['calls_last_hour']} of {hour} calls this hour, {p['calls_last_day']} of {day} today"]
         for k, w in sorted((p.get("meter") or {}).items()):
             if k != "_at":
                 bits.append(f"plan meter {k.replace('_', ' ')} {w['used_percentage']:.0f}% used"
                             + (f", resets {_clock(w['resets_at'])}" if w["resets_at"] else ""))
         for g, m in sorted((p.get("group_meters") or {}).items()):
-            bits.append(g + " " + ", ".join(f"{k.replace('_', ' ')} {w['used_percentage']:.0f}% used (resets {_clock(w['resets_at'])})"
+            bits.append(g + " " + p["group_meter_health"][g] + " " + ", ".join(f"{k.replace('_', ' ')} {w['used_percentage']:.0f}% used (resets {_clock(w['resets_at'])})"
                                             for k, w in sorted(m.items()) if k != "_at")
                         + (" HELD" if hold_until(g, now) else " HIGH" if tight(g, now) else ""))
         if p.get("group_meters") and not p.get("meter"):
@@ -2116,7 +2451,7 @@ def outside_lines() -> list[str]:
     except Exception as e:  # noqa: BLE001  the table must still print
         state = f"guard state unreadable ({type(e).__name__})"
     out.append(f"  gemini-api  GEMINI_API_KEY (sane-env; paid tier on Google credits, hard cap $45 a month), model gemini-3.8-flash, every call through provider_guard "
-               f"account gemini:owner: {state}. Routed as the overflow door of agy/gemini-4-neon-*: chat('gemini-api/gemini-3.8-flash') "
+               f"account gemini:owner: {state}. Explicit requests only. chat('gemini-api/gemini-3.8-flash') "
                f"tries the subscription first; direct=True only for exact settings")
     # Live Beelink SER8 (sane-local) local GPU check ($0, private, direct Gigabit cable)
     local_state = "offline"

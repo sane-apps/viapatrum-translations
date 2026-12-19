@@ -11,6 +11,9 @@ from unittest import mock
 TMP = tempfile.mkdtemp()
 os.environ["PLAN_STATE"] = str(Path(TMP) / "state.json")
 os.environ["PLAN_SLOTS"] = str(Path(TMP) / "slots")
+os.environ["PLAN_GROK_CWD"] = str(Path(TMP) / "grok-lane")
+os.environ["PLAN_AGY_HOME"] = str(Path(TMP) / "agy-lane")
+os.environ["PLAN_ALERTS"] = "0"
 os.environ["PLAN_TUI_METERS"] = "0"  # never open the real Grok or Cursor apps from a test
 os.environ["PLAN_METER_PUSH"] = "0"  # never copy test meters to the other Mac
 os.environ["PLAN_METER_REFRESH"] = "0"  # never run the real muse or agy usage commands from a test
@@ -695,13 +698,13 @@ class Waiting(unittest.TestCase):
             self.assertEqual(key_calls, [])
             self.assertEqual(pc.chat("agy/gemini-4-neon-medium", msg)["content"], "sub")
             self.assertEqual(key_calls, [])
-            # The subscription's Gemini is held (meter at 100%): the key takes the call.
+            # Only naming the key permits spending it if the subscription is held.
             self._put(mdir, "agy-gemini", 100, 20)
             r = pc.chat("gemini-api/gemini-3.8-flash", msg)
             self.assertEqual((r["content"], r["door"]), ("key", "gemini-api/gemini-3.8-flash"))
             r = pc.chat("agy/gemini-4-neon-medium", msg)
-            self.assertEqual((r["content"], r["door"]), ("key", "gemini-api/gemini-3.8-flash"))
-            self.assertEqual(len(key_calls), 2)
+            self.assertIn(pc.PAUSED, r["error"])
+            self.assertEqual(len(key_calls), 1)
             self.assertLess(self.clock.t - NOW.timestamp(), 5)              # no waiting on the held plan
 
     @mock.patch.object(pc, "SPILL", True)
@@ -713,8 +716,8 @@ class Waiting(unittest.TestCase):
                 mock.patch.object(pc, "_run_gemkey", lambda *a: ("key", False, None)):
             with mock.patch.object(pc, "desktop_session", lambda: True):
                 self.assertEqual(pc.chat("gemini-api/gemini-3.8-flash", msg, direct=True)["content"], "key")
-            with mock.patch.object(pc, "desktop_session", lambda: False):   # no agy sign-in here: the key at once
-                r = pc.chat("agy/gemini-4-neon-medium", msg)
+            with mock.patch.object(pc, "desktop_session", lambda: False):   # explicitly asked for the key
+                r = pc.chat("gemini-api/gemini-3.8-flash", msg)
                 self.assertEqual((r["content"], r["door"]), ("key", "gemini-api/gemini-3.8-flash"))
         self.assertEqual(pc.plan_of("gemini-api/gemini-3.8-flash"), "gemkey")
         self.assertIsNone(pc.plan_of("gemini-api/gemini-9-unknown"))
@@ -729,6 +732,8 @@ class Waiting(unittest.TestCase):
                 mock.patch.object(pc, "_run_agy", lambda *a: ("sub", False)), \
                 mock.patch.object(pc, "_run_gemkey", lambda *a: ("Gemini key: today's batch of 50 is used (over_plan)", True, tomorrow)):
             self._put(mdir, "agy-gemini", 100, 3 / 60.0)
+            key = pc.chat("gemini-api/gemini-3.8-flash", msg, _max_wait=0)
+            self.assertIn(pc.PAUSED, key["error"])
             r = pc.chat("agy/gemini-4-neon-medium", msg)
             self.assertEqual(r["content"], "sub")                           # key closed: waited 3 min for the subscription
             self.assertIsNotNone(pc.paused_until("gemkey"))
@@ -759,6 +764,7 @@ class Waiting(unittest.TestCase):
                 self.assertEqual(self.clock.t, t1)
 
 
+    @mock.patch.object(pc, "shared_agent_host", lambda: False)
     def test_pick_ranks_lanes_by_room(self):
         mdir = self._meters("pick")
         with mock.patch.object(pc, "METER_DIR", mdir):
@@ -830,6 +836,7 @@ class CursorLane(unittest.TestCase):
         os.chmod(self.dir, 0o755)
         self.assertIn("not private", pc._cursor_lane())
 
+    @mock.patch.object(pc, "shared_agent_host", lambda: False)
     def test_run_reads_result_and_passes_no_tool_flags(self):
         seen = {}
 
@@ -1021,13 +1028,10 @@ class LocalOllamaLaneTests(unittest.TestCase):
             srv.server_close()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AgyNoBrowserTest(unittest.TestCase):
     """18 Nov 2026: with a broken lane sign-in, headless agy opened 13 Google sign-in tabs in the owner's Brave."""
 
+    @unittest.skipUnless(sys.platform == "darwin", "macOS sandbox-exec only")
     def test_sandbox_blocks_open_and_osascript(self):
         import subprocess as sp
         for tool, arg in (("/usr/bin/open", "-h"), ("/usr/bin/osascript", "-e")):
@@ -1072,11 +1076,14 @@ class AgyNoBrowserTest(unittest.TestCase):
 class AgyKeychainSandboxTest(unittest.TestCase):
     """11 Nov 2026: agy's hourly login save raised a "Keychain Not Found" box on the owner's screen."""
 
+    @unittest.skipUnless(sys.platform == "darwin", "macOS sandbox-exec only")
     def test_sandbox_allows_normal_programs(self):
         import subprocess as sp
         ok = sp.run([pc.SANDBOX_EXEC, "-p", pc.AGY_SANDBOX, "/bin/echo", "hi"], capture_output=True, text=True)
         self.assertEqual(ok.stdout.strip(), "hi")
 
+    @mock.patch.object(pc.sys, "platform", "darwin")
+    @mock.patch.object(pc.os, "access", lambda *a: True)
     def test_meter_read_runs_in_the_sandbox(self):
         # 12 Nov 2026: the usage-meter read ran agy outside the sandbox; 12 keychain boxes came back.
         import tempfile
@@ -1098,6 +1105,7 @@ class AgyKeychainSandboxTest(unittest.TestCase):
                     mock.patch.object(pc.subprocess, "run", fake_run), mock.patch.object(pc, "desktop_session", lambda: True):
                 self.assertEqual(pc._read_agy_usage(), "panel")
         self.assertEqual(seen["cmd"][:4], [pc.SANDBOX_EXEC, "-p", pc.AGY_SANDBOX, pc.AGY])
+        self.assertEqual(seen["cmd"][-2:], ["usage", "--json"])
 
     def test_no_agy_start_outside_the_helper(self):
         # Any new code that starts agy must use agy_cmd(), so it cannot skip the sandbox.
@@ -1108,6 +1116,8 @@ class AgyKeychainSandboxTest(unittest.TestCase):
         rest = src.split("def agy_cmd(", 1)[0] + (body[1] if len(body) > 1 else "")
         self.assertEqual(re.findall(r"\[\s*AGY\b", rest), [])
 
+    @mock.patch.object(pc.sys, "platform", "darwin")
+    @mock.patch.object(pc.os, "access", lambda *a: True)
     def test_every_agy_call_runs_in_the_sandbox(self):
         import tempfile
         from pathlib import Path
@@ -1134,7 +1144,10 @@ class AgyKeychainSandboxTest(unittest.TestCase):
         self.assertEqual(seen["cmd"][3], pc.AGY)
 
 
+    @mock.patch.object(pc, "shared_agent_host", lambda: False)
+    @mock.patch.object(pc, "HOLD_PCT", 80.0)  # legacy configured hold remains supported
     def test_select_pairs_prefers_open_and_expiring_quotas(self):
+        fresh()
         now = datetime(2026, 12, 5, 17, 0, tzinfo=timezone.utc)
         meters = {
             "cursor": {"plan": {"used_percentage": 0.0, "resets_at": now.timestamp() + 12 * 3600}},
@@ -1143,18 +1156,24 @@ class AgyKeychainSandboxTest(unittest.TestCase):
             "agy-gemini": {"seven_day": {"used_percentage": 83.0, "resets_at": now.timestamp() + 61 * 3600}},
             "agy-claude": {"seven_day": {"used_percentage": 58.0, "resets_at": now.timestamp() + 114 * 3600}},
         }
-        with mock.patch.object(pc, "meter", side_effect=lambda k, n=None: meters.get(k, {})),                 mock.patch.object(pc, "paused_until", return_value=None):
+        for reading in meters.values():
+            reading["_at"] = now.timestamp()
+        with mock.patch.object(pc, "meter", side_effect=lambda k, n=None: meters.get(k, {})), mock.patch.object(pc, "paused_until", return_value=None):
             chosen = pc.select_pairs(pc.CALIBRATED_CHECKER_PAIRS, now=now, limit=3)
             self.assertEqual(len(chosen), 3)
             self.assertTrue(all(r["open"] for r in chosen))
             # Cursor (resets in 12h, 0% used) + Grok (0% used) must come first; HELD agy-gemini must be excluded.
-            self.assertEqual(chosen[0]["pair"], "cursor/composer-2.5,grok-4.7-build-fast")
-            self.assertEqual(chosen[1]["pair"], "claude-sonnet-5-5,cursor/composer-2.5")
-            self.assertEqual(chosen[2]["pair"], "claude-sonnet-5-5,grok-4.7-build-fast")
-            self.assertTrue(pc.pair_open(["cursor/composer-2.5", "grok-4.7-build-fast"], now=now))
+            self.assertEqual(chosen[0]["pair"], "cursor/composer-2.5,grok-4.7")
+            # The now-included agy Claude pool has 42% left vs 38% on native Claude.
+            self.assertEqual(chosen[1]["pair"], "agy/claude-opus-5-5-medium,cursor/composer-2.5")
+            self.assertEqual(chosen[2]["pair"], "claude-sonnet-5-5,cursor/composer-2.5")
+            self.assertTrue(pc.pair_open(["cursor/composer-2.5", "grok-4.7"], now=now))
             self.assertFalse(pc.pair_open(["claude-sonnet-5-5", "agy/gemini-4-neon-medium"], now=now))
 
+    @mock.patch.object(pc, "shared_agent_host", lambda: False)
+    @mock.patch.object(pc, "HOLD_PCT", 80.0)  # legacy configured hold remains supported
     def test_select_pairs_falls_back_to_soonest_unblock_when_all_blocked(self):
+        fresh()
         now = datetime(2026, 12, 5, 17, 0, tzinfo=timezone.utc)
         meters = {
             "cursor": {"plan": {"used_percentage": 85.0, "resets_at": now.timestamp() + 48 * 3600}},
@@ -1163,7 +1182,9 @@ class AgyKeychainSandboxTest(unittest.TestCase):
             "agy-gemini": {"seven_day": {"used_percentage": 85.0, "resets_at": now.timestamp() + 2 * 3600}},
             "agy-claude": {"seven_day": {"used_percentage": 85.0, "resets_at": now.timestamp() + 10 * 3600}},
         }
-        with mock.patch.object(pc, "meter", side_effect=lambda k, n=None: meters.get(k, {})),                 mock.patch.object(pc, "paused_until", return_value=None):
+        for reading in meters.values():
+            reading["_at"] = now.timestamp()
+        with mock.patch.object(pc, "meter", side_effect=lambda k, n=None: meters.get(k, {})), mock.patch.object(pc, "paused_until", return_value=None):
             chosen = pc.select_pairs(pc.CALIBRATED_CHECKER_PAIRS, now=now, limit=1)
             self.assertEqual(len(chosen), 1)
             self.assertFalse(chosen[0]["open"])
@@ -1342,3 +1363,289 @@ class SlotWaitTest(unittest.TestCase):
 
             self.assertIn(pc.PAUSED, res["error"])
             self.assertIn("muse slot busy", res["error"])
+
+
+class IncludedWaterfall(unittest.TestCase):
+    GEM = "agy/gemini-4-neon-medium"
+    SON = "agy/claude-sonnet-5-5-medium"
+    CLA = "claude-sonnet-5-5"
+    CUR = "cursor/composer-2.5"
+    KEY = "gemini-api/gemini-3.8-flash"
+    MSG = [{"role": "user", "content": "Review a synthetic public passage."}]
+
+    def setUp(self):
+        fresh()
+        self.clock = Clock()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.meters = self.root / "plan-usage"
+        self.meters.mkdir()
+        self.responses = {}
+        self.calls = []
+        self.overrides = {
+            "_now": self.clock.now, "_sleep": self.clock.sleep, "SPILL": True,
+            "METER_DIR": self.meters, "SLOTS": self.root / "slot",
+            "HOLD_PCT": 100.0, "LOW_PCT": 80.0, "AGY_CONCURRENT": 2,
+            "CLAUDE_CONCURRENT": 2, "CURSOR_CONCURRENT": 2, "GROK_CONCURRENT": 2,
+            "desktop_session": lambda: True, "_run_agy": self.fake,
+            "_run_claude": self.fake, "_run_grok": self.fake, "_run_cursor": self.fake,
+            "_grok_ledger": lambda **k: None, "_run_gemkey": mock.Mock(side_effect=AssertionError("no key")),
+            "_run_codex": mock.Mock(side_effect=AssertionError("not approved")),
+        }
+        for patch in (mock.patch.multiple(pc, **self.overrides), mock.patch.object(pc.time, "time", self.clock.time)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def fake(self, model, *args):
+        self.calls.append(model)
+        return self.responses.get(model, ("ok", False))
+
+    def put(self, key, pct, *, at=None, window="seven_day", hours=3):
+        reset = self.clock.t + hours * 3600
+        pc._put_meter(key, {window: {"used_percentage": pct, "resets_at": reset}},
+                      at if at is not None else self.clock.t)
+
+    def test_preferred_then_same_plan_then_next_eligible_plan(self):
+        for key in ("agy-gemini", "agy-claude", "claude"):
+            self.put(key, 10)
+        models = [self.GEM, self.CLA, self.SON]
+        self.assertEqual(pc.chat_any(models, self.MSG)["answered_by"], self.GEM)
+        self.put("agy-gemini", 82)
+        self.assertEqual(pc.chat_any(models, self.MSG)["answered_by"], self.SON)
+        self.put("agy-claude", 100, window="five_hour")
+        self.assertEqual(pc.chat_any(models, self.MSG)["answered_by"], self.CLA)
+        self.put("claude", 100)
+        self.assertEqual(pc.chat_any(models, self.MSG)["answered_by"], self.GEM)
+        self.put("agy-gemini", 100)
+        result = pc.chat_any(models, self.MSG)
+        self.assertIn(pc.PAUSED, result["error"])
+        self.assertNotIn("synthetic", json.dumps(result["attempts"]))
+        self.assertEqual(self.calls, [self.GEM, self.SON, self.CLA, self.GEM])
+        self.assertEqual(self.clock.now(), NOW)
+
+    def test_runtime_spent_5h_pauses_only_one_family_then_recovers(self):
+        self.responses[self.GEM] = ("Individual quota reached. Resets in 5h", True)
+        models = [self.GEM, self.SON]
+        self.assertEqual(pc.chat_any(models, self.MSG)["door"], self.SON)
+        self.assertTrue(pc.paused_until("agy/gemini"))
+        self.assertIsNone(pc.paused_until("agy/claude"))
+        self.assertEqual(pc.chat_any(models, self.MSG)["door"], self.SON)
+        self.clock.t += 5 * 3600 + 1
+        self.responses.clear()
+        self.assertEqual(pc.chat_any(models, self.MSG)["answered_by"], self.GEM)
+        self.assertEqual(self.calls, [self.GEM, self.SON, self.SON, self.GEM])
+
+    def test_auth_failure_blocks_whole_login_and_transient_is_bounded(self):
+        self.responses[self.GEM] = ("authentication failed", True)
+        self.responses[self.CLA] = ("HTTP 503 temporarily unavailable", True)
+        result = pc.chat_any([self.GEM, self.SON, self.CLA, self.CLA], self.MSG)
+        self.assertIn(pc.PAUSED, result["error"])
+        self.assertEqual(self.calls, [self.GEM, self.CLA])
+        self.assertTrue(pc.paused_until("agy"))
+        self.assertEqual(self.clock.now(), NOW)
+
+    def test_same_family_on_another_plan_busy_direct_strict(self):
+        with pc._slot("claude", 2), pc._slot("claude", 2):
+            self.assertEqual(pc.slot_load("claude"), (2, 2))
+            self.assertEqual(pc.route(self.CLA)[0], self.SON)
+            self.assertEqual(pc.chat(self.CLA, self.MSG)["door"], self.SON)
+            self.assertIn(pc.PAUSED, pc.chat(self.CLA, self.MSG, direct=True, _max_wait=0)["error"])
+            self.assertIn(pc.PAUSED, pc.chat(self.CLA, self.MSG, _spill=False, _max_wait=0)["error"])
+            self.assertFalse(pc.pick([self.CLA])[0][1])
+        self.assertEqual(self.calls, [self.SON])
+        self.assertEqual(pc.slot_load("claude"), (0, 2))
+        self.assertEqual(pc.route(self.CLA)[0], self.CLA)
+
+    def test_parent_lock_never_deadlocks_and_free_slot_is_usable(self):
+        with mock.patch.dict(os.environ, {"PLAN_PARENT_SLOT": "agy"}), pc._slot("agy", 2):
+            self.assertEqual(pc.chat(self.GEM, self.MSG, direct=True)["content"], "ok")
+            self.assertEqual(pc.chat_any([self.GEM, self.CLA], self.MSG)["door"], self.CLA)
+            with pc._slot("agy", 2):
+                self.assertIn("slot busy", pc.chat(self.GEM, self.MSG, direct=True)["error"])
+                self.assertEqual(pc.chat_any([self.GEM, self.SON, self.CLA], self.MSG)["door"], self.CLA)
+        self.assertEqual(self.clock.now(), NOW)
+        self.assertEqual(self.calls, [self.GEM, self.CLA, self.CLA])
+
+    def test_direct_quota_no_secret_crossover_or_unapproved_models(self):
+        self.put("agy-gemini", 100)
+        self.assertIn(pc.PAUSED, pc.chat(self.GEM, self.MSG, direct=True, _max_wait=0)["error"])
+        for models in ([self.GEM, self.KEY], [self.GEM, "mystery"], ["local/gemma4:26b", self.GEM], [], self.GEM):
+            self.assertIn("refusing", pc.chat_any(models, self.MSG)["error"])
+        with mock.patch.object(pc, "SPILL", False):
+            self.assertIn(pc.PAUSED, pc.chat_any([self.GEM, self.SON], self.MSG)["error"])
+        self.assertFalse(self.calls)
+
+    def test_conflicting_refusal_wins_over_quota_and_never_replays(self):
+        self.responses[self.GEM] = ("429 PROHIBITED_CONTENT", True)
+        self.assertIn("quarantined", pc.chat_any([self.GEM, self.SON], self.MSG)["error"])
+        self.assertIn("never resent", pc.chat_any([self.GEM, self.CLA], self.MSG)["error"])
+        self.assertEqual(self.calls, [self.GEM])
+        self.assertIsNone(pc.paused_until("agy/gemini"))
+
+    def test_refusal_on_secondary_never_returns_to_primary(self):
+        self.put("claude", 95)
+        self.responses[self.SON] = ("blocked by safety filter", True)
+        self.assertIn("refusing", pc.chat(self.CLA, self.MSG)["error"])
+        self.assertIn("never resent", pc.chat(self.CLA, self.MSG)["error"])
+        self.assertEqual(self.calls, [self.SON])
+
+    def test_unknown_error_is_not_a_license_to_retry(self):
+        self.responses[self.GEM] = ("input too long", True)
+        self.assertIn("input too long", pc.chat_any([self.GEM, self.SON], self.MSG)["error"])
+        self.assertEqual(self.calls, [self.GEM])
+
+    def test_independent_seats_and_simultaneous_capacity(self):
+        self.assertFalse(pc.pair_open([self.CLA, self.SON]))
+        self.assertEqual(pc.select_pairs(((self.CLA, self.SON),)), [])
+        self.assertEqual(pc.select_pairs(((self.CLA, self.GEM),), independent_of=(self.SON,)), [])
+        result = pc.chat_any([self.SON, self.GEM], self.MSG, independent_of=("claude-opus-5-5@high",))
+        self.assertEqual(result["answered_by"], self.GEM)
+        self.assertTrue(pc.pair_open([self.GEM, self.SON]))
+        with pc._slot("agy", 2):
+            self.assertFalse(pc.pair_open([self.GEM, self.SON]))
+            self.assertTrue(pc.pair_open([self.CLA, self.GEM]))
+
+    @mock.patch.object(pc, "shared_agent_host", lambda: True)
+    def test_grok_cursor_aliases_have_one_pool_and_quota(self):
+        with pc._slot("cursor", 2):
+            self.assertEqual(pc.slot_load("grok"), (1, 2))
+            self.assertFalse(pc.pair_open([self.CUR, pc.GROK_LANE_MODEL]))
+            with pc._slot("grok", 2):
+                self.assertEqual(pc.slot_load("cursor"), (2, 2))
+                self.assertEqual(pc.chat_any([self.CUR, pc.GROK_LANE_MODEL, self.CLA], self.MSG)["door"], self.CLA)
+        self.put("grok", 100)
+        self.assertFalse(pc.door_open(self.CUR))
+        self.put("grok", 0)
+        self.assertTrue(pc.door_open(self.CUR))
+        pc.pause("cursor", self.clock.now() + timedelta(hours=2), "quota reached")
+        self.assertFalse(pc.door_open(pc.GROK_LANE_MODEL))
+
+    def test_stale_missing_malformed_and_future_readings_not_claimed_as_room(self):
+        model = "claude"
+        def health():
+            return pc.status()[model]["meter_health"]
+        self.assertEqual(health(), "missing")
+        self.put(model, 4, at=self.clock.t - 7 * 3600)
+        self.assertEqual(health(), "stale")
+        self.assertIsNone(pc.headroom(self.CLA))
+        self.put(model, 100, at=self.clock.t - 7 * 3600, hours=9)
+        self.assertFalse(pc.door_open(self.CLA))
+        self.put(model, 0, at=self.clock.t + 500)
+        self.assertEqual(health(), "invalid")
+        for pct in (110, -5, float("nan"), False, "bad"):
+            self.put(model, pct)
+            self.assertEqual(health(), "invalid")
+            self.assertIsNone(pc.headroom(self.CLA))
+        self.put(model, 90, hours=-1)
+        self.assertEqual(health(), "expired")
+        self.put(model, 10)
+        self.assertEqual(health(), "fresh")
+        self.assertEqual(pc.headroom(self.CLA), 90)
+
+    def test_fresh_route_cache_beats_older_disk_with_mixed_reset_types(self):
+        self.put("agy-gemini", 20)
+        self.put("agy-claude", 30, at=self.clock.t-50)
+        path = self.root / "route" / "agy-usage.json"
+        path.parent.mkdir()
+        cache = {"at": self.clock.t - 1, "pools": {"claude": {
+            "five_hour": {"used_percentage": 100, "resets_at": (NOW + timedelta(hours=1)).isoformat()},
+            "seven_day": {"used_percentage": 19, "resets_at": self.clock.t + 24000}}}}
+        path.write_text(json.dumps(cache))
+        self.assertEqual(pc.hold_until(self.SON), NOW + timedelta(hours=1))
+        self.assertTrue(pc.door_open(self.GEM))
+        self.put("agy-claude", 25)
+        self.assertEqual(pc.hold_until(self.SON), NOW + timedelta(hours=1))
+        self.put("agy-claude", 25, window="five_hour")
+        self.assertTrue(pc.door_open(self.SON))
+        path.write_text("invalid JSON")
+        self.assertEqual(pc.headroom(self.SON), 75)
+
+    def test_agy_json_zero_fraction_blocks_only_the_exhausted_pool(self):
+        groups = [{"name": "Gemini Models", "buckets": [
+            {"window": "weekly", "remaining_fraction": 0, "reset_time": (NOW + timedelta(hours=3)).isoformat()},
+            {"window": "5h", "remaining_fraction": 1, "reset_time": None}]},
+            {"name": "Claude and GPT models", "buckets": [
+             {"window": "weekly", "remaining_fraction": .5, "reset_time": self.clock.t + 36000},
+             {"window": "5h", "remaining_fraction": .9, "reset_time": self.clock.t + 3600}]}]
+        def parsed():
+            return pc.parse_agy_usage(json.dumps({"status": "SUCCESS", "num_turns": 0,
+                                                   "command": {"data": {"groups": groups}}}))
+        for key, windows in parsed().items():
+            pc._put_meter(key, windows, self.clock.t)
+        self.assertFalse(pc.door_open(self.GEM))
+        self.assertTrue(pc.door_open(self.SON))
+        groups[1]["buckets"][1]["remaining_fraction"] = 0
+        for key, windows in parsed().items():
+            pc._put_meter(key, windows, self.clock.t)
+        self.assertEqual(pc.hold_until(self.SON), NOW + timedelta(hours=1))
+        self.assertEqual(pc.hold_until(self.GEM), NOW + timedelta(hours=3))
+        state = pc.status()["agy"]
+        self.assertEqual(state["meter_health"], "fresh")
+        self.assertEqual(state["held_until"], (NOW + timedelta(hours=1)).isoformat())
+        self.assertEqual(state["group_held_until"]["agy-gemini"], (NOW + timedelta(hours=3)).isoformat())
+        groups[1]["buckets"][1]["remaining_fraction"] = None
+        self.assertEqual(parsed(), {})
+
+    def test_unavailable_muse_queue_does_not_close_named_muse(self):
+        named = "muse/muse-wonder-full-1.0"
+        with mock.patch.object(pc, "_run_muse", return_value=(pc.RUNNER_DOWN, True)), mock.patch.object(
+                pc, "_run_muse_named", return_value=("named", False)):
+            result = pc.chat_any(["muse", named], self.MSG)
+        self.assertEqual(result["answered_by"], named)
+        self.assertIsNotNone(pc.blocked_until("muse"))
+        self.assertIsNone(pc.blocked_until(named))
+
+    def test_string_independent_of_is_a_model(self):
+        self.assertIn("refusing", pc.chat_any([self.CLA, self.SON], self.MSG, independent_of="claude-opus-5-5")["error"])
+        self.assertEqual(pc.select_pairs(((self.CLA, self.GEM),), independent_of=self.SON), [])
+        self.assertFalse(self.calls)
+
+    def test_manual_holds_survive_refresh(self):
+        pc.pause("agy/claude", NOW + timedelta(hours=3), "owner hold")
+        room = {"five_hour": {"used_percentage": 0}, "seven_day": {"used_percentage": 20}}
+        self.assertEqual(pc._clear_agy_pauses_with_room({"agy-claude": room}), [])
+        self.assertFalse(pc.door_open(self.SON))
+
+
+class PlanHostAdapters(unittest.TestCase):
+    @mock.patch.object(pc.sys, "platform", "linux")
+    def test_structured_usage_and_tool_deny_list_on_linux(self):
+        cmd = pc.agy_cmd(["usage", "--json"])
+        self.assertEqual(cmd[0], pc.AGY)
+        self.assertEqual(cmd[-2:], ["usage", "--json"])
+        self.assertEqual(set(json.loads(cmd[cmd.index("--settings") + 1])["permissions"]["deny"]), pc.AGY_DENY_ALL)
+        self.assertNotIn("-p", cmd)
+
+    @mock.patch.object(pc.sys, "platform", "linux")
+    def test_real_alias_detection_and_headless_composer_no_keys_or_tools(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            binary = d / "agent-host-2"
+            binary.touch()
+            for name in ("cursor-agent", "grok"):
+                (d / name).symlink_to(binary)
+            def fake_run(cmd, **kwargs):
+                for key in ("XAI_API_KEY", "GROK_API_KEY", "CURSOR_API_KEY"):
+                    self.assertNotIn(key, kwargs["env"])
+                self.assertEqual(cmd[cmd.index("-m") + 1], "composer-2.5")
+                self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "plan")
+                self.assertEqual(cmd[cmd.index("--tools") + 1], "AskQuestion")
+                self.assertIn("--disable-web-search", cmd)
+                self.assertFalse({"--trust", "--workspace", "--mode", "--force", "--yolo"}.intersection(cmd))
+                self.assertNotIn("fixture", cmd)
+                self.assertEqual(Path(cmd[cmd.index("--prompt-file") + 1]).read_text(), "fixture")
+                return mock.Mock(stdout='{"text": "ok"}', returncode=0)
+            with mock.patch.multiple(pc, GROK=str(d/"grok"), CURSOR=str(d/"cursor-agent"),
+                                     GROK_CWD=d/"private", CURSOR_DIR=d/"cursor"), \
+                    mock.patch.object(pc.subprocess, "run", fake_run), \
+                    mock.patch.dict(os.environ, {"XAI_API_KEY": "x", "GROK_API_KEY": "y", "CURSOR_API_KEY": "z"}):
+                self.assertTrue(pc.shared_agent_host())
+                self.assertEqual(pc._run_cursor("cursor/composer-2.5", "s", "fixture"), ("ok", False))
+                self.assertEqual(list((d/"private").glob("prompt-*")), [])
+                (d/"grok").unlink()
+                self.assertFalse(pc.shared_agent_host())
+
+
+if __name__ == "__main__":
+    unittest.main()
