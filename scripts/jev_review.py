@@ -18,7 +18,10 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -46,8 +49,23 @@ BARS = {
 
 
 def bar(name, model=None):
-    """Confidence bar `name` for the model that answered (defaults to the configured CF_MODEL)."""
+    """Confidence bar `name` for the model that answered (defaults to the configured CF_MODEL).
+
+    Matched on the model family, never on the "subq" vendor prefix. BARS["snap"] was measured on
+    SubQ Snap's Decisions-API probabilities (/v1/systemone returns a probability per option plus
+    `confidence`, computed by the model). SubQ Savant cannot answer that endpoint at all
+    ("Unknown model", HTTP 422), so a Savant seat gets its `confidence` from a json_schema field the
+    model writes as text. That number is not the same quantity, so it does not inherit these bars:
+    refuse until Savant bars are measured on jev_cite_eval the way Snap's were.
+    """
     m = (model or CF_MODEL or "").lower()
+    if "savant" in m:
+        if "savant" not in BARS:
+            raise SubQModelRefused(
+                "%s has no confidence bars on record. BARS['snap'] was measured on Snap's "
+                "Decisions-API probabilities and does not transfer to Savant's self-reported "
+                "json_schema confidence; bench jev_cite_eval on Savant and add BARS['savant'] first." % m)
+        return BARS["savant"][name]
     if "snap" in m or "subq" in m:
         return BARS["snap"][name]
     return BARS["clef" if "clef" in m else "jev"][name]
@@ -76,7 +94,9 @@ def subq_check_model(model):
     if m in SUBQ_RETIRED:
         raise SubQModelRefused("%s was retired by SubQ on %s and is silently served by a newer model; request a "
                                "current id (calibrated: %s)" % (m, SUBQ_RETIRED[m], ", ".join(sorted(SUBQ_CALIBRATION))))
-    if m.startswith("subq-snap") and m not in SUBQ_CALIBRATION:
+    # Every SubQ id, not just Snap: subq-savant-* used to skip this gate entirely because the check was
+    # written when Snap was the only SubQ reader here (docs audit, 2026-12-12).
+    if m.startswith("subq-") and m not in SUBQ_CALIBRATION:
         raise SubQModelRefused("%s has no calibration on record; recalibrate before production use" % m)
     return m
 
@@ -130,14 +150,33 @@ def _spend_gate(state, questions):
         raise JevSpendRefused(f"cf spend guard refused: {why}")
 
 
+# docs.subq.ai/using-the-api/make-a-decision: "Retry 429 and 5xx with backoff. Fix a 400 or 422 before
+# resending; a retry won't change it." docs.subq.ai/using-the-api/rate-limits: a 429 carries no Retry-After
+# and no x-ratelimit-* header, "so time retries in your client", with "exponential backoff and jitter".
+# The Decisions API error list adds 529 (overloaded_error) -> "back off and retry".
+RETRY_STATUS = (429, 500, 502, 503, 504, 529)
+RETRY_ATTEMPTS = int(os.environ.get("JEV_RETRY_ATTEMPTS", "5"))
+
+
 def _post(url, payload, token):
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode(),
-        headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-        return json.loads(resp.read().decode())
+    data = json.dumps(payload).encode()
+    for attempt in range(RETRY_ATTEMPTS):
+        req = urllib.request.Request(
+            url,
+            data=data,
+            headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+                return json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:
+            if e.code not in RETRY_STATUS or attempt == RETRY_ATTEMPTS - 1:
+                raise
+        except urllib.error.URLError:
+            if attempt == RETRY_ATTEMPTS - 1:
+                raise
+        time.sleep(min(60, 2 ** attempt) + random.random())
+    raise RuntimeError("unreachable")
 
 
 def _cf_jev(state, questions, model=None):

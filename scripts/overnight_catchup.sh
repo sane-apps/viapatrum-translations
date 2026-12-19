@@ -13,7 +13,7 @@ now=$(date +%s)
 newest=0
 for f in "$QDIR"/*-dual.json; do
   [ -f "$f" ] || continue
-  m=$(stat -f %m "$f" 2>/dev/null || echo 0)
+  m=$(stat -c %Y "$f" 2>/dev/null || echo 0)
   if [ "$m" -gt "$newest" ]; then newest=$m; fi
 done
 age=$((now - newest))

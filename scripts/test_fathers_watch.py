@@ -49,7 +49,7 @@ class WatchTestBase(unittest.TestCase):
                    "broker_stats": lambda: {"errors": 0}, "ship_ps": lambda: "", "ship_lock_holders": lambda: [],
                    "shelf_ps": lambda: "",
                    # job_health and the broker restart look at the real machine; stub them.
-                   "_job_health": lambda args: {"issues": [], "jobs": []},
+                   "_job_health": lambda args: {"issues": [], "jobs": [{"job": "daily-report"}]},
                    "broker_runs_old_code": lambda: False,
                    "queue_runners": lambda: [],
                    # plan pauses come from the live plan_calls state; tests start with none.
@@ -66,6 +66,20 @@ class WatchTestBase(unittest.TestCase):
 
 
 class JobsTests(WatchTestBase):
+    def test_empty_linux_job_list_cannot_pass(self):
+        self.states.clear()
+        self.states[W.WATCH_LABEL] = ("-", "0")
+        with mock.patch.object(W, "ONLINUX", True):
+            self.assertEqual(W.check_jobs()[0], "warn")
+            self.states[HELD] = ("-", "-")
+            state, text, info = W.check_jobs()
+            self.assertEqual(state, "ok")
+            self.assertIn("1 skipped", text)
+            self.assertEqual(info["skipped"], [HELD])
+            self.states[HELD] = ("-", "1")
+            self.assertEqual(W.check_jobs()[0], "warn")
+
+    @mock.patch.object(W, "ONLINUX", False)
     def test_live_jobs_from_plists_skip_retired_backup_and_self(self):
         self.assertEqual(W.live_jobs(), ["com.saneapps.fathers-beliefs", HELD,
                                          "com.saneapps.fathers-recert", BROKER])
@@ -82,6 +96,7 @@ class JobsTests(WatchTestBase):
         self.assertEqual(state, "fail")
         self.assertIn("Claude not signed in", detail)
 
+    @mock.patch.object(W, "ONLINUX", False)
     def test_missing_and_failed_jobs(self):
         del self.states["com.saneapps.fathers-recert"]
         self.assertEqual(W.check_jobs()[0], "fail")
@@ -228,9 +243,36 @@ class JobHealthTests(WatchTestBase):
         self.assertIn("daily-report: has not run for 3.0 days", text)
         self.assertEqual(W.check_jobs_air()[0], "ok")
 
-    def test_an_unreachable_air_is_not_an_alert(self):
+    def test_offline_air_is_unknown_without_new_alert(self):
         with mock.patch.object(W, "_job_health", lambda args: None):
-            self.assertEqual(W.check_jobs_air()[0], "ok")
+            self.assertEqual(W.check_jobs_air()[0], "unknown")
+            self.assertEqual(W.check_jobs_mini()[0], "warn")
+        self.assertEqual(W._jobs_result({}, "Mini")[0], "warn")
+        self.assertEqual(W._jobs_result({"issues": [], "jobs": []}, "Mini")[0], "warn")
+
+    def test_linux_checks_mini_backup_exit_without_suppression(self):
+        issue = {"job": "fathers-audio-backup", "text": "last run failed (exit 1)"}
+        def health(args):
+            return {"jobs": [{"job": issue["job"]}], "issues": [] if "--skip-exit-prefix" in args else [issue]}
+        with mock.patch.object(W, "ONLINUX", True), mock.patch.object(W, "_job_health", side_effect=health) as call:
+            state, text, _ = W.check_jobs_mini()
+            self.assertEqual(state, "fail")
+            self.assertIn(issue["job"], text)
+            call.assert_called_once_with(["--host", "mini"])
+        with mock.patch.object(W, "ONLINUX", False), mock.patch.object(W, "_job_health", side_effect=health):
+            self.assertEqual(W.check_jobs_mini()[0], "ok")
+
+    def test_unreachable_machine_cannot_clear_failure_or_replay_repairs(self):
+        for name in ("air", "mini"):
+            W.PRIOR = {"checks": {"jobs_" + name: {"state": "fail", "detail": "previous failure",
+                       "info": {"issues": [{"job": "x", "text": "not loaded"}]}}}}
+            state, text, info = W._jobs_result(None, name.title())
+            self.assertEqual(state, "fail")
+            self.assertIn("previous failure", text)
+            self.assertNotIn("issues", info)
+            W.PRIOR = {"checks": {"jobs_" + name: {"state": state, "info": info, "detail": text}}}
+            self.assertEqual(W._jobs_result(None, name.title())[1], text)
+            self.assertEqual(W._jobs_result({"issues": [], "jobs": [{}]}, name.title())[0], "ok")
 
     def test_unwrapped_job_is_wrapped_by_self_heal(self):
         calls, heals = [], []
@@ -274,6 +316,12 @@ class AlertLogTests(WatchTestBase):
         with mock.patch("builtins.print"):
             self.assertEqual(W.main(), 0)
         return json.loads((self.out / "status.json").read_text())
+
+    def test_sleeping_air_does_not_page_or_claim_a_clean_result(self):
+        with mock.patch.dict(W.CHECKS, {"jobs_air": lambda: ("unknown", "offline", {})}):
+            status = self.run_main()
+        self.assertNotIn("jobs:air", {a["id"] for a in status["alerts"]})
+        self.assertEqual(status["checks"]["jobs_air"]["state"], "unknown")
 
     def test_alerts_log_only_on_state_change_and_schema_kept(self):
         self.states[HELD] = ("-", "3")

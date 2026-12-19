@@ -163,6 +163,55 @@ class JevRoutingTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 jr.jev({"s": 1}, {"v": {}})
 
+    def test_savant_does_not_inherit_snap_confidence_bars(self):
+        """Snap's bars were measured on Decisions-API probabilities; Savant cannot answer that
+        endpoint, so its json_schema `confidence` must not silently reuse them."""
+        self.assertNotIn("savant", jr.BARS)
+        for name in jr.BARS["snap"]:
+            with self.assertRaises(jr.SubQModelRefused):
+                jr.bar(name, "subq-savant-1.4")
+
+    def test_savant_bars_are_used_once_measured(self):
+        measured = dict(jr.BARS["snap"], auto_accept=0.95)
+        with patch.dict(jr.BARS, {"savant": measured}, clear=False):
+            self.assertEqual(jr.bar("auto_accept", "subq-savant-1.4"), 0.95)
+
+    def test_uncalibrated_savant_id_is_refused(self):
+        self.assertNotIn("subq-savant-1.4", jr.SUBQ_CALIBRATION)
+        with self.assertRaises(jr.SubQModelRefused):
+            jr.subq_check_model("subq-savant-1.4")
+
+    def test_retry_gives_up_on_400_without_resending(self):
+        """docs.subq.ai: fix a 400 or 422 before resending; a retry won't change it."""
+        import urllib.error
+        calls = []
+
+        def boom(req, timeout=None):
+            calls.append(req)
+            raise urllib.error.HTTPError(req.full_url, 400, "bad", {}, None)
+
+        with patch.object(jr.urllib.request, "urlopen", boom):
+            with self.assertRaises(urllib.error.HTTPError):
+                jr._post("https://api.subq.ai/v1/systemone", {"model": "m"}, "k")
+        self.assertEqual(len(calls), 1)
+
+    def test_retry_resends_on_429_and_529(self):
+        import urllib.error
+        for code in (429, 529):
+            calls = []
+
+            def flaky(req, timeout=None, _c=calls):
+                _c.append(req)
+                if len(_c) == 1:
+                    raise urllib.error.HTTPError(req.full_url, code, "busy", {}, None)
+                return FakeResp(ANSWERS)
+
+            with patch.object(jr.urllib.request, "urlopen", flaky), \
+                 patch.object(jr.time, "sleep", lambda s: None):
+                out = jr._post("https://api.subq.ai/v1/systemone", {"model": "m"}, "k")
+            self.assertEqual(out["answers"], ANSWERS["answers"], code)
+            self.assertEqual(len(calls), 2, code)
+
 
 if __name__ == "__main__":
     unittest.main()

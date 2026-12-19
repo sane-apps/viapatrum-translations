@@ -34,8 +34,8 @@ cd "$ROOT" || exit 1
 # headless claude; otherwise the CLI's own login is used.
 set -a; source "$HOME/.config/nv/env" >/dev/null 2>&1; set +a
 OK_STAMP="$ROOT/outputs/held-review/last-ok"
-if [ -f "$OK_STAMP" ] && [ $(( $(date +%s) - $(stat -f %m "$OK_STAMP") )) -lt $(( 3 * 86400 )) ] && [ "${HELD_REVIEW_FORCE:-0}" != 1 ]; then
-  echo "$(date '+%F %T') held review: last good run $(date -r "$(stat -f %m "$OK_STAMP")" '+%F'), under 3 days; nothing to do"
+if [ -f "$OK_STAMP" ] && [ $(( $(date +%s) - $(stat -c %Y "$OK_STAMP") )) -lt $(( 3 * 86400 )) ] && [ "${HELD_REVIEW_FORCE:-0}" != 1 ]; then
+  echo "$(date '+%F %T') held review: last good run $(date -r "$OK_STAMP" '+%F'), under 3 days; nothing to do"
   exit 0
 fi
 echo "$(date '+%F %T') held review start"

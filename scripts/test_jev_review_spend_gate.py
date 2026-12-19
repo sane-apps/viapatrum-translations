@@ -23,6 +23,7 @@ class Gate(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("TYPESAFE_API_KEY", None)
+        os.environ.pop("SUBQ_API_KEY", None)
         post = mock.patch.object(J, "_post", return_value=ANSWER)
         self.post = post.start()
         self.addCleanup(post.stop)
@@ -32,7 +33,7 @@ class Gate(unittest.TestCase):
 
     def test_allowed_call_is_reserved_then_sent(self):
         with mock.patch.object(spend_guard, "reserve", return_value=(True, "ok")) as reserve:
-            self.assertEqual(J.jev("state", {"q": 1}), ANSWER)
+            self.assertEqual(J.jev("state", {"q": 1}, model="@cf/cloudflare/clef"), ANSWER)
         self.assertEqual(reserve.call_args.args[0], "jev_review")
         self.assertGreater(reserve.call_args.args[1], 0)
         self.assertEqual(len(self.urls()), 1)
@@ -42,7 +43,7 @@ class Gate(unittest.TestCase):
         with mock.patch.dict(os.environ, {"TYPESAFE_API_KEY": "fake"}), \
                 mock.patch.object(spend_guard, "reserve", return_value=(False, "owner hold")):
             with self.assertRaisesRegex(J.JevSpendRefused, "owner hold"):
-                J.jev("state", {"q": 1})
+                J.jev("state", {"q": 1}, model="@cf/cloudflare/clef")
         self.assertEqual(self.urls(), [])
 
     def test_direct_cf_callers_are_gated_too(self):  # referee_bench calls _cf_jev itself
@@ -55,14 +56,14 @@ class Gate(unittest.TestCase):
         with mock.patch.dict(os.environ, {"TYPESAFE_API_KEY": "fake"}), \
                 mock.patch.object(spend_guard, "reserve", side_effect=OSError("bad state file")):
             with self.assertRaisesRegex(J.JevSpendRefused, "unavailable"):
-                J.jev("state", {"q": 1})
+                J.jev("state", {"q": 1}, model="@cf/cloudflare/clef")
         self.assertEqual(self.urls(), [])
 
     def test_cf_failure_without_a_key_is_a_normal_error(self):
         self.post.side_effect = OSError("network down")
         with mock.patch.object(spend_guard, "reserve", return_value=(True, "ok")):
             with self.assertRaises(RuntimeError) as caught:
-                J.jev("state", {"q": 1})
+                J.jev("state", {"q": 1}, model="@cf/cloudflare/clef")
         self.assertNotIsInstance(caught.exception, J.JevSpendRefused)
 
     def test_cf_failure_still_uses_the_fallback_when_a_key_is_set(self):
@@ -70,7 +71,7 @@ class Gate(unittest.TestCase):
         with mock.patch.dict(os.environ, {"TYPESAFE_API_KEY": "fake"}), \
                 mock.patch.object(spend_guard, "reserve", return_value=(True, "ok")), \
                 mock.patch.object(J, "_fallback_noted", True):
-            self.assertEqual(J.jev("state", {"q": 1}), ANSWER)
+            self.assertEqual(J.jev("state", {"q": 1}, model="@cf/cloudflare/clef"), ANSWER)
         self.assertIn("typesafe", self.urls()[1])
 
 

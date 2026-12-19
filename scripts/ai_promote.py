@@ -916,7 +916,7 @@ def jev_citation_gate(entry: dict, bundle: dict) -> dict | None:
     except ImportError as e:
         entry["jev_cites"] = {"skipped": f"import: {e}"}
         return None
-    if not (os.environ.get("CF_TOKEN") or os.environ.get("CLOUDFLARE_API_TOKEN") or os.environ.get("TYPESAFE_API_KEY")):
+    if not (os.environ.get("SUBQ_API_KEY") or os.environ.get("TYPESAFE_API_KEY") or os.environ.get("CF_TOKEN") or os.environ.get("CLOUDFLARE_API_TOKEN")):
         entry["jev_cites"] = {"skipped": "no-key"}
         return None
     try:

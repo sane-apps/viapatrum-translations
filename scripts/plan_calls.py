@@ -1650,7 +1650,10 @@ def _run_grok(model: str, system: str, user: str, *, composer: bool = False) -> 
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write(user)
     model, effort = base_effort(model)
-    cmd = [CURSOR if composer else GROK, "--prompt-file", str(pf), "-m", model,
+    import uuid
+    expected_id = str(uuid.uuid4())
+    exe = CURSOR if composer else GROK
+    cmd = [exe, "--session-id", expected_id, "--prompt-file", str(pf), "-m", model,
            "--output-format", "json", "--disable-web-search", "--tools", GROK_TOOL_ALLOW]
     if composer:
         cmd.extend(["--permission-mode", "plan"])
@@ -1672,7 +1675,7 @@ def _run_grok(model: str, system: str, user: str, *, composer: bool = False) -> 
             env_out = json.loads(out)
         except ValueError:
             env_out = {}
-    _GROK_USAGE.last = _grok_usage(env_out, t0)
+    _GROK_USAGE.last = _grok_usage(env_out, t0, expected_id, exe)
     if env_out:
         text = str(env_out.get("text") or env_out.get("result") or "")
         return (text or str(env_out)[:2000]), (r.returncode != 0 or bool(env_out.get("is_error")) or not text)
@@ -1893,21 +1896,81 @@ _GROK_USAGE = threading.local()
 GROK_SESSIONS = Path.home() / ".grok" / "sessions"
 
 
-def _grok_usage(env_out: dict, t0: float) -> dict:
-    """Tokens one Grok call used, from its session's usage.json: by the session id in the
-    CLI's JSON when it gives one, else the newest session written in our cwd since t0."""
-    folder = GROK_SESSIONS / str(GROK_CWD).replace("/", "%2F")
-    sid = env_out.get("session_id") or env_out.get("sessionId") if isinstance(env_out, dict) else None
-    paths = [folder / str(sid) / "usage.json"] if sid else sorted(
-        (p for p in folder.glob("*/usage.json") if p.stat().st_mtime >= t0 - 1), key=lambda p: p.stat().st_mtime)[-1:]
-    for p in paths:
-        try:
-            u = json.loads(p.read_text()).get("session") or {}
-            return {"tokens": int(u.get("totalTokens") or 0),
-                    "uncached": int(u.get("totalTokens") or 0) - int(u.get("cachedReadTokens") or 0)}
-        except (OSError, ValueError):
-            pass
-    return {"tokens": None, "uncached": None}
+def _native_result_usage(data, expected_id, cwd):
+    """Single-session CLI result. Even a cancelled run can have real metered turns."""
+    if not isinstance(data,dict) or data.get("type") != "result":
+        return None
+    if not isinstance(expected_id,str) or not re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}",expected_id):
+        return None
+    # All four IDs are populated in the native v2 terminal result.
+    if not (data.get("session_id")==data.get("sessionId")==expected_id
+            and data.get("requestId")==data.get("request_id")
+            and isinstance(data.get("requestId"),str)
+            and re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}",data["requestId"])
+            and data.get("cwd")==str(Path(cwd).resolve())
+            and type(data.get("num_turns")) is int and data["num_turns"] > 0):
+        return None
+    models, usage = data.get("modelUsage"), data.get("usage")
+    if not isinstance(models,dict) or len(models)!=1 or not isinstance(usage,dict):
+        return None
+    model,row = next(iter(models.items()))
+    if not (isinstance(model,str) and model.strip() and isinstance(row,dict)
+            and type(row.get("modelCalls")) is int and row["modelCalls"]==data["num_turns"]):
+        return None
+    cost = 0
+    for snake,alias,per_model in (
+        ("input_tokens","inputTokens","inputTokens"),
+        ("output_tokens","outputTokens","outputTokens"),
+        ("cache_read_input_tokens","cacheReadTokens","cacheReadInputTokens"),
+        ("cache_creation_input_tokens","cacheWriteTokens","cacheCreationInputTokens"),
+    ):
+        values=(usage.get(snake),usage.get(alias),row.get(per_model))
+        if not all(type(v) is int and v>=0 for v in values) or len(set(values))!=1:
+            return None
+        cost += values[0]
+    if type(usage.get("total_tokens")) is not int or cost<=0 or cost!=usage["total_tokens"]:
+        return None
+    return cost, usage["cache_read_input_tokens"], model
+
+
+def _grok_usage(env_out: dict, t0: float, expected_id: str, exe: str) -> dict:
+    """Bind accounting to this call. agent-host may store the session in its service."""
+    empty = {"tokens": None, "uncached": None}
+    if not isinstance(env_out, dict) or not re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", expected_id):
+        return empty
+    ids = {env_out[k] for k in ("session_id","sessionId") if isinstance(env_out.get(k),str)}
+    if ids != {expected_id}:
+        return empty
+    path = GROK_SESSIONS / str(GROK_CWD.resolve()).replace("/", "%2F") / expected_id / "usage.json"
+    try:
+        if path.is_symlink() or path.parent.is_symlink():
+            return empty
+        if path.is_file():
+            if path.stat().st_mtime < t0 - 1:
+                return empty
+            record = json.loads(path.read_text())
+        elif (observed := _native_result_usage(env_out,expected_id,GROK_CWD)) is not None:
+            total,cached,_=observed
+            return {"tokens":total,"uncached":total-cached}
+        else:
+            env = {k:v for k,v in os.environ.items() if k not in ("XAI_API_KEY","GROK_API_KEY","CURSOR_API_KEY")}
+            proc = subprocess.run([exe,"usage",expected_id], capture_output=True, text=True,
+                                  timeout=10, stdin=subprocess.DEVNULL, env=env)
+            if proc.returncode:
+                return empty
+            record = json.loads(proc.stdout)
+            updated = datetime.fromisoformat(str(record["updatedAt"]).replace("Z","+00:00"))
+            if not updated.tzinfo or not t0-1 <= updated.timestamp() <= time.time()+5:
+                return empty
+        if record["sessionId"] != expected_id:
+            return empty
+        u = record["session"]
+        total, cached = u.get("totalTokens"), u.get("cachedReadTokens",0)
+        if type(total) is int and type(cached) is int and total > 0 and 0 <= cached <= total:
+            return {"tokens":total,"uncached":total-cached}
+    except (OSError, TypeError, ValueError, AttributeError, KeyError, OverflowError, subprocess.SubprocessError):
+        pass
+    return empty
 
 
 def _ledger_path() -> Path:

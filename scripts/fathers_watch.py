@@ -39,6 +39,9 @@ REPO = HOME / "SaneApps/clients/translations"
 SITE = HOME / "SaneApps/websites/viapatrum.org"
 LA = HOME / "Library/LaunchAgents"
 LOGS = HOME / "Library/Logs/SaneApps"
+ONLINUX = sys.platform != "darwin"
+if ONLINUX:  # sane-local (8 Dec 2026): the jobs moved off the Mini; their unit logs live here
+    LOGS = HOME / "SaneApps/outputs/watchdog/logs"
 WP = REPO / "outputs/work-pipeline"
 OUT = REPO / "outputs/fathers-watch"
 STATUS = OUT / "status.json"
@@ -86,12 +89,17 @@ def prior_info(name: str) -> dict:
 def live_jobs() -> list[str]:
     """One plist per live job; retired ones are *.plist.disabled or *.bak-*,
     which this glob skips, so a retirement never leaves a stale entry."""
+    if ONLINUX:  # systemd units answered through the launchctl shim (~/.local/share/sane-shims/launchctl)
+        jobs = sorted(l for l in (launchctl_states() or {}) if l.startswith("com.saneapps.fathers-") and l != WATCH_LABEL)
+        return jobs
     jobs = sorted(p.stem for p in LA.glob("com.saneapps.fathers-*.plist") if p.stem != WATCH_LABEL)
     return jobs + [j for j in EXTRA_JOBS if (LA / f"{j}.plist").exists()]
 
 
 def overnight_retired() -> bool:
     """The overnight-quota burn was retired 2026-10-03 (plist renamed .disabled)."""
+    if ONLINUX:
+        return True  # retired 2026-10-03; nothing to look for on Linux
     return not (LA / f"{OVERNIGHT}.plist").exists() and (LA / f"{OVERNIGHT}.plist.disabled").exists()
 
 
@@ -222,6 +230,8 @@ def check_jobs() -> tuple[str, str, dict]:
     states = launchctl_states()
     if states is None:
         return "warn", "launchctl list unavailable", {}
+    if ONLINUX and not jobs:
+        return "warn", "No Fathers jobs visible on Blink. Check the service list.", {}
     info = {"exit": {j: states[j][1] for j in jobs if j in states},
             "running": [j for j in jobs if j in states and states[j][0] != "-"]}
     missing = [j for j in jobs if j not in states]
@@ -246,6 +256,9 @@ def check_jobs() -> tuple[str, str, dict]:
         hints = {"78": " (needs owner: Accessibility for /usr/bin/osascript)"}
         detail = ", ".join(f"{j.split('.')[-1]}={c}{hints.get(c, '')}" for j, c in bad.items())
         return "warn", f"nonzero last exit: {detail}", info
+    if ONLINUX:
+        info["skipped"] = [j for j in jobs if states[j] == ("-", "-")]
+        return "ok", f"{len(jobs)} Fathers jobs visible, {len(info['skipped'])} skipped by conditions", info
     return "ok", f"all {len(jobs)} fathers jobs loaded, last exit 0", info
 
 
@@ -961,6 +974,13 @@ JOB_HEALTH = Path.home() / "SaneApps/infra/SaneProcess/scripts/automation/job_he
 
 
 def _job_health(args: list[str]) -> dict | None:
+    if ONLINUX:  # the Mini and Air are checked where their launchd is: ssh mini (mini-gate verb job_health)
+        try:
+            r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "mini", "job_health", "--json", *args],
+                               capture_output=True, text=True, timeout=170)
+            return json.loads(r.stdout.strip().splitlines()[-1])
+        except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+            return None
     try:
         r = subprocess.run([sys.executable, str(JOB_HEALTH), "--json", *args],
                            capture_output=True, text=True, timeout=150)
@@ -970,8 +990,16 @@ def _job_health(args: list[str]) -> dict | None:
 
 
 def _jobs_result(result: dict | None, where: str) -> tuple[str, str, dict]:
-    if result is None:
-        return "ok", f"{where}: job check not reachable this pass", {}
+    if (not isinstance(result, dict) or not isinstance(result.get("issues"), list)
+            or not isinstance(result.get("jobs"), list) or not (result["issues"] or result["jobs"])):
+        # Missing data cannot clear a real incident. Keep the last message,
+        # never stale issue objects that would trigger a repair.
+        prior = (PRIOR.get("checks") or {}).get("jobs_" + where.lower()) or {}
+        detail = f"{where} job check unavailable"
+        if prior.get("state") == "fail":
+            last = (prior.get("info") or {}).get("last_failure") or prior.get("detail", "")
+            return "fail", f"{detail}. Last failure: {last}", {"last_failure": last}
+        return ("unknown" if where == "Air" and result is None else "warn"), detail, {}
     issues = result.get("issues") or []
     info = {"issues": issues, "jobs_on": len(result.get("jobs") or [])}
     if not issues:
@@ -980,11 +1008,14 @@ def _jobs_result(result: dict | None, where: str) -> tuple[str, str, dict]:
     return "fail", f"{where}: {text}"[:400], info
 
 
+def _mini_args() -> list[str]:
+    # On Blink, check_jobs only sees Linux services. The Mini still owns
+    # fathers-audio-backup. Only avoid duplicate exit reports on the Mac.
+    return ["--host", "mini"] if ONLINUX else ["--skip-exit-prefix", "fathers-"]
+
+
 def check_jobs_mini() -> tuple[str, str, dict]:
-    """Every scheduled job on the Mini is loaded, alive and on time
-    (SaneProcess job_health.py, 2026-10-14). Fathers exit codes are left to
-    check_jobs above, so one failure is not reported twice."""
-    return _jobs_result(_job_health(["--skip-exit-prefix", "fathers-"]), "Mini")
+    return _jobs_result(_job_health(_mini_args()), "Mini")
 
 
 def check_jobs_air() -> tuple[str, str, dict]:
@@ -1201,7 +1232,7 @@ def heal_jobs(results: dict, heals: list[str]) -> None:
     jobs.json marks on that is not loaded. Anything else waits for a person."""
     issues = ((results.get("jobs_mini") or {}).get("info") or {}).get("issues") or []
     if any("job-run.sh" in i["text"] for i in issues):
-        r = _job_health(["--wrap", "--skip-exit-prefix", "fathers-"])
+        r = _job_health(["--wrap", *_mini_args()])
         heals.append("wrapped unwrapped jobs" if r is not None else "job wrap failed")
     agents = Path.home() / "Library/LaunchAgents"
     disabled = None
@@ -1293,6 +1324,8 @@ def main() -> int:
         now = now_iso()
         alerts = []
         for name, aid in ALERTS.items():
+            if name == "jobs_air" and results[name]["state"] == "unknown":
+                continue  # The Air may be asleep. A prior failure stays open above.
             if results[name]["state"] != "ok":
                 first = (prior_alerts.get(aid) or {}).get("first_seen", now)
                 alerts.append({"id": aid, "severity": results[name]["state"],

@@ -8,7 +8,7 @@ fresh() {  # model purpose [provider]: receipt with that purpose younger than 3 
   local slug f
   slug=$(echo "$1" | tr '/@' '__')
   f=$(ls -t "$RECEIPTS"/*-"${3:-cf}"-"$slug".json 2>/dev/null | xargs grep -l "\"purpose\": *\"$2\"" 2>/dev/null | head -1)
-  [ -n "$f" ] && [ $(( $(date +%s) - $(stat -f %m "$f") )) -lt 10800 ]
+  [ -n "$f" ] && [ $(( $(date +%s) - $(stat -c %Y "$f") )) -lt 10800 ]
 }
 refresh() {  # model purpose [kwargs] [provider] [label]; returns 1 when the smoke fails
   fresh "$1" "$2" "${4:-cf}" && return 0

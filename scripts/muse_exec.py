@@ -17,7 +17,7 @@ import fcntl, os, subprocess, sys, tempfile, time
 from pathlib import Path
 
 MUSE = os.path.expanduser("~/.local/bin/muse")
-MODELS = {"muse-wonder-full-1.0", "muse-wonder-1.0", "muse-spark-1.3", "muse-ember-1.0"}   # `muse exec --list-models`, 19 Nov 2026
+MODELS = {"muse-wonder-full-1.0", "muse-wonder-1.0", "muse-spark-1.3", "muse-ember-1.0", "muse-ember-1.1"}   # `muse exec --list-models`, 19 Nov 2026
 EFFORTS = {"minimal", "low", "medium", "high", "xhigh", "max"}
 WORK = Path(os.path.expanduser("~/.cache/muse-exec"))
 MAX_AT_ONCE = int(os.environ.get("MUSE_EXEC_MAX", "3"))

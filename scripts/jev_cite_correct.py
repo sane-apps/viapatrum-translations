@@ -340,7 +340,7 @@ def propose_verse(clause: str, greek: str, cf_token: str) -> tuple | None:
     return refs[0] if refs else None
 
 
-SECOND_VERIFIER = "@cf/cloudflare/clef"
+SECOND_VERIFIER = "typesafe/jev"  # Independent second family ($0.042/1M); replaces retired card-billed Clef ($0.24/1M)
 AGREE_CONF = 0.5   # both verifiers say "supports" at least this sure
 
 

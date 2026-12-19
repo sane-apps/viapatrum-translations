@@ -586,6 +586,30 @@ class Waiting(unittest.TestCase):
         with mock.patch.object(pc, "AGY_CWD", home / "lane" / "work"), mock.patch.object(pc, "desktop_session", lambda: False):
             self.assertFalse(pc.agy_signed_in())                        # plain ssh: the owner's keychain is out of reach
 
+    def test_single_session_native_cancelled_bill_is_checked_independently_of_success(self):
+        import copy
+        sid="11111111-2222-4333-8444-111111111111"
+        req="21111111-2222-4333-8444-111111111111"
+        row=dict(inputTokens=10,outputTokens=7,cacheReadInputTokens=20,cacheCreationInputTokens=2,modelCalls=2)
+        response=dict(session_id=sid,sessionId=sid,requestId=req,request_id=req,cwd=str(__import__("pathlib").Path("/tmp").resolve()),
+            usage=dict(input_tokens=10,inputTokens=10,output_tokens=7,outputTokens=7,
+                cache_read_input_tokens=20,cacheReadTokens=20,cache_creation_input_tokens=2,cacheWriteTokens=2,total_tokens=39),
+            num_turns=2,modelUsage={"grok-4.7":row},type="result",stopReason="cancelled",subtype="error")
+        def observe(data):
+            return pc._native_result_usage(data,sid,"/tmp")
+        self.assertEqual(observe(response),(39,20,"grok-4.7"))
+        for wrong in ({"session_id":req},{"requestId":sid},{"cwd":"/home"},{"num_turns":0},{"num_turns":True},
+                      {"type":"progress"},{"modelUsage":{}},{"usage":{}},{"modelUsage":{"one":row,"two":row}}):
+            self.assertIsNone(observe({**response,**wrong}))
+        for key in response["usage"]:
+            broken=copy.deepcopy(response)
+            broken["usage"][key]+=1
+            self.assertIsNone(observe(broken))
+        for key in row:
+            broken=copy.deepcopy(response)
+            broken["modelUsage"]["grok-4.7"][key]+=1
+            self.assertIsNone(observe(broken))
+
     def test_grok_and_cursor_usage_panels_are_parsed(self):
         # Panel text as captured on the Mini, 2026-11-11 3:11 PM ET.
         now = datetime(2026, 11, 11, 20, 11, tzinfo=timezone.utc)
@@ -1614,6 +1638,23 @@ class IncludedWaterfall(unittest.TestCase):
         room = {"five_hour": {"used_percentage": 0}, "seven_day": {"used_percentage": 20}}
         self.assertEqual(pc._clear_agy_pauses_with_room({"agy-claude": room}), [])
         self.assertFalse(pc.door_open(self.SON))
+
+
+class SessionUsageTests(unittest.TestCase):
+    def test_worker_usage_must_match_request_and_current_reply(self):
+        sid = "01234567-1234-4234-8234-123456789abc"
+        now = datetime.now(timezone.utc)
+        reply = mock.Mock(returncode=0,stdout=json.dumps(dict(sessionId=sid,updatedAt=now.isoformat(),
+                             session=dict(totalTokens=200,cachedReadTokens=50))))
+        with mock.patch.object(pc,"GROK_SESSIONS",Path(TMP)/"sessions"), mock.patch.object(
+                pc.subprocess,"run",return_value=reply) as run:
+            for bad in ({} ,{"session_id":"../artifacts"},{"sessionId":sid,"session_id":"bogus"}):
+                self.assertIsNone(pc._grok_usage(bad,now.timestamp(),sid,"native")["tokens"])
+            run.assert_not_called()
+            self.assertEqual(pc._grok_usage({"sessionId":sid},now.timestamp(),sid,"native"),
+                             {"tokens":200,"uncached":150})
+            self.assertEqual(run.call_args[0][0],["native","usage",sid])
+            self.assertIsNone(pc._grok_usage({"sessionId":sid},now.timestamp()+120,sid,"native")["tokens"])
 
 
 class PlanHostAdapters(unittest.TestCase):
