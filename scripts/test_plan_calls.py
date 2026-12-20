@@ -1700,10 +1700,11 @@ class SelectRolesTest(unittest.TestCase):
     """Owner 18 Dec 2026: Neon medium drafts by default, never Carbon, and work never stalls on one spent plan."""
     NOW = datetime(2026, 12, 18, 23, 0, tzinfo=timezone.utc)
 
-    def _roles(self, used: dict):
+    def _roles(self, used: dict, nim: bool = True):
         t = self.NOW.timestamp()
         meters = {k: {"seven_day": {"used_percentage": v, "resets_at": t + 48 * 3600}} for k, v in used.items()}
         with mock.patch.object(pc, "meter", side_effect=lambda k, n=None: meters.get(k, {})), \
+                mock.patch.object(pc, "nim_receipt_live", return_value=nim), \
                 mock.patch.object(pc, "paused_until", return_value=None), \
                 mock.patch.object(pc, "_budget_wait", return_value=0), \
                 mock.patch.object(pc.sys, "platform", "linux"):
@@ -1733,6 +1734,26 @@ class SelectRolesTest(unittest.TestCase):
         self.assertEqual(r["checkers"], pc.GROK_LANE_MODEL + "," + pc.NEMOTRON)
         self.assertEqual(r["referee"], "codex")
         self._no_self_check(r)
+
+    def test_degraded_nemotron_without_live_receipt_is_never_picked(self):
+        live = self._roles({"agy-gemini": 100, "agy-claude": 38, "claude": 80, "grok": 68, "codex": 50}, nim=False)
+        self.assertNotIn("nemotron", live["checkers"] + live["readers"], live)
+        self.assertNotEqual(live["note"], "all open", live)
+        r = self._roles({"agy-gemini": 40, "agy-claude": 40, "claude": 40, "grok": 40, "codex": 40}, nim=False)
+        self.assertEqual(r["checkers"], "claude-sonnet-5-5," + pc.GROK_LANE_MODEL)
+        if r["referee"] == pc.NEMOTRON:
+            self.assertTrue(r["note"].startswith("no referee open"), r)
+
+    def test_nim_receipt_live_reads_expires_at(self):
+        with tempfile.TemporaryDirectory() as d:
+            slug = pc.NEMOTRON.replace("/", "_")
+            f = Path(d) / f"20261218T220000Z-nvidia-{slug}.json"
+            with mock.patch.object(pc, "RECEIPTS_DIR", Path(d)):
+                self.assertFalse(pc.nim_receipt_live(pc.NEMOTRON, self.NOW))
+                f.write_text(json.dumps({"expires_at": "2026-12-19T02:00:00Z"}))
+                self.assertTrue(pc.nim_receipt_live(pc.NEMOTRON, self.NOW))
+                f.write_text(json.dumps({"expires_at": "2026-12-18T22:59:00Z"}))
+                self.assertFalse(pc.nim_receipt_live(pc.NEMOTRON, self.NOW))
 
     def test_spent_gemini_and_antigravity_claude_use_the_claude_plan(self):
         r = self._roles({"agy-gemini": 100, "agy-claude": 100, "claude": 50, "grok": 50, "codex": 50})

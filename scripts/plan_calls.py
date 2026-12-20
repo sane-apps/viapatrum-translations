@@ -781,6 +781,23 @@ def role_family(model: str) -> str:
     return low.rsplit("/", 1)[-1]
 
 
+RECEIPTS_DIR = Path(os.environ.get("LLM_RECEIPTS_DIR") or Path.home() / "SaneApps/infra/SaneProcess/outputs/llm-api-research")
+
+
+def nim_receipt_live(model: str, now: datetime) -> bool:
+    """A free NIM model is open only while a smoked receipt for it is unexpired. 20 Dec 2026: NVIDIA marked
+    Nemotron DEGRADED (HTTP 400), the smoke failed every tick, yet it was picked as checker and all 7 lanes died."""
+    slug = model.replace("/", "_").replace("@", "_")
+    for f in sorted(RECEIPTS_DIR.glob(f"*-nvidia-{slug}.json"), reverse=True)[:5]:
+        try:
+            exp = datetime.fromisoformat(json.loads(f.read_text())["expires_at"].replace("Z", "+00:00"))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if exp > now:
+            return True
+    return False
+
+
 def lane_usable(model: str, now: datetime | None = None) -> bool:
     now = now or _now()
     if not model or BANNED_MODEL.search(model):
@@ -788,7 +805,7 @@ def lane_usable(model: str, now: datetime | None = None) -> bool:
     if model.startswith(CURSOR_PREFIX) and sys.platform.startswith("linux"):
         return False
     if model.startswith("nvidia/"):
-        return True
+        return nim_receipt_live(model, now)
     return plan_of(model) is not None and _effective_block(model, now) is None and not tight(model, now)
 
 
