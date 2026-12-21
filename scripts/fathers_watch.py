@@ -397,6 +397,20 @@ def lane_idle(name: str, within_s: int = 3600) -> bool:
     return LANE_WAIT_MARK in tail[-1] and site_build_running()
 
 
+def recert_held() -> bool:
+    if not ONLINUX or (launchctl_states() or {}).get("com.saneapps.fathers-recert") != ("-", "-"):
+        return False
+    try:
+        with (LOGS / "fathers-recert.out.log").open("rb") as log:
+            stat = os.fstat(log.fileno())
+            if not 0 <= time.time() - stat.st_mtime <= 45 * 60:
+                return False
+            log.seek(max(0, stat.st_size - 128))
+            return log.read().splitlines()[-1:] == [b"Brownsville focus recert hold"]
+    except OSError:
+        return False
+
+
 def check_lanes() -> tuple[str, str, dict]:
     alive, idle = [], []
     for f in sorted(WP.glob("lane-*.pid")):
@@ -414,6 +428,8 @@ def check_lanes() -> tuple[str, str, dict]:
         return "ok", f"lanes paused by the daily spending cap; {len(alive)} finishing current work ({pause[:140]})", info
     if pause:
         return "ok", f"lanes paused by owner; {len(alive)} finishing current work", info
+    if not alive and recert_held():
+        return "ok", "Brownsville focus holds recert", info
     working = len(alive) + len(idle)
     if not working:
         return "fail", f"no recert lane running (expected {want})", info
@@ -492,6 +508,8 @@ def lanes_idle_by_design() -> str:
             alive.append(name)
         except (OSError, ValueError):
             idle += lane_idle(name)
+    if not alive and recert_held():
+        return "Brownsville focus holds recert"
     if alive or idle < expected_lanes():
         return ""
     return ("finish list on, nothing eligible to start" if (WP / "finish_only.json").exists()
@@ -796,14 +814,17 @@ def check_beliefs() -> tuple[str, str, dict]:
 def check_recert() -> tuple[str, str, dict]:
     """Recert tick log: ticking, receipts refreshing, status site deploying."""
     log = LOGS / "fathers-recert.out.log"
+    held = recert_held()
     tl = timed_lines(log)
     if not tl:
+        if held:
+            return "ok", "Brownsville focus holds recert", {"held": True}
         return "warn", "no recert tick log", {}
     now = time.time()
     problems = []
     real = [ts for ts, line in tl if not BUSY_RE.match(line)]  # a BUSY tick did no work
     age_min = (now - (real[-1] if real else tl[0][0])) / 60
-    if age_min > 75:
+    if age_min > 75 and not held:
         problems.append(f"recert tick log silent {age_min:.0f} min")
     # A refresh is retried every tick; one failure is noise, two in a row
     # within the last 4 h means lanes lose that model when its receipt expires.
@@ -821,6 +842,8 @@ def check_recert() -> tuple[str, str, dict]:
     info = {"last_tick_min": round(age_min), "receipts": {k: v[-1] for k, v in last2.items()}}
     if problems:
         return "warn", "; ".join(problems), info
+    if held:
+        return "ok", "Brownsville focus holds recert", {**info, "held": True}
     return "ok", f"last tick {age_min:.0f} min ago", info
 
 

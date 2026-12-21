@@ -66,6 +66,31 @@ class WatchTestBase(unittest.TestCase):
 
 
 class JobsTests(WatchTestBase):
+    @mock.patch.object(W, "ONLINUX", True)
+    def test_recert_skip_needs_recent_focus_evidence(self):
+        label = "com.saneapps.fathers-recert"
+        self.states[label] = ("-", "-")
+        log = self.logs / "fathers-recert.out.log"
+        self.write_queue({"book": {"result": "held", "at": "2020-01-01T00:00:00"}})
+        checks = [W.check_lanes, W.check_progress, W.check_certified, W.check_recert]
+
+        def states():
+            return [check()[0] for check in checks]
+
+        stalled = ["fail", "warn", "warn", "warn"]
+        self.assertEqual(states(), stalled)
+        log.write_text(f"{hhmmss(9000)} tick\nBrownsville focus recert hold\n")
+        self.assertEqual(states(), ["ok"] * 4)
+        self.states[label] = ("-", "1")
+        self.assertEqual(states(), stalled)
+        self.states[label] = ("-", "-")
+        os.utime(log, (time.time() - 5400,) * 2)
+        self.assertEqual(states(), stalled)
+        log.write_text("Brownsville focus recert hold\nBrownsville focus recert original\n")
+        self.assertEqual(states(), stalled)
+        log.write_text(f"{hhmmss(120)} status site deploy FAILED\nBrownsville focus recert hold\n")
+        self.assertEqual(W.check_recert()[0], "warn")
+
     def test_empty_linux_job_list_cannot_pass(self):
         self.states.clear()
         self.states[W.WATCH_LABEL] = ("-", "0")
