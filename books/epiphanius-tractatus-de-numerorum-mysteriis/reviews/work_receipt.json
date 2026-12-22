@@ -1,0 +1,87 @@
+{
+ "slug": "epiphanius-tractatus-de-numerorum-mysteriis",
+ "pipeline": "work_pipeline",
+ "drafter": "agy/gemini-4-neon-medium",
+ "checkers": [
+  "claude-sonnet-5-6",
+  "grok-4.7"
+ ],
+ "boundary_moves": [
+  {
+   "from": "u01-rem-early",
+   "to": "u01-rem-mid",
+   "moved_chars": 151,
+   "moved_start": "Ἕκτον\nὤφθη τῷ Ἀβραάμ· ἅπαξ εἰς Χαῤῥὰν *** τρίτον καθ' ὕπνους"
+  },
+  {
+   "from": "u01-rem-mid",
+   "to": "u01-rem-close",
+   "moved_chars": 116,
+   "moved_start": "Ἑπτὰ τοῦ ἁγίου Πνεύματος τὰ χαρίσματα·\nπνεῦμα σοφίας, πνεῦμα"
+  }
+ ],
+ "brief_sha256": "29c263c7e3125de2d438fa8a71f856ec18ff32f4e0796aaa32bb776e8c3351a3",
+ "followability": [
+  3,
+  3
+ ],
+ "reader_bar": "min>=3.0; mean waived (reader edits off, owner 2026-10-06)",
+ "applied": "2026-12-22T17:14:38Z",
+ "readers": [
+  "claude-sonnet-5-6",
+  "grok-4.7"
+ ],
+ "referee": "codex",
+ "sections": [
+  {
+   "section": "u01-open",
+   "source_sha256": "dacca5c228f0e197904de8686ffb09f7ec56cce654d0814e9efd11854a7ccf1a",
+   "english_sha256": "2e698d5321be5280a085523159be68fdc3dc8bd794568c03a9ffe2d495871f7d",
+   "justification": "reviews/justifications/u01-open.json",
+   "checkers": [
+    "claude-sonnet-5-6",
+    "grok-4.7"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-early",
+   "source_sha256": "5c9f909015820ae36130f0116ccbfb82fed959f7c97705b90c63567728e70c64",
+   "english_sha256": "74a6e05997832d4982f8a8947ed87b4fb91f15a5dc0f7fa0f8e17f83ae0e2e5b",
+   "justification": "reviews/justifications/u01-rem-early.json",
+   "checkers": [
+    "claude-sonnet-5-6",
+    "grok-4.7"
+   ],
+   "drafter": "muse"
+  },
+  {
+   "section": "u01-rem-mid",
+   "source_sha256": "f8e52f6644f7410d9420bb84baaa8edeb7c4351edd12a8f758801a75663283d6",
+   "english_sha256": "9d4ec350363107b2b33f33f9875caeefe077cb435c03e1c6eca1bbd87aa2ea1e",
+   "justification": "reviews/justifications/u01-rem-mid.json",
+   "checkers": [
+    "claude-sonnet-5-6",
+    "grok-4.7"
+   ],
+   "drafter": "agy/gemini-4-neon-medium"
+  },
+  {
+   "section": "u01-rem-close",
+   "source_sha256": "7dca4fa39d6b18d7b14ed1f85eea1b0a201a1645b5c1ec5b4ea4d541cbd52b80",
+   "english_sha256": "18eb6c56092b853f5d70989cb1870e19494365f40d1e4f1b060a126e1a6e9456",
+   "justification": "reviews/justifications/u01-rem-close.json",
+   "checkers": [
+    "claude-sonnet-5-6",
+    "grok-4.7"
+   ],
+   "drafter": "muse"
+  }
+ ],
+ "ref_gate": {
+  "references": 20,
+  "replaced": 0,
+  "removed": 0,
+  "kept_flagged": 0
+ }
+}
