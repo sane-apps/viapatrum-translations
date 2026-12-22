@@ -2,7 +2,7 @@
 
 Same four ways as https://viapatrum.org/contribute/
 
-1. [Donate](https://github.com/sponsors/MrSaneApps)
+1. [Donate](https://github.com/sponsors/MrSaneApps). Gifts go to SaneApps LLC and fund Via Patrum, SaneCite and SaneApps development. To choose one, email hi@saneapps.com.
 2. [Buy a Mac app](https://saneapps.com) — one-time purchase, no subscription
 3. [Point an AI at a slice](docs/START_HERE.md) — copy that file into your AI
 4. [Spot-check the Greek or Latin](https://github.com/sane-apps/viapatrum-translations/issues/new?template=correction.yml)
