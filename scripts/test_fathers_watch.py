@@ -91,6 +91,30 @@ class JobsTests(WatchTestBase):
         log.write_text(f"{hhmmss(120)} status site deploy FAILED\nBrownsville focus recert hold\n")
         self.assertEqual(W.check_recert()[0], "warn")
 
+    @mock.patch.object(W, "ONLINUX", True)
+    def test_recert_hold_survives_a_reboot(self):
+        """2026-12-23: the 4:51 AM reboot cleared systemd's skip record, so a held recert read as
+        "no recert lane running" and popped up on the Air until the first tick 25 min later."""
+        self.states["com.saneapps.fathers-recert"] = ("-", "0")  # not run since boot
+        log = self.logs / "fathers-recert.out.log"
+        log.write_text("Brownsville focus recert hold\n")
+        now = time.time()
+
+        def held(boot_ago, log_ago):
+            os.utime(log, (now - log_ago,) * 2)
+            with mock.patch.object(W, "boot_time", return_value=now - boot_ago):
+                return W.recert_held()
+
+        self.assertTrue(held(18 * 60, 47 * 60))  # the real gap: last tick 29 min before boot
+        self.assertFalse(held(50 * 60, 60 * 60))  # the first tick is overdue
+        self.assertFalse(held(18 * 60, 90 * 60))  # ticks had already stopped before the reboot
+        self.assertFalse(held(18 * 60, 5 * 60))   # it ran since boot and was not skipped
+        self.states["com.saneapps.fathers-recert"] = ("-", "1")
+        self.assertFalse(held(18 * 60, 47 * 60))  # failed since boot
+        self.states["com.saneapps.fathers-recert"] = ("-", "0")
+        log.write_text("Brownsville focus recert original\n")
+        self.assertFalse(held(18 * 60, 47 * 60))
+
     def test_empty_linux_job_list_cannot_pass(self):
         self.states.clear()
         self.states[W.WATCH_LABEL] = ("-", "0")
@@ -255,6 +279,13 @@ class QueueTests(WatchTestBase):
         self.assertEqual(W.expected_lanes(), 6)  # plans: C1, C2, E1, A1, B1, D1
         (self.wp / "lane-profile").write_text("plans-free\n")
         self.assertEqual(W.expected_lanes(), 3)  # C1, A1, B1
+
+    def test_lanes_started_one_per_line_are_counted(self):
+        """2026-12-23: the runner starts `lane A1` and `lane C2` without a loop; the count fell back to 6."""
+        (self.wp.parent.parent / "scripts/run-recert-lanes.sh").write_text(
+            'lane() {\n  local name="$1"\n}\n# lane that is not running\n'
+            "lane A1 --limit 3\nlane C2 --unpublished --limit 3\n")
+        self.assertEqual(W.expected_lanes(), 2)
 
 
 class JobHealthTests(WatchTestBase):

@@ -327,7 +327,7 @@ PROFILE_TEST = re.compile(r'\[ "\$PROFILE" (!?=) ([\w-]+) \]')
 
 
 def expected_lanes() -> int:
-    """Lane count from run-recert-lanes.sh (`for n in 1 2; do lane C$n ...`) for the
+    """Lane count from run-recert-lanes.sh (`for n in 1 2; do lane C$n ...`, `lane A1 ...`) for the
     current lane profile. 2026-11-07: plans-free starts two lanes, but the count ignored
     the `if [ "$PROFILE" != plans-free ]` block and expected 5, so it warned every tick."""
     try:
@@ -363,6 +363,8 @@ def expected_lanes() -> int:
         m = re.match(r"for n in ([0-9 ]+); do lane ", s)
         if m and not any(skip):
             n += len(m.group(1).split())
+        elif re.match(r"lane [A-Z]\d+ --", s) and not any(skip):  # `lane A1 --limit 3` (2026-12-20)
+            n += 1
     return n or 6
 
 
@@ -397,13 +399,30 @@ def lane_idle(name: str, within_s: int = 3600) -> bool:
     return LANE_WAIT_MARK in tail[-1] and site_build_running()
 
 
+def boot_time() -> float:
+    """Epoch of the last boot (Linux), or 0."""
+    try:
+        return float(re.search(r"^btime (\d+)", Path("/proc/stat").read_text(), re.M)[1])
+    except (OSError, TypeError):
+        return 0.0
+
+
 def recert_held() -> bool:
-    if not ONLINUX or (launchctl_states() or {}).get("com.saneapps.fathers-recert") != ("-", "-"):
+    """The last recert tick was skipped by the Brownsville hold. A reboot clears systemd's skip
+    record, so until the first tick (25 min after boot) the last tick before the boot counts
+    (2026-12-23: the nightly reboot made a held recert look down)."""
+    state = (launchctl_states() or {}).get("com.saneapps.fathers-recert") if ONLINUX else None
+    if state not in (("-", "-"), ("-", "0")):
         return False
     try:
         with (LOGS / "fathers-recert.out.log").open("rb") as log:
             stat = os.fstat(log.fileno())
-            if not 0 <= time.time() - stat.st_mtime <= 45 * 60:
+            now, boot = time.time(), boot_time()
+            if state == ("-", "0"):  # no skip on record: only right after a boot, before the first tick
+                if not stat.st_mtime < boot <= now <= boot + 45 * 60:
+                    return False
+                now = boot
+            if not 0 <= now - stat.st_mtime <= 45 * 60:
                 return False
             log.seek(max(0, stat.st_size - 128))
             return log.read().splitlines()[-1:] == [b"Brownsville focus recert hold"]
