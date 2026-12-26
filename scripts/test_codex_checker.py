@@ -63,7 +63,7 @@ Path(args[args.index("--output-last-message")+1]).write_text(os.environ["TEST_RE
         env = dict(os.environ, WP_CHECKERS=",".join(PAIR))
         env.pop("WP_FALLBACK", None)
         result = subprocess.check_output(
-            [sys.executable, "-c", "import work_pipeline as w; print(repr(w.FALLBACK))"],
+            [sys.executable, "-c", "import _testenv, work_pipeline as w; print(repr(w.FALLBACK))"],
             cwd=Path(__file__).resolve().parent, env=env, text=True)
         self.assertEqual(result.strip(), "''")
 

@@ -1,8 +1,12 @@
 """Unit tests for pipeline/work_lint.py. Run: python3 -m unittest pipeline.test_work_lint -q
 (also collected by pytest if installed)."""
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pipeline import work_lint as wl
 
@@ -119,6 +123,7 @@ class WorkLintTests(unittest.TestCase):
         for term, chosen, banned, support, near_miss in cases:
             brief = {"glossary": [{"source_term": term, "english": chosen, "banned": [banned]}]}
             text = f"{chosen} and {banned}."
+
             def errors(src, english):
                 return rules([{**S(english), "source": src}], brief, "glossary")
 
