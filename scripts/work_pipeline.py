@@ -793,7 +793,7 @@ def section_gate(j: dict, brief: dict) -> list[str]:
     # forbids the right word: "the Virgin" banned with "virgin" chosen fired on
     # every correct "the virgin" (2026-10-06: 108 sections held on such bans).
     gloss = [{**g, "banned": [b for b in g.get("banned") or [] if not ban_contains_choice(b, g.get("english"))]}
-             for g in applicable_glossary(brief, src)]
+             for g in applicable_glossary(brief, src, b)]
     for g in gloss:
         for bad in g.get("banned") or []:
             # hard gate only for distinctive calques; single-word bans are not

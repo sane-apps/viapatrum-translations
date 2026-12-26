@@ -424,7 +424,25 @@ def _common_word_in_source(bad: str, toks: list) -> bool:
     return False
 
 
-def applicable_banned(entry: dict, glossary: list, source: str | None = None) -> list[str]:
+# These renderings need evidence on both sides. In particular, aquae alone
+# can be singular ("of water"), but segregatae aquae agrees in the plural.
+_DISTINCT_SENSES = {
+    ("αντιχριστοσ", "the devil"): r"\bδιαβολ(?:οσ|ου|ω|ον)\b",
+    ("ευωνυμοσ", "present life"): r"\bπαροντοσ βιου\b",
+    ("aqua", "the waters"): r"\b(?:aquas|aquis|aquarum|segregatae aquae)\b",
+}
+
+
+def _separate_rendering(entry: dict, bad: str, tokens: list[str], text: str) -> bool:
+    pattern = _DISTINCT_SENSES.get((fold(entry.get("source_term")), bad.casefold()))
+    chosen = (entry.get("english") or "").strip()
+    if not pattern or not chosen or not re.search(rf"\b{re.escape(chosen)}\b", text, re.I):
+        return False
+    occurrences = len(re.findall(rf"\b{re.escape(bad)}\b", text, re.I))
+    return 0 < occurrences <= len(re.findall(pattern, " ".join(tokens)))
+
+
+def applicable_banned(entry: dict, glossary: list, source: str | None = None, text: str = "") -> list[str]:
     """The banned renderings of one glossary entry that apply to this section.
 
     - Never ban a phrase another entry of the same brief fixes as its English
@@ -455,12 +473,12 @@ def applicable_banned(entry: dict, glossary: list, source: str | None = None) ->
     if present is False:
         return []
     toks = re.findall(r"\w+", fold(source))
-    return [b for b in banned if not _common_word_in_source(b, toks)]
+    return [b for b in banned if not _common_word_in_source(b, toks) and not _separate_rendering(entry, b, toks, text)]
 
 
-def applicable_glossary(brief: dict | None, source: str | None = None) -> list[dict]:
+def applicable_glossary(brief: dict | None, source: str | None = None, text: str = "") -> list[dict]:
     gl = [g for g in (brief or {}).get("glossary") or [] if isinstance(g, dict)]
-    return [{**g, "banned": applicable_banned(g, gl, source)} for g in gl]
+    return [{**g, "banned": applicable_banned(g, gl, source, text)} for g in gl]
 
 
 def rule_glossary(sec, brief):
@@ -475,7 +493,7 @@ def rule_glossary(sec, brief):
     text = sec["text"]
     # A section's own source (when given) decides which bans apply: a banned
     # rendering of Ἱερουσαλήμ means nothing in a section without Jerusalem.
-    for entry in applicable_glossary(brief, sec.get("source")):
+    for entry in applicable_glossary(brief, sec.get("source"), text):
         for bad in entry.get("banned") or []:
             if not bad:
                 continue

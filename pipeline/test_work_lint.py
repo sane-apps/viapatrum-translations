@@ -110,6 +110,26 @@ class WorkLintTests(unittest.TestCase):
         self.assertEqual(f[0]["severity"], "error")
         self.assertEqual(f[0]["quote"], "Ventriloquist")
 
+    def test_glossary_distinguishes_neighboring_terms(self):
+        cases = [
+            ("ἀντίχριστος", "final deceiver", "the devil", "ὁ διάβολος", "ἡ διαβολή"),
+            ("Εὐώνυμος", "left hand", "present life", "τοῦ παρόντος βίου", "παρόντος τοῦ κυρίου"),
+            ("aqua", "water", "the waters", "segregatae aquae", "laudes aquae"),
+        ]
+        for term, chosen, banned, support, near_miss in cases:
+            brief = {"glossary": [{"source_term": term, "english": chosen, "banned": [banned]}]}
+            text = f"{chosen} and {banned}."
+            def errors(src, english):
+                return rules([{**S(english), "source": src}], brief, "glossary")
+
+            with self.subTest(term=term):
+                source = f"{term} {support}"
+                self.assertFalse(errors(source, text))
+                self.assertTrue(errors(None, text))
+                self.assertTrue(errors(f"{term} {near_miss}", text))
+                self.assertTrue(errors(source, banned + "."))
+                self.assertTrue(errors(source, text + " " + banned + "."))
+
     def test_glossary_whole_word(self):
         brief = {"glossary": [{"source_term": "x", "english": "medium", "banned": ["belly-myth"]}]}
         self.assertFalse(rules([S("the belly-mythology")], brief, "glossary"))
