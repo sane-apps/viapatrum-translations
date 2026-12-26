@@ -82,7 +82,7 @@ FATHERS_GEMINI_PREP=1 python3 scripts/overnight_quota.py --lanes both --agent ov
 # or:  … overnight_quota.py --lanes both --enable-gemini
 ```
 
-Config: `docs/LLM_LANE_CONFIG.json` → `lanes.gemini` (`enabled` defaults **false**). Project note: store `docs/gemini-prep-lane.md`.
+Config: `docs/LLM_LANE_CONFIG.json` → `lanes.gemini` (`enabled` defaults **false**). See `docs/LLM_API_SETUP.md` for the prep and checker roles.
 
 ## What checkers must verify
 
