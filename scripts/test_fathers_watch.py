@@ -369,7 +369,8 @@ class JobHealthTests(WatchTestBase):
 class AlertLogTests(WatchTestBase):
     def run_main(self):
         W.PRIOR = {}
-        with mock.patch("builtins.print"):
+        # An empty job list: these tests must not depend on which jobs are paused today.
+        with mock.patch("builtins.print"), mock.patch.object(W, "JOBS_REGISTRY", self.out / "no-jobs.json"):
             self.assertEqual(W.main(), 0)
         return json.loads((self.out / "status.json").read_text())
 
@@ -593,12 +594,14 @@ class HeldJobs(unittest.TestCase):
     def test_check_of_a_job_marked_off_is_on_hold(self):
         import json as _json, tempfile as _tf
         with _tf.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
-            _json.dump({"mini": {"fathers-e2e": {"state": "off"}, "fathers-beliefs": {"state": "on"}}}, fh)
+            _json.dump({"mini": {"fathers-e2e": {"state": "off"}, "fathers-beliefs": {"state": "on"},
+                                 "fathers-recert": {"state": "moved", "paused": "retired"}}}, fh)
         old = W.JOBS_REGISTRY
         try:
             W.JOBS_REGISTRY = Path(fh.name)
             self.assertTrue(W.job_off("fathers-e2e"))
             self.assertFalse(W.job_off("fathers-beliefs"))
+            self.assertTrue(W.job_off(W.HELD_BY_JOB["lanes"]))  # 27 Dec 2026: "no recert lane running" on a retired job
             self.assertFalse(W.job_off("not-listed"))
             W.JOBS_REGISTRY = Path("/nonexistent/jobs.json")
             self.assertFalse(W.job_off("fathers-e2e"))  # unreadable registry keeps alerting

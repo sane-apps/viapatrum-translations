@@ -1097,6 +1097,7 @@ CHECKS = {
 # A check whose job jobs.json marks "off" (owner hold, e.g. 2026-10-21 Via Patrum pause,
 # 2026-10-23 Cloudflare AI off) reports "on hold" instead of alerting every pass on a job
 # that is meant to be stopped. Turning the job back on brings the check back.
+# "paused" counts too: 27 Dec 2026, recert and held review retired when Via Patrum moved to Amazon Bedrock.
 HELD_BY_JOB = {
     "broker": "cf-batch-broker",
     "audio": "fathers-audio-next",
@@ -1104,6 +1105,10 @@ HELD_BY_JOB = {
     "ship_auto": "fathers-ship-auto",
     "beliefs": "fathers-beliefs",
     "recert": "fathers-recert",
+    "lanes": "fathers-recert",
+    "progress": "fathers-recert",
+    "certified": "fathers-recert",
+    "held_review": "fathers-held-review",
     "e2e": "fathers-e2e",
 }
 JOBS_REGISTRY = Path.home() / "SaneApps/infra/SaneProcess/scripts/automation/jobs.json"
@@ -1111,8 +1116,8 @@ JOBS_REGISTRY = Path.home() / "SaneApps/infra/SaneProcess/scripts/automation/job
 
 def job_off(label: str) -> bool:
     try:
-        return (json.loads(JOBS_REGISTRY.read_text(encoding="utf-8")).get("mini", {})
-                .get(label, {}).get("state") == "off")
+        spec = json.loads(JOBS_REGISTRY.read_text(encoding="utf-8")).get("mini", {}).get(label, {})
+        return spec.get("state") == "off" or bool(spec.get("paused"))
     except (OSError, ValueError):
         return False  # unreadable registry: keep alerting
 
@@ -1350,7 +1355,7 @@ def main() -> int:
         results: dict = {}
         for name, fn in CHECKS.items():
             if name in HELD_BY_JOB and job_off(HELD_BY_JOB[name]):
-                results[name] = {"state": "ok", "detail": f"on hold: {HELD_BY_JOB[name]} is off in jobs.json",
+                results[name] = {"state": "ok", "detail": f"on hold: {HELD_BY_JOB[name]} is off or paused in jobs.json",
                                  "info": {"held": True}}
                 continue
             try:
