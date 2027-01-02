@@ -11,9 +11,10 @@ independent review, cross-model certification, or publication approval.
   matching `pass_b_english` snapshots in the five justification files.
 - Unchanged: Pass A (`pass_a_gloss`), the Greek source, chapter 3, all
   paragraph counts, all quoted Scripture wording, all numbers, all names, and
-  the translation's theological qualifications and hedges. The readability
-  revision changed no translated wording; the second check below adds or
-  corrects six references and notes only.
+  the   translation's theological qualifications and hedges. The initial
+  readability revision changed no translated wording; the second check below
+  added or corrected six references and notes, and the final round refined
+  five Pass B sentences for reading aloud.
 - The review binding was refreshed only after the revised Pass B was rechecked
   against Robinson's Greek paragraph by paragraph. It binds the 2 January 2027
   text; the maintainer's earlier review remains a separate record.
@@ -146,6 +147,33 @@ note gaps were corrected; no translation wording was changed:
    the same word. It stays a qualified note rather than a forced inline
    citation.
 
+## Second readability round (2 January 2027): five sentence refinements
+
+A follow-up readability check compared the branch with a separate proposal.
+The branch remained more readable overall; the translation and Scripture text
+matched `main`, and the six added references remained correct. Five Pass B
+sentences were refined without changing citations, numbers, or references:
+
+1. **5.5:** "Consider whether I can make this point most forcefully by
+   showing that." becomes "Let me try to show this as forcefully as I can."
+   The new sentence removes the dangling "that" and states the point directly.
+2. **6.2:** the 26-word sentence about the person trained in God's music is
+   split into two sentences: "But let someone trained in God's music come
+   forward. He is wise in deed and speech, and therefore deserves the name
+   David, which is interpreted as 'skilled with the hand.'"
+3. **6.2:** "the evil spirit in Saul that was choking him" becomes "the evil
+   spirit that was choking Saul." This keeps "that" and "Saul" close to their
+   antecedents.
+4. **7.1:** "Or both remain for some time without any clear indication that
+   they have remained." becomes "Or both remain for some time, and nothing
+   clearly indicates it." This removes the repeated "remain."
+5. **7.2:** the two parallel clauses become "God is not the speaker; the Holy
+   Spirit speaks in God's character." and "Christ is not the speaker; the Holy
+   Spirit speaks in Christ's character." Both are short and parallel.
+
+No citations, numbers, names, or references changed in this round. The
+matching `pass_b_english` snapshots and the review binding were refreshed.
+
 ## Validation
 
 Run from the repository root after the final edit:
@@ -158,8 +186,8 @@ git diff --check
 ```
 
 Results: checker PASS (18 complete Greek/A/B paragraphs; 46 chapter-level
-references after the second check; source/receipt bindings, local lemmas, and
-unchanged chapter 3 verified); `check_pass_ab.py` ok=5 fail=0;
+references after the final readability round; source/receipt bindings, local
+lemmas, and unchanged chapter 3 verified); `check_pass_ab.py` ok=5 fail=0;
 `assert_tip_ready.py` tip-ready: ok; `git diff --check` clean.
 
 Limits: this revision is not a new independent review or a second model family
