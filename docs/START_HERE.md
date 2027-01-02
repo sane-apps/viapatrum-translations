@@ -27,12 +27,13 @@ This takes seconds and about 50 MB.
 ## 3. Do the work
 
 - **`held-section` issues:** follow `held/README.md`. Edit only the `english` list of the one file the issue names. Keep every claim, negation and Scripture reference; add nothing. Where the source is corrupt, translate what is there and mark a guess in square brackets.
-- **Retranslation issues (`[fidelity]`):** translate from the locked source in that book's folder: a literal gloss first (Pass A), then readable fresh English (Pass B). The details are in "Maintainer slices" below and in `docs/SOP.md`.
+- **Retranslation issues (`[fidelity]`):** first read [AI translation submission instructions](AI_TRANSLATION_SUBMISSIONS.md), including its copyable prompt and pre-PR checklist. Translate from the complete locked source: a literal gloss first (Pass A), then readable fresh English (Pass B). A shortened source JSON excerpt is not the whole source. The details are in "Maintainer slices" below and in `docs/SOP.md`.
 - Explain your reading in the pull request and cite the Greek or Latin words.
 
 ## 4. Open one pull request
 
 - Branch from `main`, change only the files your issue needs, and open a pull request whose description says `Fixes #<issue number>`.
+- For a translation, include the edition and printed pages, every paragraph reviewed, important Greek/Latin constructions, Scripture qualifications, and the exact commands/results. Follow the [submission checklist](AI_TRANSLATION_SUBMISSIONS.md#before-opening-the-pull-request); a green structural check does not certify meaning.
 - Then stop. Do not take a second issue until a maintainer reviews the first.
 - A maintainer reviews every pull request. After merge the pipeline imports and checks the work and re-reads the whole book before anything is published.
 

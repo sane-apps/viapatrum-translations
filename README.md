@@ -14,6 +14,7 @@ Fresh English translations from locked public-domain Greek and Latin for private
 - See how the translations are made, and reuse the process: [docs/PROCESS.md](docs/PROCESS.md)
 - Clone this repo to inspect sources, translation JSON, claims, and tooling
 - Point an AI at a claim slice via [docs/START_HERE.md](docs/START_HERE.md)
+- Before submitting a translation, give your AI the [submission instructions and copyable prompt](docs/AI_TRANSLATION_SUBMISSIONS.md)
 - Spot-check Greek/Latin and open a correction: [new issue](https://github.com/sane-apps/viapatrum-translations/issues/new?template=correction.yml)
 - Pick a work: [docs/CORPUS_CATALOG.md](docs/CORPUS_CATALOG.md) — every tracked work oldest-first with status (regenerate: `python3 scripts/build_corpus_catalog.py`)
 - What's missing: [docs/CORPUS_AUTHORITY.md](docs/CORPUS_AUTHORITY.md) — outside cross-check (CCEL, Migne, datings) with the charter queue
