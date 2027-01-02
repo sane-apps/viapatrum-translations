@@ -10,9 +10,10 @@ independent review, cross-model certification, or publication approval.
 - Changed: the `english[]` reading text (Pass B) of Philocalia 2 and 4–7 and the
   matching `pass_b_english` snapshots in the five justification files.
 - Unchanged: Pass A (`pass_a_gloss`), the Greek source, chapter 3, all
-  paragraph counts, all quoted Scripture wording, all numbers, all names, all
-  inline citations and reference metadata, and the translation's theological
-  qualifications and hedges.
+  paragraph counts, all quoted Scripture wording, all numbers, all names, and
+  the translation's theological qualifications and hedges. The readability
+  revision changed no translated wording; the second check below adds or
+  corrects six references and notes only.
 - The review binding was refreshed only after the revised Pass B was rechecked
   against Robinson's Greek paragraph by paragraph. It binds the 2 January 2027
   text; the maintainer's earlier review remains a separate record.
@@ -112,6 +113,39 @@ Applied to Pass B of sections 2 and 4–7:
   Pass B now reads "the danger from God that hangs over those who give
   themselves to writing about divine things."
 
+## Second check (2 January 2027): six reference and note additions
+
+A second check compared the references against Robinson's Greek, the
+Septuagint (Rahlfs), the SBLGNT, and Masoretic Psalm numbering. Psalm numbering
+and English rendering of Origen's variants were confirmed. Six reference or
+note gaps were corrected; no translation wording was changed:
+
+1. **6.2, 1 Samuel 16:14.** The choking of Saul (`πνῖγον`) echoes LXX
+   1 Kingdoms 16:14 (`ἔπνιγεν αὐτόν`); 1 Samuel 16:23 covers the music and
+   relief, not the choking. The inline reference and metadata now give
+   1 Samuel 16:14–23, and the notes state the distinction.
+2. **4.2, 1 Corinthians 1:27.** “The foolish of this world” is the wording of
+   `τὰ μωρὰ τοῦ κόσμου` in 1 Corinthians 1:27. The inline reference and
+   metadata now include 1 Corinthians 1:27 alongside 1 Corinthians 1:26.
+3. **5.5, Luke 24:27.** “In all the Scriptures” uses `ἐν πάσαις ταῖς γραφαῖς`,
+   unique in the New Testament to Luke 24:27. The Pentateuch–prophets–Psalms
+   sequence also recalls Luke 24:44. The inline reference and metadata now
+   give Luke 24:27 and a qualified `cf. Luke 24:44`; the notes explain both.
+4. **2.5, Wisdom 13:5.** Contemplating the Creator through his creatures is a
+   clear echo of Wisdom 13:5 (`κτισμάτων … ὁ γενεσιουργὸς αὐτῶν θεωρεῖται`),
+   stronger than Romans 1:20. The note now names Wisdom 13:5 first; no inline
+   citation was added because this deuterocanonical book is outside the
+   66-book reference dataset and the translation is unchanged.
+5. **5.3, LXX 3 Kingdoms 5:12–13.** The five thousand songs come from the
+   Septuagint (3 Kingdoms 5:12–13), while the Masoretic text and English
+   1 Kings 4:32 have 1,005. The notes and reference metadata now name the LXX
+   location.
+6. **2.4, 2 Timothy 3:16.** “Inspired Scripture” translates `γραφὴν
+   θεόπνευστον`, a possible echo of `πᾶσα γραφὴ θεόπνευστος` in
+   2 Timothy 3:16. The note now records this, as section 3 already does for
+   the same word. It stays a qualified note rather than a forced inline
+   citation.
+
 ## Validation
 
 Run from the repository root after the final edit:
@@ -123,10 +157,10 @@ python3 scripts/assert_tip_ready.py books/origen-philocalia/translations/philoc_
 git diff --check
 ```
 
-Results: checker PASS (18 complete Greek/A/B paragraphs; 43 chapter-level
-references; source/receipt bindings, local lemmas, and unchanged chapter 3
-verified); `check_pass_ab.py` ok=5 fail=0; `assert_tip_ready.py` tip-ready: ok;
-`git diff --check` clean.
+Results: checker PASS (18 complete Greek/A/B paragraphs; 46 chapter-level
+references after the second check; source/receipt bindings, local lemmas, and
+unchanged chapter 3 verified); `check_pass_ab.py` ok=5 fail=0;
+`assert_tip_ready.py` tip-ready: ok; `git diff --check` clean.
 
 Limits: this revision is not a new independent review or a second model family
 check. The maintainer's publication workflow still owns full-work approval,
